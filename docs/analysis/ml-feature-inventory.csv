@@ -1,0 +1,19 @@
+feature_name,category,formula,lookback,data_source,availability_at_prediction,schema_version,source_file
+ret_1,Price,close.pct_change(1),1,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:48
+ret_5,Price,close.pct_change(5),5,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:49
+ema_dist_9,Trend,(close - ema(9)) / close,9,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:55
+ema_dist_20,Trend,(close - ema(20)) / close,20,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:56
+ema_trend_gap,Trend,(ema(20) - ema(50)) / close,50,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:57
+rsi_14,Trend,Wilder RSI(14) / 100.0,14,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:60-64
+atr_pct,Volatility,Wilder ATR(14) / close,14,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:67-72
+bb_width_pct,Volatility,(4.0 * rolling_std(20)) / sma(20),20,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:75-77
+vwap_dist_pct,Volume,(close - rolling_vwap_20) / close,20,OHLCV,PROXY_ON_FX,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:80-84
+rvol_20,Volume,clip(vol / mean(vol.shift(1) over 20), 0, 10),21,OHLCV,PROXY_ON_FX,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:87-88
+body_ratio,Price,clip(|close - open| / max(high - low, 1e-8), 0, 1),1,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:90-91
+realized_vol_20,Volatility,std(ret_1 over 20) * sqrt(20),20,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:92-94
+breakout_dist_pct,Strategy,(close - max(high.shift(1) over 10)) / close,11,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:96-98
+or_width_pct,Strategy,(max(high.shift(1) over 10) - min(low.shift(1) over 10)) / close,11,OHLCV,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:97-99
+session_sin,Contextual,sin(2*pi * ((ts / 3600000) % 24) / 24),1,Timestamp,OBSERVED,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:102-103
+buy_pct,OrderFlow,OHLC close-in-range proxy or supplied context,1,OHLCV_PROXY,UNAVAILABLE_NO_L2,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:27,106-109
+cvd_norm,OrderFlow,Defined in FLOW_FEATURE_COLS (not computed),0,OrderFlow,UNAVAILABLE,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:27
+book_imbalance,OrderFlow,Defined in FLOW_FEATURE_COLS (not computed),0,L2_Depth,UNAVAILABLE,ascentai-v1.0.0,services/ml-service/app/ascent_ai/feature_schema.py:27

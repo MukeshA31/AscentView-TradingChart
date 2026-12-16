@@ -1,0 +1,37 @@
+{
+  "name": "@ascentview/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve --proxy-config proxy.conf.json",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@angular/animations": "^21.2.27",
+    "@angular/common": "^21.2.27",
+    "@angular/compiler": "^21.2.27",
+    "@angular/core": "^21.2.27",
+    "@angular/forms": "^21.2.27",
+    "@angular/platform-browser": "^21.2.27",
+    "@angular/platform-browser-dynamic": "^21.2.27",
+    "@angular/router": "^21.2.27",
+    "ascentview": "file:../..",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^21.2.32",
+    "@angular/cli": "^21.2.32",
+    "@angular/compiler-cli": "^21.2.27",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.10.2",
+    "jest": "^30.0.0",
+    "jest-environment-jsdom": "^30.5.2",
+    "jest-preset-angular": "^16.0.0",
+    "typescript": "~5.9.3"
+  }
+}

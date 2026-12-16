@@ -1,0 +1,228 @@
+{
+  "metadata": {
+    "platform": "AscentView",
+    "generatedAt": "2026-12-15T10:03:00+05:30",
+    "auditScope": "AI, ML, Market Screening, Quantitative Analysis, Strategies, Order Flow, Backtesting, Risk & Paper Execution",
+    "secretsIncluded": false
+  },
+  "marketDataProviders": [
+    {
+      "id": "yahoo",
+      "name": "Yahoo Finance Chart API",
+      "endpoint": "https://query1.finance.yahoo.com/v8/finance/chart/{ticker}",
+      "authRequired": false,
+      "timeoutMs": 3500,
+      "supportedAssetClasses": ["stock", "index", "fund", "futures", "forex", "bond"],
+      "historicalCoverage": "Multi-timeframe REST; 3m->2m, 45m->30m, 2h/4h->60m bucketed",
+      "volumeAvailable": true,
+      "bidAskAvailable": false,
+      "orderBookAvailable": false,
+      "optionChainAvailable": false,
+      "sourceRef": "apps/server/src/modules/market/live-market-feed.ts:76-171,273-378",
+      "status": "VERIFIED_WORKING"
+    },
+    {
+      "id": "binance",
+      "name": "Binance Public Spot API",
+      "endpoint": "https://api.binance.com/api/v3/klines",
+      "authRequired": false,
+      "timeoutMs": 3500,
+      "supportedAssetClasses": ["crypto"],
+      "historicalCoverage": "50..500 bars REST; 45m mapped to 30m",
+      "volumeAvailable": true,
+      "bidAskAvailable": false,
+      "orderBookAvailable": false,
+      "optionChainAvailable": false,
+      "sourceRef": "apps/server/src/modules/market/live-market-feed.ts:58-74,199-267,460-482",
+      "status": "VERIFIED_WORKING"
+    },
+    {
+      "id": "biquote",
+      "name": "Biquote FX/Metals Feed",
+      "endpoint": "https://biquote.io/api/{pair}",
+      "authRequired": false,
+      "timeoutMs": 3000,
+      "supportedAssetClasses": ["forex"],
+      "historicalCoverage": "50..500 bars OHLC REST",
+      "volumeAvailable": false,
+      "bidAskAvailable": true,
+      "orderBookAvailable": false,
+      "optionChainAvailable": false,
+      "sourceRef": "apps/server/src/modules/market/biquote-provider.service.ts:25-182",
+      "status": "VERIFIED_WORKING"
+    },
+    {
+      "id": "swissquote",
+      "name": "Swissquote Public BBO Feed (XAU/USD)",
+      "endpoint": "https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD",
+      "authRequired": false,
+      "timeoutMs": 3000,
+      "supportedAssetClasses": ["forex"],
+      "historicalCoverage": "Live BBO quotes + locally recorded 1m bars up to 5000 (data/xauusd-1m-bars.json)",
+      "volumeAvailable": false,
+      "bidAskAvailable": true,
+      "orderBookAvailable": false,
+      "optionChainAvailable": false,
+      "sourceRef": "apps/server/src/modules/market/xauusd-provider.service.ts:49-379",
+      "status": "VERIFIED_WORKING"
+    },
+    {
+      "id": "twelvedata",
+      "name": "Twelve Data Time Series (XAU/USD)",
+      "endpoint": "https://api.twelvedata.com/time_series",
+      "authRequired": true,
+      "envVar": "TWELVEDATA_API_KEY",
+      "supportedAssetClasses": ["forex"],
+      "volumeAvailable": false,
+      "sourceRef": "apps/server/src/modules/market/xauusd-provider.service.ts:443-486",
+      "status": "IMPLEMENTED_NOT_VERIFIED"
+    },
+    {
+      "id": "oanda",
+      "name": "OANDA v20 Candles (XAU_USD)",
+      "endpoint": "https://api-fxpractice.oanda.com/v3/instruments/XAU_USD/candles",
+      "authRequired": true,
+      "envVar": "OANDA_API_KEY",
+      "supportedAssetClasses": ["forex"],
+      "volumeAvailable": false,
+      "sourceRef": "apps/server/src/modules/market/xauusd-provider.service.ts:488-541",
+      "status": "IMPLEMENTED_NOT_VERIFIED"
+    },
+    {
+      "id": "upstox",
+      "name": "Upstox WebSocket V3 Full Feed",
+      "endpoint": null,
+      "authRequired": true,
+      "supportedAssetClasses": ["stock", "futures", "options"],
+      "orderBookAvailable": false,
+      "sourceRef": "apps/server/src/modules/orderflow/vendor/aggressor.js:4-26",
+      "status": "MISSING"
+    }
+  ],
+  "instrumentCatalog": {
+    "totalInstruments": 87,
+    "byCategory": {
+      "stock": 35,
+      "forex": 15,
+      "crypto": 13,
+      "index": 9,
+      "fund": 5,
+      "futures": 5,
+      "options": 3,
+      "bond": 2
+    },
+    "candleCacheTtlMs": 4000,
+    "sourceRef": "apps/server/src/modules/market/instrument.catalog.ts:98-201"
+  },
+  "indicators": [
+    { "name": "SMA", "defaults": [20, 50, 100, 200], "warmup": "period", "sourceRef": "quant-indicators.service.ts:36-40" },
+    { "name": "EMA", "defaults": [9, 20, 50, 100, 200], "warmup": "period", "sourceRef": "quant-indicators.service.ts:42-57" },
+    { "name": "RSI", "defaults": { "period": 14 }, "warmup": 15, "smoothing": "Wilder", "sourceRef": "quant-indicators.service.ts:59-80" },
+    { "name": "MACD", "defaults": { "fast": 12, "slow": 26, "signal": 9 }, "warmup": 35, "sourceRef": "quant-indicators.service.ts:82-105" },
+    { "name": "ATR", "defaults": { "period": 14 }, "warmup": 15, "smoothing": "Wilder", "sourceRef": "quant-indicators.service.ts:107-122" },
+    { "name": "ADX", "defaults": { "period": 14 }, "warmup": 29, "smoothing": "Wilder", "sourceRef": "quant-indicators.service.ts:124-157" },
+    { "name": "BollingerBands", "defaults": { "period": 20, "mult": 2 }, "warmup": 20, "sourceRef": "quant-indicators.service.ts:159-170" },
+    { "name": "VWAP", "defaults": { "session": "UTC_DAY" }, "warmup": 1, "sourceRef": "quant-indicators.service.ts:172-183" },
+    { "name": "StochRSI", "defaults": { "rsi": 14, "stoch": 14, "k": 3 }, "warmup": 31, "sourceRef": "quant-indicators.service.ts:185-198" },
+    { "name": "Supertrend", "defaults": { "period": 10, "mult": 3 }, "warmup": 11, "note": "Non-trailing close>=hl2 flip", "sourceRef": "quant-indicators.service.ts:200-210" }
+  ],
+  "scoringWeights": {
+    "breakoutScoreMax100": {
+      "structureQuality": 20,
+      "orderFlowConfirmation": 20,
+      "relativeVolume": 15,
+      "htfAlignment": 15,
+      "volatilityExpansion": 10,
+      "retestConfirmation": 10,
+      "riskRewardQuality": 10,
+      "qualityWarningThreshold": 55,
+      "sourceRef": "apps/server/src/modules/breakout/breakout-scanner.service.ts:104-120,176"
+    },
+    "orderflowSetupScoreMax100": {
+      "flowStrengthWeight": 0.6,
+      "sessionMomentumMax": 20,
+      "orderBlockAlignmentMax": 20,
+      "sourceRef": "apps/server/src/modules/orderflow/orderflow-scanner.service.ts:390-400"
+    },
+    "confluenceScoreMax100": {
+      "trendAlignment": 20,
+      "structureAlignment": 15,
+      "liquidityEvents": 15,
+      "obFvgConfluence": 15,
+      "indicatorAgreement": 15,
+      "volatilitySuitability": 10,
+      "strategyConfirmation": 10,
+      "sourceRef": "apps/server/src/modules/ai/confluence-engine.service.ts:16-129"
+    }
+  },
+  "mlModels": {
+    "legacyModels": [
+      {
+        "id": "ts-sgd-logistic",
+        "runtime": "Node.js TypeScript",
+        "algorithm": "Manual SGD Logistic Regression (lr=0.1, epochs=60)",
+        "features": 9,
+        "target": "futureRet > 0.0005 over 4 bars",
+        "gate": "brierScore < 0.35",
+        "sourceRef": "apps/server/src/modules/ml/ml-training.service.ts:39-206"
+      },
+      {
+        "id": "py-calibrated-logreg",
+        "runtime": "Python FastAPI",
+        "algorithm": "CalibratedClassifierCV(LogisticRegression, cv=3, sigmoid)",
+        "features": 5,
+        "target": "future_ret > 0.001 over horizon_bars",
+        "sourceRef": "services/ml-service/app/training.py:34-152"
+      }
+    ],
+    "ascentAiFamilies": [
+      { "family": "AscentAI-Breakout", "kind": "binary", "candidates": ["LogisticRegression", "RandomForestClassifier", "HistGradientBoostingClassifier", "LGBMClassifier(optional)"], "calibration": "CalibratedClassifierCV(cv=3, sigmoid)", "sourceRef": "services/ml-service/app/ascent_ai/models_engine.py:93-252" },
+      { "family": "AscentAI-Strategy", "kind": "binary", "candidates": ["LogisticRegression", "RandomForestClassifier", "HistGradientBoostingClassifier", "LGBMClassifier(optional)"], "calibration": "CalibratedClassifierCV(cv=3, sigmoid)", "sourceRef": "services/ml-service/app/ascent_ai/models_engine.py:214-252" },
+      { "family": "AscentAI-Regime", "kind": "multiclass", "algorithm": "Pipeline(StandardScaler, LogisticRegression)", "sourceRef": "services/ml-service/app/ascent_ai/models_engine.py:254-308" },
+      { "family": "AscentAI-Volatility", "kind": "regression", "algorithm": "HistGradientBoostingRegressor", "sourceRef": "services/ml-service/app/ascent_ai/models_engine.py:310-357" },
+      { "family": "AscentAI-Risk", "kind": "anomaly", "algorithm": "Pipeline(StandardScaler, IsolationForest)", "sourceRef": "services/ml-service/app/ascent_ai/models_engine.py:359-408" },
+      { "family": "AscentAI-Flow", "kind": "data_gated", "status": "BLOCKED_BY_DATA", "sourceRef": "services/ml-service/app/ascent_ai/models_engine.py:183-189" }
+    ],
+    "liveRegistryState": {
+      "totalPersistedModels": 5,
+      "activeChampions": 0,
+      "rejectedModels": 5,
+      "rejectionReason": "Out-of-sample profit factor below acceptance gate (0 < 0.85)",
+      "observedAt": "2026-12-14T13:00:22+05:30"
+    }
+  },
+  "ascentAi": {
+    "ollamaProvider": {
+      "configuredModel": "qwen3.5:4b",
+      "ollamaVersion": "0.40.22",
+      "contextLength": 4096,
+      "maxOutputTokens": 512,
+      "maxConcurrentRequests": 1,
+      "requestTimeoutMs": 120000,
+      "thinkDefault": false,
+      "sourceRef": "apps/server/src/config.ts:41-62"
+    },
+    "agentsCount": 10,
+    "agents": [
+      "MARKET_ANALYST", "BREAKOUT_HUNTER", "STRATEGY_SELECTOR", "ORDERFLOW_ANALYST",
+      "QUANT_RESEARCHER", "BACKTESTING_AGENT", "RISK_ANALYST", "PAPER_TRADING_AGENT",
+      "LEARNING_AGENT", "TRADING_COPILOT"
+    ],
+    "toolsCount": 47,
+    "liveExecutionAllowed": false
+  },
+  "riskPolicies": {
+    "maxRiskPerTradePct": 0.25,
+    "maxDailyLossPct": 1.0,
+    "maxWeeklyLossPct": 2.5,
+    "maxOpenPortfolioRiskPct": 1.0,
+    "maxConcurrentPositions": 3,
+    "maxCorrelatedExposurePct": 2.0,
+    "maxLeverageDefinedNotEnforced": 10,
+    "minRiskRewardRatio": 1.5,
+    "maxSpreadPoints": 50,
+    "maxSlippageBps": 25,
+    "maxPriceAgeMs": 60000,
+    "sourceRef": "apps/server/src/modules/risk-paper/risk-manager.service.ts:14-28,254-394"
+  }
+}

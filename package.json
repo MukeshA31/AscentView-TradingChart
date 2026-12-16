@@ -1,0 +1,22 @@
+{
+  "name": "ascentview",
+  "version": "0.1.0",
+  "description": "AscentView — Professional Financial Charting & Market Analysis Workstation",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build:server": "npm --prefix apps/server run build",
+    "test:server": "npm --prefix apps/server run test",
+    "build:web": "npm --prefix apps/web run build",
+    "test:web": "npm --prefix apps/web run test",
+    "test": "npm run test:server && npm run test:web",
+    "build": "npm run build:server && npm run build:web"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,9 @@
+stage,filter_name,formula_or_rule,default_threshold,type,missing_data_behavior,source_file
+Stage 1 (Orderflow),Asset & Type Filter,Matches assetClass (indian/crypto/forex) & instrumentType,indian default,Static,Excluded,apps/server/src/modules/orderflow/orderflow-scanner.service.ts:299-310
+Stage 1 (Orderflow),Minimum Bars,candles.length >= 20,20 bars,Static,Skipped,apps/server/src/modules/orderflow/orderflow-scanner.service.ts:220
+Stage 1 (Orderflow),Orderflow Strength Score,40*(agree/maxChecks) + buyPts(20) + cvdPts(15) + depthPts(5) + vwapPts(15),0..100 (neutral defaults on null),Static,Neutral midpoint pts,apps/server/src/modules/orderflow/orderflow-scanner.service.ts:373-388
+Stage 1 (Orderflow),Orderblock Quality,clamp(50 + freshness(25/15/5) + impulsePenalty + inZone(15), 0, 100),impulseAtr >= 1.8; dist <= 1.5%; zone < 2.5*ATR,Static,null OB,apps/server/src/modules/orderflow/orderflow-scanner.service.ts:83-183
+Stage 2 (Breakout),Minimum Closed Bars,closed = candles.slice(0,-1); length >= 20,20 bars,Static,Skipped,apps/server/src/modules/breakout/breakout-scanner.service.ts:81-86
+Stage 2 (Breakout),Relative Volume,lastClosed.volume / mean(prior 15 bars volume),N/A if <=0; 1.2x in ORB,Static,Sets rvol=null (ORB still confirms),apps/server/src/modules/breakout/breakout-scanner.service.ts:88-93
+Stage 2 (Breakout),Quality Score Threshold,setupScore = struct(20)+flow(20)+rvol(15)+htf(15)+vol(10)+retest(10)+rr(10),< 55 adds warning in rejectionReasons,Static,0 pts for unavailable rvol,apps/server/src/modules/breakout/breakout-scanner.service.ts:104-120,176
+Stage 3 (AI Decision),Data Quality & Risk Gate,summary.dataStatus === OK and validateTradeProposal() === APPROVED,minRR=1.5; maxRisk=0.25%; maxPos=3,Static,Forces NO_TRADE,apps/server/src/modules/ascent-ai/agent-orchestrator.service.ts:102-135

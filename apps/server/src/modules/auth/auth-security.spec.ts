@@ -1,0 +1,477 @@
+import http from 'http';
+import request from 'supertest';
+import { WebSocket } from 'ws';
+import { createApp } from '../../app';
+import { authStore, resetAuthStoreForTest } from './auth.store';
+import { clearTestOtpInbox, getLastOtpForTest } from './otp.service';
+import { emailService } from './email.service';
+import { setGoogleVerifierForTest } from './google-auth.service';
+import { computeWebhookSignature } from './payment.service';
+import { resetProtectedResourcesForTest } from '../protected/protected.router';
+import { ensureAdminAccount } from './admin-seed.service';
+import { config } from '../../config';
+
+describe('AscentView Auth, Device Session Security, WebSockets & Subscription Entitlements', () => {
+  const { app, server, close } = createApp();
+  let port = 0;
+
+  beforeAll(done => {
+    server.listen(0, () => {
+      const addr = server.address();
+      port = typeof addr === 'object' && addr ? addr.port : 0;
+      done();
+    });
+  });
+
+  beforeEach(() => {
+    resetAuthStoreForTest();
+    resetProtectedResourcesForTest();
+    clearTestOtpInbox();
+    emailService.clearAuditForTest();
+    setGoogleVerifierForTest(null);
+  });
+
+  afterAll(done => {
+    close();
+    server.close(() => done());
+  });
+
+  async function signupAndVerify(
+    email: string,
+    deviceId: string = 'dev-laptop-a'
+  ): Promise<{ accessToken: string; cookies: string[]; csrfToken: string; user: any; session: any }> {
+    const reg = await request(app)
+      .post('/api/v1/auth/register')
+      .set('X-Device-Id', deviceId)
+      .send({
+        fullName: 'Arjun Mehta',
+        email,
+        password: 'Password123',
+        confirmPassword: 'Password123',
+      });
+    expect(reg.status).toBe(202);
+    const otp = getLastOtpForTest(email, 'registration')!;
+    expect(otp).toMatch(/^\d{6}$/);
+
+    const ver = await request(app)
+      .post('/api/v1/auth/otp/verify')
+      .set('X-Device-Id', deviceId)
+      .send({ challengeId: reg.body.challengeId, otp });
+    expect(ver.status).toBe(200);
+    return {
+      accessToken: ver.body.accessToken,
+      cookies: ver.headers['set-cookie'] as unknown as string[],
+      csrfToken: ver.body.csrfToken,
+      user: ver.body.user,
+      session: ver.body.session,
+    };
+  }
+
+  it('blocks unauthenticated guests from protected APIs while allowing public market & plans endpoints', async () => {
+    const plans = await request(app).get('/api/v1/auth/plans');
+    expect(plans.status).toBe(200);
+    expect(plans.body.length).toBe(3);
+
+    const candles = await request(app).get('/api/v1/market/candles?symbol=NSE:RELIANCE&timeframe=15m');
+    expect(candles.status).toBe(200);
+
+    for (const ep of [
+      '/api/v1/auth/me',
+      '/api/v1/indicators/custom',
+      '/api/v1/watchlists',
+      '/api/v1/alerts',
+      '/api/v1/export/csv',
+    ]) {
+      const r = await request(app).get(ep);
+      expect(r.status).toBe(401);
+    }
+
+    const strat = await request(app).post('/api/v1/strategy/backtest').send({ name: 'Test' });
+    expect(strat.status).toBe(401);
+  });
+
+  it('validates registration, prevents duplicates, enforces OTP attempts/expiry, and assigns Basic plan by default', async () => {
+    const badEmail = await request(app).post('/api/v1/auth/register').send({
+      fullName: 'Test User',
+      email: 'not-an-email',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+    });
+    expect(badEmail.status).toBe(400);
+
+    const mismatch = await request(app).post('/api/v1/auth/register').send({
+      fullName: 'Test User',
+      email: 'a@test.com',
+      password: 'Password123',
+      confirmPassword: 'Password456',
+    });
+    expect(mismatch.status).toBe(400);
+
+    const { user, accessToken } = await signupAndVerify('trader@test.com');
+    expect(user.emailVerified).toBe(true);
+    expect(user.subscription.planId).toBe('free'); // Default Basic plan
+
+    // Duplicate email rejected
+    const dup = await request(app).post('/api/v1/auth/register').send({
+      fullName: 'Dup User',
+      email: 'trader@test.com',
+      password: 'Password123',
+      confirmPassword: 'Password123',
+    });
+    expect(dup.status).toBe(409);
+
+    // Password is never stored plaintext and never returned
+    const stored = authStore.users.find(u => u.email === 'trader@test.com')!;
+    expect(stored.passwordHash.startsWith('scrypt$')).toBe(true);
+    expect(user.passwordHash).toBeUndefined();
+
+    // Verify wrong OTP increments attempts & locks after max attempts
+    const loginChallenge = await request(app).post('/api/v1/auth/login').send({
+      email: 'trader@test.com',
+      password: 'Password123',
+    });
+    expect(loginChallenge.status).toBe(202);
+    expect(loginChallenge.body.otpRequired).toBe(true);
+    expect(loginChallenge.body.accessToken).toBeUndefined();
+
+    for (let i = 0; i < config.auth.otpMaxAttempts; i++) {
+      const badOtp = await request(app).post('/api/v1/auth/otp/verify').send({
+        challengeId: loginChallenge.body.challengeId,
+        otp: '000000',
+      });
+      expect([400, 429]).toContain(badOtp.status);
+    }
+    const locked = await request(app).post('/api/v1/auth/otp/verify').send({
+      challengeId: loginChallenge.body.challengeId,
+      otp: getLastOtpForTest('trader@test.com', 'login')!,
+    });
+    expect(locked.status).toBe(429);
+
+    // Wrong password returns generic 401
+    const wrongPw = await request(app).post('/api/v1/auth/login').send({
+      email: 'trader@test.com',
+      password: 'WrongPassword1',
+    });
+    expect(wrongPw.status).toBe(401);
+
+    // Original session still works
+    const me = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${accessToken}`);
+    expect(me.status).toBe(200);
+  });
+
+  it('supports Google OAuth with backend token verification, safe account linking, and mandatory email OTP', async () => {
+    setGoogleVerifierForTest(async () => ({
+      sub: 'google-sub-12345',
+      email: 'googleuser@ascentview.io',
+      emailVerified: true,
+      fullName: 'Google Trader',
+      firstName: 'Google',
+      lastName: 'Trader',
+    }));
+
+    const gRes = await request(app)
+      .post('/api/v1/auth/google')
+      .set('X-Device-Id', 'dev-google-1')
+      .send({ idToken: 'valid-mock-google-id-token' });
+    expect(gRes.status).toBe(202);
+    expect(gRes.body.otpRequired).toBe(true);
+    expect(gRes.body.accessToken).toBeUndefined();
+
+    const otp = getLastOtpForTest('googleuser@ascentview.io', 'google_login')!;
+    const ver = await request(app)
+      .post('/api/v1/auth/otp/verify')
+      .set('X-Device-Id', 'dev-google-1')
+      .send({ challengeId: gRes.body.challengeId, otp });
+    expect(ver.status).toBe(200);
+    expect(ver.body.user.subscription.planId).toBe('free');
+    expect(authStore.users.filter(u => u.email === 'googleuser@ascentview.io').length).toBe(1);
+  });
+
+  it('supports refresh token rotation and revokes session on refresh token reuse', async () => {
+    const { cookies, csrfToken } = await signupAndVerify('rotate@test.com', 'dev-rot-1');
+    const cookieHeader = cookies.map(c => c.split(';')[0]).join('; ');
+
+    // First refresh succeeds and rotates token
+    const r1 = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', csrfToken);
+    expect(r1.status).toBe(200);
+    expect(r1.body.accessToken).toBeTruthy();
+
+    // Reusing old refresh token triggers reuse detection and revokes session
+    const reuse = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', csrfToken);
+    expect(reuse.status).toBe(401);
+    expect(reuse.body.code).toBe('REFRESH_TOKEN_REUSE_DETECTED');
+
+    // Access token from r1 is also rejected immediately because session is revoked
+    const me = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${r1.body.accessToken}`);
+    expect(me.status).toBe(401);
+    expect(me.body.code).toBe('SESSION_REVOKED');
+  });
+
+  it('shares one session across tabs on the same browser, invalidates Device A immediately on Device B login, and terminates Device A WebSocket', async () => {
+    const devA = await signupAndVerify('multi@test.com', 'browser-profile-A');
+
+    // Same browser (Tab 2 with same deviceId) shares the same active session
+    const loginTab2 = await request(app)
+      .post('/api/v1/auth/login')
+      .set('X-Device-Id', 'browser-profile-A')
+      .send({ email: 'multi@test.com', password: 'Password123' });
+    const otpTab2 = getLastOtpForTest('multi@test.com', 'login')!;
+    const verTab2 = await request(app)
+      .post('/api/v1/auth/otp/verify')
+      .set('X-Device-Id', 'browser-profile-A')
+      .send({ challengeId: loginTab2.body.challengeId, otp: otpTab2 });
+    expect(verTab2.status).toBe(200);
+    expect(verTab2.body.session.id).toBe(devA.session.id);
+
+    // Connect authenticated WebSocket for Device A
+    const wsA = new WebSocket(`ws://127.0.0.1:${port}?token=${devA.accessToken}`);
+    const wsMessages: any[] = [];
+    await new Promise<void>(resolve => {
+      wsA.on('open', () => resolve());
+    });
+    wsA.on('message', raw => {
+      wsMessages.push(JSON.parse(raw.toString()));
+    });
+
+    const wsClosedPromise = new Promise<number>(resolve => {
+      wsA.on('close', code => resolve(code));
+    });
+
+    // Now Device B logs in and verifies OTP
+    const loginB = await request(app)
+      .post('/api/v1/auth/login')
+      .set('X-Device-Id', 'device-B')
+      .send({ email: 'multi@test.com', password: 'Password123' });
+    const otpB = getLastOtpForTest('multi@test.com', 'login')!;
+    const verB = await request(app)
+      .post('/api/v1/auth/otp/verify')
+      .set('X-Device-Id', 'device-B')
+      .send({ challengeId: loginB.body.challengeId, otp: otpB });
+    expect(verB.status).toBe(200);
+    expect(verB.body.session.id).not.toBe(devA.session.id);
+
+    // Device A's old JWT access token is rejected immediately
+    const oldReq = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${devA.accessToken}`);
+    expect(oldReq.status).toBe(401);
+    expect(oldReq.body.code).toBe('SESSION_REVOKED');
+
+    // Device A's WebSocket receives SESSION_REVOKED and closes with 4001
+    const closeCode = await wsClosedPromise;
+    expect(closeCode).toBe(4001);
+    expect(wsMessages.some(m => m.type === 'SESSION_REVOKED')).toBe(true);
+
+    // Device B remains authenticated
+    const newReq = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${verB.body.accessToken}`);
+    expect(newReq.status).toBe(200);
+
+    // Only 1 active device session exists for this user
+    const activeSessions = authStore.deviceSessions.filter(
+      s => s.userId === devA.user.id && s.status === 'active'
+    );
+    expect(activeSessions.length).toBe(1);
+  });
+
+  it('enforces Basic, Pro, and Elite entitlements, rejects forged payments/webhooks, and reverts expired subscriptions to Basic', async () => {
+    const { accessToken, user } = await signupAndVerify('billing@test.com');
+
+    // Basic limits: 3 indicators max, no Strategy Lab / AI / CSV export
+    for (let i = 0; i < 3; i++) {
+      const ok = await request(app)
+        .post('/api/v1/chart-indicators')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ chartId: 'pane-0', type: 'sma' });
+      expect(ok.status).toBe(201);
+    }
+    const fourth = await request(app)
+      .post('/api/v1/chart-indicators')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ chartId: 'pane-0', type: 'sma' });
+    expect(fourth.status).toBe(403);
+    expect(fourth.body.code).toBe('PLAN_LIMIT_REACHED');
+
+    const basicStrat = await request(app)
+      .post('/api/v1/strategy/backtest')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ name: 'Test' });
+    expect(basicStrat.status).toBe(403);
+
+    // Initiate Pro checkout
+    const init = await request(app)
+      .post('/api/v1/auth/billing/initiate')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ planId: 'pro', billingCycle: 'monthly' });
+    expect(init.status).toBe(200);
+    expect(init.body.amountInr).toBe(1499);
+
+    // Forged signature rejected
+    const forged = await request(app)
+      .post('/api/v1/auth/billing/verify')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ transactionId: init.body.transactionId, signature: 'forged-sig' });
+    expect(forged.status).toBe(400);
+
+    // Invalid webhook rejected
+    const badHook = await request(app)
+      .post('/api/v1/auth/billing/webhook')
+      .set('X-AscentView-Webhook-Signature', 'invalid-hmac')
+      .send({ eventId: 'evt_1', eventType: 'payment.succeeded', transactionId: init.body.transactionId });
+    expect(badHook.status).toBe(401);
+
+    // Valid payment verification activates Pro
+    const verified = await request(app)
+      .post('/api/v1/auth/billing/verify')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ transactionId: init.body.transactionId, signature: init.body.checkoutSignature });
+    expect(verified.status).toBe(200);
+    expect(verified.body.user.subscription.planId).toBe('pro');
+
+    // Duplicate webhook is idempotent
+    const hookBody = { eventId: 'evt_dup_1', eventType: 'payment.succeeded', transactionId: init.body.transactionId };
+    const hookSig = computeWebhookSignature(JSON.stringify(hookBody));
+    const hook1 = await request(app)
+      .post('/api/v1/auth/billing/webhook')
+      .set('X-AscentView-Webhook-Signature', hookSig)
+      .send(hookBody);
+    expect(hook1.status).toBe(200);
+    const hook2 = await request(app)
+      .post('/api/v1/auth/billing/webhook')
+      .set('X-AscentView-Webhook-Signature', hookSig)
+      .send(hookBody);
+    expect(hook2.status).toBe(200);
+    expect(hook2.body.duplicate).toBe(true);
+
+    // Pro unlocks Strategy Lab, AI, CSV export, and 4th indicator
+    const proStrat = await request(app)
+      .post('/api/v1/strategy/backtest')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ name: 'Pro Strat' });
+    expect(proStrat.status).toBe(200);
+
+    const proInd4 = await request(app)
+      .post('/api/v1/chart-indicators')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ chartId: 'pane-0', type: 'ema' });
+    expect(proInd4.status).toBe(201);
+
+    // Simulate Pro subscription expiry -> reverts to Basic automatically
+    const proSub = authStore.subscriptions.find(s => s.userId === user.id && s.planId === 'pro' && s.status === 'active')!;
+    proSub.expiresAt = Date.now() - 1000;
+
+    const afterExpiry = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${accessToken}`);
+    expect(afterExpiry.status).toBe(200);
+    expect(afterExpiry.body.user.subscription.planId).toBe('free');
+
+    const stratAfterExpiry = await request(app)
+      .post('/api/v1/strategy/backtest')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ name: 'Blocked' });
+    expect(stratAfterExpiry.status).toBe(403);
+  });
+
+  test('11. Seeded Admin account has role=admin, full Institutional Elite access, and can authenticate via login + OTP', async () => {
+    const admin = ensureAdminAccount();
+    expect(admin).not.toBeNull();
+    expect(admin!.role).toBe('admin');
+
+    const loginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({
+        email: config.auth.adminEmail,
+        password: config.auth.adminPassword,
+        deviceId: 'admin-dev-1',
+      });
+    expect(loginRes.status).toBe(202);
+    expect(loginRes.body.otpRequired).toBe(true);
+
+    const otp = getLastOtpForTest(config.auth.adminEmail, 'login');
+    expect(otp).toBeTruthy();
+
+    const verifyRes = await request(app)
+      .post('/api/v1/auth/otp/verify')
+      .send({
+        challengeId: loginRes.body.challengeId,
+        otp,
+        deviceId: 'admin-dev-1',
+      });
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.user.role).toBe('admin');
+    expect(verifyRes.body.user.subscription.planId).toBe('elite');
+    expect(verifyRes.body.entitlements.hasBacktestingLab).toBe(true);
+    expect(verifyRes.body.entitlements.hasAIAnalysis).toBe(true);
+    expect(verifyRes.body.entitlements.exportDataPermitted).toBe(true);
+    expect(verifyRes.body.entitlements.maxChartsPerWorkspace).toBe(8);
+    expect(verifyRes.body.entitlements.maxActiveIndicatorsPerChart).toBe(25);
+
+    const aiRes = await request(app)
+      .post('/api/v1/ai/analyze')
+      .set('Authorization', `Bearer ${verifyRes.body.accessToken}`)
+      .send({ symbol: 'NSE:RELIANCE' });
+    expect(aiRes.status).toBe(200);
+  });
+
+  test('12. Local no-login mode auto-authenticates only in development and stays locked in production', async () => {
+    const prevNodeEnv = config.nodeEnv;
+    const prevLocalNoLogin = config.auth.localNoLogin;
+    const prevRequireLogin = config.auth.requireLogin;
+    try {
+      // 1) Local development mode with LOCAL_NO_LOGIN=true
+      config.nodeEnv = 'development';
+      config.auth.localNoLogin = true;
+      config.auth.requireLogin = false;
+
+      const modeDev = await request(app).get('/api/v1/auth/mode');
+      expect(modeDev.status).toBe(200);
+      expect(modeDev.body).toEqual({ requireLogin: false, localNoLogin: true });
+
+      const autoRefresh = await request(app)
+        .post('/api/v1/auth/refresh')
+        .set('X-Device-Id', 'local-dev-browser')
+        .send({});
+      expect(autoRefresh.status).toBe(200);
+      expect(autoRefresh.body.localNoLogin).toBe(true);
+      expect(autoRefresh.body.user.role).toBe('admin');
+      expect(autoRefresh.body.user.subscription.planId).toBe('elite');
+      expect(autoRefresh.body.accessToken).toBeTruthy();
+
+      const meNoBearer = await request(app).get('/api/v1/auth/me');
+      expect(meNoBearer.status).toBe(200);
+      expect(meNoBearer.body.user.email).toBe(config.auth.adminEmail);
+
+      // Invalid explicit Bearer token still rejected even in local mode
+      const meBadBearer = await request(app)
+        .get('/api/v1/auth/me')
+        .set('Authorization', 'Bearer invalid.jwt.token');
+      expect(meBadBearer.status).toBe(401);
+
+      // 2) Production safety lock: even if localNoLogin=true & requireLogin=false were misconfigured, production stays locked
+      config.nodeEnv = 'production';
+      const modeProd = await request(app).get('/api/v1/auth/mode');
+      expect(modeProd.status).toBe(200);
+      expect(modeProd.body.localNoLogin).toBe(false);
+
+      const prodRefresh = await request(app).post('/api/v1/auth/refresh').send({});
+      expect(prodRefresh.status).toBe(401);
+
+      const prodMe = await request(app).get('/api/v1/auth/me');
+      expect(prodMe.status).toBe(401);
+    } finally {
+      config.nodeEnv = prevNodeEnv;
+      config.auth.localNoLogin = prevLocalNoLogin;
+      config.auth.requireLogin = prevRequireLogin;
+    }
+  });
+});

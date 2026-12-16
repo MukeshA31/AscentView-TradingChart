@@ -1,0 +1,503 @@
+{
+    "ok":  true,
+    "bhavcopyTools":  [
+                          {
+                              "name":  "get_top_by_volume",
+                              "description":  "Get the top N most actively traded NSE stocks on a specific date, sorted descending.\nSort by \u0027volume\u0027 (traded quantity) or \u0027value\u0027 (turnover in ?).\nIf the exact date is a holiday/weekend, returns the nearest trading day.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "date",
+                                               "n",
+                                               "sortBy"
+                                           ],
+                              "properties":  [
+                                                 "date",
+                                                 "n",
+                                                 "sortBy"
+                                             ]
+                          },
+                          {
+                              "name":  "get_top_movers",
+                              "description":  "Get the top N gaining or losing NSE stocks on a specific date.\nReturns stocks sorted by % change with OHLCV details.\nIf the exact date is a holiday/weekend, returns the nearest trading day.\n\nIMPORTANT — UNADJUSTED PRICES + CORPORATE ACTION CHECK:\n% change is computed from raw unadjusted prevClose vs close. A stock with a split or bonus ex-date on the requested date will appear as a top loser with a large negative % (e.g., -50% for 1:1 bonus) even though no actual loss occurred. When presenting top losers: for any stock showing a drop \u003e 20%, call get_corporate_actions(symbol, date, date) to check if the NSE CA data lists an ex-date matching that day. If matched, inform the user: e.g. \"BRIGADE shows -50% on 2019-07-26 — confirmed CA: Bonus 1:1 ex-date (NSE data). Not a real market loss.\" Only flag as CA if confirmed by actual NSE data.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "date",
+                                               "n",
+                                               "direction"
+                                           ],
+                              "properties":  [
+                                                 "date",
+                                                 "n",
+                                                 "direction"
+                                             ]
+                          },
+                          {
+                              "name":  "nse_lookup_symbol",
+                              "description":  "Look up NSE ticker symbols by partial name or keyword. Returns matching ticker list only — no price data.\nUse this to find the exact NSE symbol before calling other tools.\nFaster and lighter than search_symbols when you only need the ticker.\n\nExamples:\n  query=HDFC   ? [HDFC, HDFCBANK, HDFCLIFE, HDFCAMC, ...]\n  query=TATA   ? [TATA, TATASTEEL, TATAMOTORS, TATACOMM, ...]\n  query=BANK   ? [BANKBARODA, BANKINDIA, CANBK, ...]",
+                              "required":  [
+                                               "query"
+                                           ],
+                              "properties":  [
+                                                 "query"
+                                             ]
+                          },
+                          {
+                              "name":  "get_market_mood",
+                              "description":  "Get a factual read of NSE market mood for a day: India VIX level, its change over 1 day / 1 week / 1 month and where it sits in its recent range; how many equity indices rose vs fell; how many mainboard stocks advanced vs declined (when available); and the day\u0027s change in the main benchmarks.\n\nThe \u0027reading\u0027 fields (broad advance / mixed / broad decline) and VIX \u0027direction\u0027 (rising / falling / flat) follow the fixed rules given in \u0027method\u0027. They describe the day; they are not a forecast or a buy/sell signal — present them that way.\nA section is omitted when its data is not available for the date; do not fill it in.\nIf the date is a holiday/weekend, the nearest earlier trading day is used — always quote the \u0027date\u0027 field; if a \u0027warning\u0027 is present, tell the user.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "date"
+                                           ],
+                              "properties":  [
+                                                 "date"
+                                             ]
+                          },
+                          {
+                              "name":  "force_gc",
+                              "description":  "Force eviction of expired cache entries and hint JVM garbage collection.\nEvicts records older than the retention window (default 2 years), then requests GC.\nReturns before/after heap stats and eviction count.\nUse when heap pressure is high or after a bulk historical ingest.",
+                              "required":  [
+
+                                           ],
+                              "properties":  [
+
+                                             ]
+                          },
+                          {
+                              "name":  "get_index_valuation",
+                              "description":  "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today\u0027s value sits within its own recent range: min, max (with dates), median, mean and percentile.\n\npercentile = share of trading days in the window on which the ratio was lower than the current value (e.g. P/E percentile 90 means P/E was lower on 90% of days).\nThe window is the look-back requested, limited to the data available: always state window_from / window_to when quoting a percentile, and do not describe it as a long-term or historical average.\nNot available for India VIX, bond, USD, leverage or inverse indices.\nAlways quote the \u0027date\u0027 field as the as-of date; if a \u0027warning\u0027 is present, tell the user.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "indexName",
+                                               "months",
+                                               "date"
+                                           ],
+                              "properties":  [
+                                                 "indexName",
+                                                 "months",
+                                                 "date"
+                                             ]
+                          },
+                          {
+                              "name":  "get_market_breadth",
+                              "description":  "Get overall NSE market breadth for a trading date.\nReturns: total stocks, advances, declines, unchanged count, A/D ratio, total market volume.\nA/D ratio \u003e 1.5 indicates a bullish day; A/D ratio \u003c 0.7 indicates a bearish day.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "date"
+                                           ],
+                              "properties":  [
+                                                 "date"
+                                             ]
+                          },
+                          {
+                              "name":  "get_corporate_actions",
+                              "description":  "Fetch actual NSE corporate action events for a stock directly from NSE India.\nReturns splits, bonus issues, dividends, and other events with exact ex-dates.\nOnly events with an ex-date inside the requested from/to range are returned. If the response has an \u0027error\u0027, the lookup failed — do not treat that as \"no corporate actions\". If it has a \u0027warning\u0027, the list is incomplete.\n\nALWAYS call this before get_stock_history or get_price_performance when the user asks about historical prices, returns, or performance for any symbol. Use the returned exDate values to cross-check price discontinuities in the history. The adjustmentFactor field tells you how to interpret pre-event prices:   1:1 bonus ? adjustmentFactor=0.5 (pre-bonus prices are 2× the post-bonus equivalent)   10?2 split ? adjustmentFactor=0.2 (pre-split prices are 5× the post-split equivalent)\n\nReturns: list of CA events with exDate, purpose (raw NSE text), actionType (SPLIT/BONUS/DIVIDEND/OTHER), adjustmentFactor.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbol",
+                                               "fromDate",
+                                               "toDate"
+                                           ],
+                              "properties":  [
+                                                 "symbol",
+                                                 "fromDate",
+                                                 "toDate"
+                                             ]
+                          },
+                          {
+                              "name":  "get_index_movers",
+                              "description":  "Get the top gaining and top losing NSE indices for a day or a period — useful for sector and theme rotation. Returns both lists in one call.\n\nperiod: 1D (default), 1W, 1M, 3M, 6M or 1Y. 1D uses NSE\u0027s published daily change; longer periods are close-to-close price change from base_date to date, both returned.\nscope: \u0027equity\u0027 (default) ranks equity indices only; \u0027all\u0027 also includes India VIX, G-Sec/bond, USD, leverage, inverse and futures indices, which are not comparable with equity indices.\nIndices that did not exist on base_date are left out and counted in indices_excluded.\nIf the date is a holiday/weekend, the nearest earlier trading day is used — always quote the \u0027date\u0027 field; if a \u0027warning\u0027 is present, tell the user.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "date",
+                                               "period",
+                                               "n",
+                                               "scope"
+                                           ],
+                              "properties":  [
+                                                 "date",
+                                                 "period",
+                                                 "n",
+                                                 "scope"
+                                             ]
+                          },
+                          {
+                              "name":  "compare_indices",
+                              "description":  "Compare 2 to 10 NSE indices side by side over the same period: return, annualised volatility, maximum drawdown and current valuation (P/E, P/B, dividend yield). Ranked best to worst by return. Example: Nifty 50 vs Nifty Midcap 100 vs NIFTY Smallcap 100.\n\nEvery index is measured between the same base_date and date, both returned. An index with no value on either date is not ranked — it is listed under not_compared with the reason; say so rather than estimating it.\nReturns are price-only (dividends excluded) and not annualised. Valuation fields are absent for indices NSE publishes no ratios for.\nAlways quote \u0027date\u0027 and \u0027base_date\u0027; if a \u0027warning\u0027 is present, tell the user.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "indexNames",
+                                               "months",
+                                               "date"
+                                           ],
+                              "properties":  [
+                                                 "indexNames",
+                                                 "months",
+                                                 "date"
+                                             ]
+                          },
+                          {
+                              "name":  "get_ltp_by_date",
+                              "description":  "Returns the last traded price (close price) for a given NSE symbol on a specific date.\nIf the date is a non-trading day, returns the previous available trading day\u0027s price.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbol",
+                                               "date"
+                                           ],
+                              "properties":  [
+                                                 "symbol",
+                                                 "date"
+                                             ]
+                          },
+                          {
+                              "name":  "get_bulk_quote",
+                              "description":  "Get the latest available price snapshot for multiple NSE stocks in one call.\nReturns: open, high, low, close, prev close, % change, volume, and date for each symbol.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbols"
+                                           ],
+                              "properties":  [
+                                                 "symbols"
+                                             ]
+                          },
+                          {
+                              "name":  "get_volume_analysis",
+                              "description":  "Analyse trading volume trends for an NSE stock over N trading days.\nReturns: average volume, max/min volume, volume spike days (\u003e2× avg), 5-day recent trend.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbol",
+                                               "days"
+                                           ],
+                              "properties":  [
+                                                 "symbol",
+                                                 "days"
+                                             ]
+                          },
+                          {
+                              "name":  "get_stock_history",
+                              "description":  "Get daily OHLCV (Open, High, Low, Close, Volume) price history for an NSE stock.\nReturns up to 3 months per call to keep response size manageable.\nFor longer periods, chain calls using next_end_date from each response.\n\nExample — fetch 1 year of RELIANCE:\n  Call 1: symbol=RELIANCE, months=3  (end_date omitted ? uses today)\n  Call 2: symbol=RELIANCE, months=3, end_date={next_end_date from call 1}\n  Call 3: symbol=RELIANCE, months=3, end_date={next_end_date from call 2}\n  Call 4: symbol=RELIANCE, months=3, end_date={next_end_date from call 3}\n\nFor 2 years: repeat 8 times. Each call returns next_end_date for the next chunk.\nIf symbol not found, use search_symbols to find the correct symbol.\n\nIMPORTANT — UNADJUSTED PRICES:\nAll prices are raw NSE bhavcopy data with NO corporate action adjustment.\nBefore presenting history results, call get_corporate_actions(symbol) to get actual NSE-sourced CA events. Cross-check returned ex-dates with any single-day drop \u003e 20% in the price series. If matched, inform the user: e.g. \"Note: INFY shows a -50% drop on 2018-06-14 which is the 1:1 bonus issue ex-date (NSE data) — prices before that date are unadjusted. Adjustment factor: 0.5.\"\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbol",
+                                               "months",
+                                               "endDate"
+                                           ],
+                              "properties":  [
+                                                 "symbol",
+                                                 "months",
+                                                 "endDate"
+                                             ]
+                          },
+                          {
+                              "name":  "get_index_snapshot",
+                              "description":  "Get the end-of-day values of NSE indices on a specific date: open, high, low, close, points change, % change, volume, turnover (? Cr), P/E, P/B and dividend yield.\nReturns all ~170 indices by default, in NSE\u0027s published order (broad market first). Pass a filter to narrow by name, e.g. \u0027bank\u0027, \u0027midcap\u0027, \u0027nifty 50\u0027.\nIf the exact date is a holiday/weekend, returns the nearest earlier trading day — check the \u0027date\u0027 field in the response.\n\nUse this to list valid index names for get_index_history.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "date",
+                                               "filter"
+                                           ],
+                              "properties":  [
+                                                 "date",
+                                                 "filter"
+                                             ]
+                          },
+                          {
+                              "name":  "get_volatility",
+                              "description":  "Calculate the historical volatility of an NSE stock over N trading days.\nReturns daily volatility and annualized volatility. \u003c 20% = Low, 20–40% = Moderate, \u003e 40% = High.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbol",
+                                               "days"
+                                           ],
+                              "properties":  [
+                                                 "symbol",
+                                                 "days"
+                                             ]
+                          },
+                          {
+                              "name":  "get_price_performance",
+                              "description":  "Get multi-period price performance for an NSE stock across 1W, 1M, 3M, 6M, and 1Y horizons.\n\nIMPORTANT — UNADJUSTED PRICES + CORPORATE ACTION CHECK:\nReturns are computed on raw unadjusted prices. A split or bonus issue within any horizon distorts that period\u0027s return_pct (e.g., 1:1 bonus ? return appears -50%). Before presenting results: call get_corporate_actions(symbol) (defaults to last 5 years) to get actual NSE CA data. For each performance horizon, check if any CA ex-date falls within it. If yes, flag the period: e.g. \"1Y return for INFY is -42% but a 1:1 bonus ex-date 2024-06-14 falls in the 1Y window (NSE data) — figure is unadjusted. Adjustment factor: 0.5.\"\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbol"
+                                           ],
+                              "properties":  [
+                                                 "symbol"
+                                             ]
+                          },
+                          {
+                              "name":  "search_symbols",
+                              "description":  "Search for NSE stock symbols by company name or partial symbol.\nReturns matching symbols with latest close price and % change.\nUse this when you do not know the exact NSE symbol for a company.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "query"
+                                           ],
+                              "properties":  [
+                                                 "query"
+                                             ]
+                          },
+                          {
+                              "name":  "get_stock_vs_index",
+                              "description":  "Compare one NSE stock against a benchmark index over a period: return of each, outperformance in percentage points, beta and correlation.\n\nThe stock\u0027s return is already adjusted for splits and bonus issues using NSE corporate-action data — do not adjust it again. Events applied are listed under corporate_actions_applied. If that data cannot be obtained, or does not match the price move, the tool returns an error and no figures: report the error, do not substitute numbers from other tools.\nIf \u0027warnings\u0027 or \u0027other_corporate_actions\u0027 are present (e.g. a demerger or rights issue, which is NOT adjusted for), state them alongside the figures.\nBoth returns are price-only between the same base_date and date; dividends excluded. Beta and correlation use daily changes and need at least 30 common trading days.\nAlways quote \u0027date\u0027 and \u0027base_date\u0027; if a \u0027warning\u0027 is present, tell the user.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbol",
+                                               "indexName",
+                                               "months",
+                                               "date"
+                                           ],
+                              "properties":  [
+                                                 "symbol",
+                                                 "indexName",
+                                                 "months",
+                                                 "date"
+                                             ]
+                          },
+                          {
+                              "name":  "compare_stocks",
+                              "description":  "Compare multiple NSE stocks side-by-side over a time period.\nReturns % return for each stock ranked best to worst, plus max drawdown per stock.\nPass up to 10 valid NSE symbols.\n\nIMPORTANT — UNADJUSTED PRICES + CORPORATE ACTION CHECK:\nPrices are raw NSE bhavcopy data with NO corporate action adjustment. A split or bonus issue within the comparison window distorts return_pct severely (e.g., 1:1 bonus in the period makes return appear -50% lower than reality). Before presenting results: call get_corporate_actions(symbol, fromDate, toDate) for each symbol in the list. If any CA ex-date falls within the comparison window, flag it clearly: e.g. \"INFY return_pct is distorted — 1:1 bonus ex-date 2018-06-14 falls in window (NSE data). Adjustment factor: 0.5. Actual return may differ.\"\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbols",
+                                               "months"
+                                           ],
+                              "properties":  [
+                                                 "symbols",
+                                                 "months"
+                                             ]
+                          },
+                          {
+                              "name":  "get_index_history",
+                              "description":  "Get daily history for an NSE index: open, high, low, close, points change, % change, volume, turnover (? Cr), P/E, P/B and dividend yield.\nReturns up to 12 months per call. For longer periods, chain calls using next_end_date from each response.\n\nIndex names are the official NSE names, case-insensitive. Examples: Nifty 50, Nifty Bank, Nifty Next 50, Nifty IT, Nifty Midcap 100, NIFTY Smallcap 100, India VIX.\nIf the index is not found, the response lists close matches; get_index_snapshot returns every available name.\n\nSome fields are omitted where NSE does not publish them (e.g. no volume / P/E / P/B / dividend yield for bond, USD and strategy indices; no open/high/low for rate indices).\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "indexName",
+                                               "months",
+                                               "endDate"
+                                           ],
+                              "properties":  [
+                                                 "indexName",
+                                                 "months",
+                                                 "endDate"
+                                             ]
+                          },
+                          {
+                              "name":  "get_cache_status",
+                              "description":  "Get the current status of the in-memory Bhavcopy cache.\nShows: total records loaded, symbols available, date range, estimated heap usage.\nUse this to verify data freshness or diagnose missing data issues.",
+                              "required":  [
+
+                                           ],
+                              "properties":  [
+
+                                             ]
+                          },
+                          {
+                              "name":  "moving_average",
+                              "description":  "Calculates the simple moving average (SMA) of close prices for a stock over the last N trading days.\nCommon periods: 20-day (short-term), 50-day (medium-term), 200-day (long-term).\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbol",
+                                               "days"
+                                           ],
+                              "properties":  [
+                                                 "symbol",
+                                                 "days"
+                                             ]
+                          },
+                          {
+                              "name":  "get_52_week_high_low",
+                              "description":  "Get the 52-week high and low prices for an NSE stock.\nReturns: 52w high/low with dates, current price position within range, % distance from each extreme.\n\nIMPORTANT — UNADJUSTED PRICES + CORPORATE ACTION CHECK:\nHigh/low values are from raw unadjusted bhavcopy data. A split or bonus ex-date within the 52-week window causes an artificial low (the post-event price is a fraction of the pre-event price), which distorts the true 52-week range. Before presenting results: call get_corporate_actions(symbol) (covers last 5 years). Check if any CA ex-date falls within the past 52 weeks (today - 365 days). If yes, flag: e.g. \"52W low for INFY may be distorted — 1:1 bonus ex-date 2024-06-14 falls in range (NSE data). The post-bonus price level is not comparable to pre-bonus prices.\"\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "symbol"
+                                           ],
+                              "properties":  [
+                                                 "symbol"
+                                             ]
+                          },
+                          {
+                              "name":  "get_index_performance",
+                              "description":  "Get the price performance of one NSE index: 1-day change plus returns over 1 week, 1 month, 3 months, 6 months, 1 year and 2 years, and the 52-week high/low with dates and distance from each.\n\nEach period return is the close-to-close price change against the last trading day on or before the period start; the response gives that base_date and base_close so the figure can be checked. Returns are not annualised and exclude dividends.\nPeriods the index has no data for are listed under unavailable_periods — do not estimate them. If high_low_52w.complete_52_weeks is false, the high/low cover only the shorter window shown.\nAlways quote the \u0027date\u0027 field as the as-of date; if a \u0027warning\u0027 is present, tell the user.\n\nSEBI Disclaimer: This information is for educational and research purposes only. It does not constitute investment advice or a recommendation to buy, sell, or hold any securities. Past performance is not indicative of future results. Please consult a SEBI-registered investment advisor before making any investment decisions.",
+                              "required":  [
+                                               "indexName",
+                                               "date"
+                                           ],
+                              "properties":  [
+                                                 "indexName",
+                                                 "date"
+                                             ]
+                          }
+                      ],
+    "cmmktTools":  [
+                       {
+                           "name":  "cm_get_live_market_data",
+                           "description":  "Get live NSE market data for a specific variation type.\nValid index values:\n  - gainers : top gaining stocks\n  - loosers : top losing stocks\nData refreshes every 5 minutes.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "index"
+                                        ],
+                           "properties":  [
+                                              "index"
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_equity_stocks",
+                           "description":  "Get latest live data for NSE Capital Market EQUITY stocks (series: EQ, BE, BL, BT, IL, IQ).\nReturns symbol, LTP, open, high, low, change, % change, volume, 52w range.\nUse limit to cap results. Use symbolFilter for prefix search (e.g. \"RELI\" ? RELIANCE).\nData refreshes every 1 minute.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "limit",
+                                            "symbolFilter"
+                                        ],
+                           "properties":  [
+                                              "limit",
+                                              "symbolFilter"
+                                          ]
+                       },
+                       {
+                           "name":  "nse_get_losers",
+                           "description":  "Get top N NSE stocks by % loss, flattened across all indices and sorted ascending.\nIdeal for risk alerts — e.g., \"flag biggest intraday losers\".\n\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "limit"
+                                        ],
+                           "properties":  [
+                                              "limit"
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_call_auction_stocks",
+                           "description":  "Get latest live data for NSE Call Auction session stocks (series: CA, CB).\nReturns symbol, LTP, open, high, low, change, % change, volume.\nData refreshes every 1 minute.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "limit",
+                                            "symbolFilter"
+                                        ],
+                           "properties":  [
+                                              "limit",
+                                              "symbolFilter"
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_bond_stocks",
+                           "description":  "Get latest live data for NSE BONDS / Debt instruments (all series not classified as equity, SME, or call auction — e.g. N1-N9, NE, NF, NU, Z1-Z5, ZA, ZP, ZU, GB, SG, TB etc.).\nReturns symbol, LTP, preClosePrice, change, % change, 52w range.\nData refreshes every 1 minute.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "limit",
+                                            "symbolFilter"
+                                        ],
+                           "properties":  [
+                                              "limit",
+                                              "symbolFilter"
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_live_gainers",
+                           "description":  "Returns RAW NSE gainers data grouped by index segments (NIFTY, BANKNIFTY, NIFTYNEXT50, allSec, etc.).\nNOT sorted by % change. NOT suitable for \"top gainers today\" questions.\nUse nse_get_market_movers instead for sorted top gainers/losers rankings.\nUse this only if you need the full raw segment breakdown from NSE.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+
+                                        ],
+                           "properties":  [
+
+                                          ]
+                       },
+                       {
+                           "name":  "nse_get_gainers",
+                           "description":  "Get top N NSE stocks by % gain, flattened across all indices and sorted descending.\nIdeal for dashboard display — e.g., \"show today\u0027s top 10 gainers\".\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "limit"
+                                        ],
+                           "properties":  [
+                                              "limit"
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_data_status",
+                           "description":  "Check freshness of NSE live market data.\nShows when gainers and losers data was last crawled from NSE.\nUse this to verify data is up-to-date before querying.",
+                           "required":  [
+
+                                        ],
+                           "properties":  [
+
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_stock_quote",
+                           "description":  "Get latest live quote for a specific NSE CM stock by exact symbol.\nWorks for any segment (equity, SME, bonds, call auction).\nReturns full price data: LTP, open, high, low, change, % change, volume, 52w range, series, latestTimestamp.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "symbol"
+                                        ],
+                           "properties":  [
+                                              "symbol"
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_closing_bell",
+                           "description":  "Everything needed for the spoken NSE \"Closing Bell\", a short story-shaped end-of-day summary, computed from the live NSE feeds: the hook (how the Nifty 50 moved during the day: its high and low against the previous close, a turn from up to down or down to up, whether it closed near the day\u0027s high or low), the scoreboard (Nifty 50 and key indices), the villain and hero sectors (largest fall and rise) with the stocks of that sector that moved most, how many sectors rose and fell, mainboard advances and declines, the Nifty 50\u0027s top gaining and losing stocks, the most active stocks by traded value and by shares, new 52-week highs and lows, India VIX, and market-wide facts: total market capitalisation (lakh crore rupees and trillion US dollars), equity cash, futures and options premium turnover of the day (crore), registered investor accounts (crore) and the year\u0027s IPO listings (how many trade above the issue price), each with the date it is for (\u0027asOf\u0027).\nAll rankings, counts, differences and roundings are done here: read them as given, do not recount, re-sort, subtract or round. \u0027final\u0027 is true when the data is the 15:30 IST close. Names are spoken names. Anything listed in notAvailable has no data: leave it out, never report it as zero.\nFor the spoken script, use the MCP prompt closing_bell (story) or closing_bell_wrap (market wrap-up).\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+
+                                        ],
+                           "properties":  [
+
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_index_quote",
+                           "description":  "Get the full live quote for one NSE index by exact name: last value, previous close, change, % change, day\u0027s open / high / low, 52-week high / low, and comparisons with one week, one month and one year ago.\nThe name must match NSE\u0027s live name exactly (case-insensitive), e.g. \"NIFTY 50\", \"NIFTY BANK\", \"NIFTY IT\", \"INDIA VIX\", \"NIFTY SMLCAP 100\". If it does not match, the response lists similar names — pick from those, do not guess.\n\nValues are as published by NSE; \u0027change\u0027 is last minus previousClose, and percChange always agrees with it. Each entry under \u0027comparisons\u0027 gives NSE\u0027s base value and base date, and changePct computed from last against that base value — quote the base date with it. A comparison is absent when NSE has no base value (e.g. an index launched less than a year ago has no oneYearAgo) — say it is not available, do not report 0%.\nFields NSE has not published (e.g. open / high / low before market open, 52-week range for bond indices) are omitted — do not report them as zero.\nAlways state nseTimestamp as the time of the data. Outside market hours (09:15–15:30 IST, Mon–Fri) it is the last published value, not a live price. If a \u0027warning\u0027 is present, tell the user.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "indexName"
+                                        ],
+                           "properties":  [
+                                              "indexName"
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_open_bell",
+                           "description":  "Everything needed for the spoken NSE \"Open Bell\", a short morning brief, from the live NSE feeds: how the Nifty 50 opened against the previous close (opening gap in points), where it trades now (value, change, % change), Nifty Bank and Nifty Next 50 (and whether each is ahead of the Nifty 50), mainboard advances and declines, the Nifty 50\u0027s top gaining and losing stocks so far, and the USD-INR futures price (a futures price, not the spot rate).\n\u0027live\u0027 is true only when the data is from today\u0027s session after the 9:15 open; otherwise the figures are not this morning\u0027s. All differences and roundings are done here: read them as given. Anything listed in notAvailable has no data: leave it out. For the spoken script, use the MCP prompt open_bell.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+
+                                        ],
+                           "properties":  [
+
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_sme_stocks",
+                           "description":  "Get latest live data for NSE SME (Small \u0026 Medium Enterprises) stocks (series: SM, ST).\nReturns symbol, LTP, open, high, low, change, % change, volume, 52w range.\nData refreshes every 1 minute.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "limit",
+                                            "symbolFilter"
+                                        ],
+                           "properties":  [
+                                              "limit",
+                                              "symbolFilter"
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_market_wrap",
+                           "description":  "Everything needed for a spoken NSE market wrap, computed from the live indices, all-stocks and gainers / losers feeds: the benchmark (Nifty 50); a few key benchmark indices; the top sectoral gainers and losers and the largest gain and fall across all equity indices (leveraged, inverse and India VIX left out); mainboard stock advances and declines; the Nifty 50\u0027s top gaining and losing stocks; the most active stocks by traded value (Rs crore) and by shares traded; how many stocks hit a new 52-week high or low, with the most traded of them; and India VIX.\nAll rankings, counts and roundings are done here: read them as given, do not recount, re-sort or round.\n\u0027final\u0027 is true when the data is the 15:30 IST close; otherwise the figures are intraday as of \u0027time\u0027.\nIndex and stock names are spoken names. Anything listed in notAvailable has no data: leave it out, never report it as zero. If a \u0027warning\u0027 is present, tell the user.\nFor the spoken script, use the MCP prompt market_wrap.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+
+                                        ],
+                           "properties":  [
+
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_live_losers",
+                           "description":  "Returns RAW NSE losers data grouped by index segments (NIFTY, BANKNIFTY, NIFTYNEXT50, allSec, etc.).\nNOT sorted by % change. NOT suitable for \"top losers today\" questions.\nUse nse_get_market_movers instead for sorted top gainers/losers rankings.\nUse this only if you need the full raw segment breakdown from NSE.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+
+                                        ],
+                           "properties":  [
+
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_live_indices",
+                           "description":  "Get the latest live values of NSE indices: last value, previous close, change, % change, and the day\u0027s open / high / low.\nCovers ~140 indices in six groups: derivatives (Nifty 50, Nifty Bank, ...), broad (Nifty 100/200/500, midcap, smallcap, India VIX), sectoral, strategy, thematic, fixed_income.\nPass a group to narrow the result, and/or nameFilter for a name match (e.g. \"BANK\").\nIndex names are NSE\u0027s short live names (e.g. \"NIFTY SMLCAP 100\", \"NIFTY FIN SERVICE\") — use this tool to find the exact name for cm_get_index_quote.\n\nValues are as published by NSE; \u0027change\u0027 is last minus previousClose, and percChange always agrees with it. open / high / low are omitted when NSE has not published them yet (before market open) — do not report them as zero.\nAlways state nseTimestamp as the time of the data. Outside market hours (09:15–15:30 IST, Mon–Fri) it is the last published value, not a live price. If a \u0027warning\u0027 is present, tell the user.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "group",
+                                            "nameFilter"
+                                        ],
+                           "properties":  [
+                                              "group",
+                                              "nameFilter"
+                                          ]
+                       },
+                       {
+                           "name":  "nse_get_market_movers",
+                           "description":  "PRIMARY TOOL for: \"What are the top gainers today?\", \"top losers today?\", \"market movers\", \"best/worst performing stocks\", \"biggest gainers/losers\".\n\nReturns top N gainers (sorted by highest % gain) and top N losers (sorted by biggest % loss), from all NSE securities by default or filtered to a specific index.\n\nindexName — leave NULL or empty for ALL securities (broadest view, recommended default):\n  null / \"\"        — All NSE-listed securities (allSec, ~1500+ stocks)\n  \"NIFTY\"          — NIFTY 50 stocks only\n  \"BANKNIFTY\"      — Bank NIFTY stocks only\n  \"NIFTYNEXT50\"    — NIFTY Next 50 stocks only\n\nWhen user asks \"top gainers/losers today\" WITHOUT specifying an index: pass indexName=null or \"\".\nOnly pass NIFTY/BANKNIFTY/NIFTYNEXT50 if user explicitly asks for that specific index.\n\nFields: symbol, series, ltp, prev_price, net_price, perChange, trade_quantity, turnover.\n\nSEBI Disclaimer: For educational and research purposes only. Not investment advice. Past performance is not indicative of future results. Consult a SEBI-registered advisor before investing.",
+                           "required":  [
+                                            "indexName",
+                                            "limit"
+                                        ],
+                           "properties":  [
+                                              "indexName",
+                                              "limit"
+                                          ]
+                       },
+                       {
+                           "name":  "cm_get_allstocks_status",
+                           "description":  "Check freshness of NSE allstocks data cache.\nShows when last crawled, whether data is available, and segment-wise stock counts.",
+                           "required":  [
+
+                                        ],
+                           "properties":  [
+
+                                          ]
+                       }
+                   ]
+}

@@ -1,0 +1,174 @@
+version: '3.8'
+
+services:
+  # Nginx Production Reverse Proxy & Static Asset Server
+  nginx:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: ascentview-ingress
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      server:
+        condition: service_healthy
+    networks:
+      - ascentview-net
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+
+  # Node.js Server & WebSocket Hub
+  server:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    container_name: ascentview-server
+    restart: always
+    expose:
+      - "4000"
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      NODE_ENV: development
+      API_PREFIX: /api/v1
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-ascentview_user}
+      DB_PASSWORD: ${DB_PASSWORD:-ascentview_secure_password}
+      DB_NAME: ${DB_NAME:-ascentview_db}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_ENABLED: 'true'
+      PERSISTENCE_MODE: postgres
+      ML_SERVICE_URL: http://ml-service:8000
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ascentview.io}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-AscentAdmin@2026!}
+      # Local dev convenience: set LOCAL_NO_LOGIN=false (or NODE_ENV=production) before production push.
+      LOCAL_NO_LOGIN: ${LOCAL_NO_LOGIN:-true}
+      AI_PROVIDER: ollama
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+      AI_CONTEXT_LENGTH: 4096
+      AI_MAX_OUTPUT_TOKENS: 512
+      AI_MAX_CONCURRENT_REQUESTS: 1
+      AI_REQUEST_TIMEOUT_MS: 120000
+      AI_MAX_TOOL_CALLS: 6
+      AI_AGENT_ENABLED: 'true'
+      AI_SELF_LEARNING_ENABLED: 'true'
+      AI_AUTO_RETRAIN_ENABLED: 'false'
+      AI_AUTO_MODEL_PROMOTION_ENABLED: 'false'
+      AI_PAPER_EXECUTION_ENABLED: 'false'
+      AI_LIVE_EXECUTION_ENABLED: 'false'
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data
+    networks:
+      - ascentview-net
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2048M
+
+  # High-throughput In-Memory Cache
+  redis:
+    image: redis:7-alpine
+    container_name: ascentview-redis
+    restart: always
+    ports:
+      - "${REDIS_HOST_PORT:-6380}:6379"
+    volumes:
+      - redisdata:/data
+    networks:
+      - ascentview-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+
+  # PostgreSQL Relational Engine
+  postgres:
+    image: postgres:16-alpine
+    container_name: ascentview-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ascentview_user
+      POSTGRES_PASSWORD: ascentview_secure_password
+      POSTGRES_DB: ascentview_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - ascentview-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ascentview_user -d ascentview_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2048M
+
+  # Isolated Python FastAPI ML Service (internal network only)
+  ml-service:
+    build:
+      context: ./services/ml-service
+      dockerfile: Dockerfile
+    container_name: ascentview-ml-service
+    restart: always
+    expose:
+      - "8000"
+    environment:
+      MODEL_STORAGE_DIR: /data/ml-artifacts
+    volumes:
+      - mlartifacts:/data/ml-artifacts
+    networks:
+      - ascentview-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+networks:
+  ascentview-net:
+    driver: bridge
+
+volumes:
+  pgdata:
+  redisdata:
+  mlartifacts:

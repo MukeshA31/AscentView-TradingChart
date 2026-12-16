@@ -1,0 +1,668 @@
+<div class="av-shell" [class.light-theme]="lightMode()">
+  <!-- MAIN WORKSPACE COLUMN (Sidebar is provided by OverviewShellComponent) -->
+  <div class="av-main-col">
+    <!-- 2. COMPACT PAGE HEADER -->
+    <header class="av-header">
+      <div class="header-left">
+        <div class="title-row">
+          <h1 class="page-title">Breakout Intelligence</h1>
+          <span class="status-pill" [class.pill-bull]="scanResult()?.setups?.[0]?.dataQuality?.marketStatus !== 'CLOSED'" [class.pill-muted]="scanResult()?.setups?.[0]?.dataQuality?.marketStatus === 'CLOSED'">
+            {{ scanResult()?.setups?.[0]?.dataQuality?.marketStatus === 'CLOSED' ? 'Market Closed' : 'Market Open' }}
+          </span>
+        </div>
+        <p class="page-subtitle">Discover high-quality market setups, verify entry timing, and simulate historical outcomes.</p>
+      </div>
+
+      <div class="header-right">
+        <div class="health-strip">
+          <span class="health-badge" [class.online]="health()?.scannerReady">
+            <span class="dot"></span> Scanner {{ health()?.scannerReady ? 'Online' : 'Checking' }}
+          </span>
+          <span class="health-badge ml" [class.online]="health()?.mlServiceReachable">
+            <span class="dot"></span> ML Time Machine {{ health()?.mlServiceReachable ? 'Online' : 'Offline' }}
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 3. SCANNER TOOLBAR -->
+    <section class="av-toolbar" aria-label="Scanner filters">
+      <div class="asset-tabs" role="tablist" aria-label="Asset class">
+        <button type="button" role="tab" [attr.aria-selected]="assetClass() === 'indian'" [class.active]="assetClass() === 'indian'" (click)="setAssetClass('indian')">Indian Stocks</button>
+        <button type="button" role="tab" [attr.aria-selected]="assetClass() === 'crypto'" [class.active]="assetClass() === 'crypto'" (click)="setAssetClass('crypto')">Crypto</button>
+        <button type="button" role="tab" [attr.aria-selected]="assetClass() === 'forex'" [class.active]="assetClass() === 'forex'" (click)="setAssetClass('forex')">Forex</button>
+      </div>
+
+      <div class="toolbar-controls">
+        @if (assetClass() === 'indian') {
+          <select class="av-select" aria-label="Instrument universe" [ngModel]="instrumentType()" (ngModelChange)="instrumentType.set($event); onFilterChange()">
+            <option value="stock">NSE Equities</option>
+            <option value="index">Indices</option>
+            <option value="futures">Futures</option>
+            <option value="options">Options</option>
+            <option value="fund">ETFs / Funds</option>
+            <option value="all">All Indian</option>
+          </select>
+        }
+
+        <div class="search-wrap">
+          <span class="material-symbols-outlined icon-xs">search</span>
+          <input
+            type="text"
+            class="av-input"
+            placeholder="Search symbol or name..."
+            aria-label="Search symbol or company"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            (keyup.enter)="runScan(false)" />
+        </div>
+
+        <select class="av-select" aria-label="Timeframe" [ngModel]="timeframe()" (ngModelChange)="timeframe.set($event); onFilterChange()">
+          <option value="1m">1m</option>
+          <option value="5m">5m</option>
+          <option value="15m">15m</option>
+          <option value="30m">30m</option>
+          <option value="1h">1h</option>
+          <option value="4h">4h</option>
+        </select>
+
+        <div class="strategy-select-group">
+          <select class="av-select" aria-label="Breakout strategy" [ngModel]="strategy()" (ngModelChange)="strategy.set($event); onFilterChange()">
+            <option value="ALL">All 12 Strategies</option>
+            @for (st of strategies(); track st.id) {
+              <option [value]="st.id">{{ st.name }}</option>
+            }
+          </select>
+          <button type="button" class="btn-icon-xs" title="View strategy rules" aria-label="View strategy rules" (click)="openGuideFor(strategy())">
+            <span class="material-symbols-outlined icon-xs">info</span>
+          </button>
+        </div>
+
+        <select class="av-select" aria-label="Direction filter" [ngModel]="direction()" (ngModelChange)="direction.set($event); onFilterChange()">
+          <option value="ALL">All Directions</option>
+          <option value="BULLISH">Bullish Only</option>
+          <option value="BEARISH">Bearish Only</option>
+        </select>
+
+        <div class="popover-anchor">
+          <button type="button" class="btn-outline" (click)="showFiltersPopover.set(!showFiltersPopover())">
+            <span class="material-symbols-outlined icon-sm">tune</span>
+            Filters
+          </button>
+          @if (showFiltersPopover()) {
+            <div class="filters-popover">
+              <div class="pop-row">
+                <label>Minimum Quality Score: <strong>{{ minScore() }}</strong></label>
+                <input type="range" min="0" max="85" step="5" [ngModel]="minScore()" (ngModelChange)="minScore.set($event)" />
+              </div>
+              <div class="pop-row">
+                <label>Entry Readiness</label>
+                <select class="av-select" [ngModel]="entryFilter()" (ngModelChange)="entryFilter.set($event)">
+                  <option value="ALL">All States</option>
+                  <option value="READY">Ready / Confirmed Only</option>
+                  <option value="WAITING">Waiting / Approaching</option>
+                </select>
+              </div>
+              <div class="pop-actions">
+                <button type="button" class="btn-outline btn-xs" (click)="minScore.set(0); entryFilter.set('ALL'); showFiltersPopover.set(false); runScan(false)">Reset</button>
+                <button type="button" class="btn-gold btn-xs" (click)="showFiltersPopover.set(false); runScan(false)">Apply</button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <button type="button" class="btn-gold" [disabled]="loading()" (click)="runScan(true)">
+          <span class="material-symbols-outlined icon-sm">radar</span>
+          {{ loading() ? 'Scanning...' : 'Scan Market' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. MARKET OVERVIEW STRIP (6 CLICKABLE CARDS + BIAS BAR) -->
+    <section class="av-overview-strip" aria-label="Market overview">
+      <div class="kpi-grid">
+        <button type="button" class="kpi-card" [class.active]="quickFilter() === 'all'" (click)="quickFilter.set('all')">
+          <span class="kpi-label">Instruments Scanned</span>
+          <span class="kpi-val">{{ scanResult()?.coverage?.scannedInstruments ?? 0 }} <small>/ {{ scanResult()?.coverage?.totalInstruments ?? 0 }}</small></span>
+        </button>
+        <button type="button" class="kpi-card" [class.active]="quickFilter() === 'active'" (click)="quickFilter.set('active')">
+          <span class="kpi-label">Active Opportunities</span>
+          <span class="kpi-val">{{ filteredSetups().length }}</span>
+        </button>
+        <button type="button" class="kpi-card" [class.active]="quickFilter() === 'ready'" (click)="quickFilter.set('ready')">
+          <span class="kpi-label">Ready to Enter</span>
+          <span class="kpi-val text-bull">{{ readyCount() }}</span>
+        </button>
+        <button type="button" class="kpi-card" [class.active]="quickFilter() === 'bullish'" (click)="quickFilter.set('bullish')">
+          <span class="kpi-label">Bullish Setups</span>
+          <span class="kpi-val text-bull">{{ scanResult()?.summary?.bullishCount ?? 0 }}</span>
+        </button>
+        <button type="button" class="kpi-card" [class.active]="quickFilter() === 'bearish'" (click)="quickFilter.set('bearish')">
+          <span class="kpi-label">Bearish Setups</span>
+          <span class="kpi-val text-bear">{{ scanResult()?.summary?.bearishCount ?? 0 }}</span>
+        </button>
+        <button type="button" class="kpi-card" [class.active]="quickFilter() === 'top'" (click)="quickFilter.set('top')">
+          <span class="kpi-label">Highest Quality</span>
+          <span class="kpi-val text-gold">{{ highestScore() }}<small>/100</small></span>
+        </button>
+      </div>
+
+      <div class="bias-bar-wrap">
+        <span class="bias-label text-bull">Bullish {{ directionalBias().bullPct }}%</span>
+        <div class="bias-track">
+          <div class="bias-bull" [style.width.%]="directionalBias().bullPct"></div>
+          <div class="bias-bear" [style.width.%]="directionalBias().bearPct"></div>
+        </div>
+        <span class="bias-label text-bear">{{ directionalBias().bearPct }}% Bearish</span>
+      </div>
+    </section>
+
+    @if (actionToast(); as toast) {
+      <div class="av-toast" role="status">{{ toast }}</div>
+    }
+
+    <!-- 5. SPLIT WORKSPACE (42% LEFT OPPORTUNITY TABLE / 58% RIGHT INTELLIGENCE) -->
+    <main class="av-split-workspace">
+      <!-- LEFT PANEL: OPPORTUNITY SCANNER TABLE -->
+      <section class="left-panel" aria-label="Opportunity scanner list">
+        <div class="panel-head">
+          <h2>Opportunity Scanner</h2>
+          <span class="meta-caption">{{ filteredSetups().length }} setups · {{ scanResult()?.scanDurationMs ?? 0 }}ms</span>
+        </div>
+
+        @if (errorMessage(); as err) {
+          <div class="state-box state-error">
+            <p>{{ err }}</p>
+            <button type="button" class="btn-outline btn-xs" (click)="runScan(true)">Retry Scan</button>
+          </div>
+        } @else if (loading() && filteredSetups().length === 0) {
+          <div class="state-box">
+            <div class="spinner"></div>
+            <p>Scanning market universe &amp; evaluating 12 breakout strategies...</p>
+          </div>
+        } @else if (filteredSetups().length === 0) {
+          <div class="state-box">
+            <p>No setups match your current filters.</p>
+            <button type="button" class="btn-outline btn-xs" (click)="quickFilter.set('all'); strategy.set('ALL'); direction.set('ALL'); minScore.set(0); searchQuery.set(''); runScan(false)">Clear Filters</button>
+          </div>
+        } @else {
+          <div class="table-scroll">
+            <table class="opp-table">
+              <thead>
+                <tr>
+                  <th>Instrument</th>
+                  <th>Setup</th>
+                  <th>Quality</th>
+                  <th>Status</th>
+                  <th>R:R</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of filteredSetups(); track item.id) {
+                  <tr
+                    [class.selected]="selectedSetup()?.id === item.id"
+                    (click)="selectSetup(item)">
+                    <td>
+                      <div class="cell-sym">{{ item.symbol }}</div>
+                      <div class="cell-sub">{{ fmtPrice(item.lastPrice, item.assetClass) }} · <span [class.text-bull]="item.changePct >= 0" [class.text-bear]="item.changePct < 0">{{ item.changePct >= 0 ? '+' : '' }}{{ item.changePct.toFixed(2) }}%</span></div>
+                    </td>
+                    <td>
+                      <span class="dir-tag" [class.bull]="item.direction === 'BULLISH'" [class.bear]="item.direction === 'BEARISH'">
+                        {{ item.direction === 'BULLISH' ? 'BULL' : 'BEAR' }}
+                      </span>
+                      <div class="cell-sub">{{ item.strategyName }}</div>
+                    </td>
+                    <td>
+                      <div class="score-cell">
+                        <span class="score-num">{{ item.score }}</span>
+                        <div class="score-bar"><div class="score-fill" [style.width.%]="item.score"></div></div>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="entry-pill" [attr.data-tone]="stateBadge(item.entryState).tone">
+                        {{ stateBadge(item.entryState).label }}
+                      </span>
+                    </td>
+                    <td class="mono-cell">1:{{ item.exitPlan.riskRewardRatio }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <!-- RIGHT PANEL: SELECTED OPPORTUNITY INTELLIGENCE -->
+      <section class="right-panel" aria-label="Selected opportunity details">
+        @if (selectedSetup(); as sel) {
+          <!-- Detail Header + Quality Gauge -->
+          <div class="detail-header">
+            <div class="detail-title-block">
+              <div class="detail-sym-row">
+                <h2 class="detail-symbol">{{ sel.symbol }}</h2>
+                <span class="dir-tag" [class.bull]="sel.direction === 'BULLISH'" [class.bear]="sel.direction === 'BEARISH'">{{ sel.direction }}</span>
+                <span class="strategy-chip">{{ sel.strategyName }} · {{ sel.timeframe }}</span>
+                <span class="entry-pill" [attr.data-tone]="stateBadge(sel.entryState).tone">{{ stateBadge(sel.entryState).label }}</span>
+              </div>
+              <div class="detail-meta-row">
+                <span>{{ sel.name }} · {{ sel.exchange }} · {{ sel.sector }}</span>
+                <span class="mono-cell price-big">
+                  {{ fmtPrice(sel.lastPrice, sel.assetClass) }}
+                  <small [class.text-bull]="sel.changePct >= 0" [class.text-bear]="sel.changePct < 0">({{ sel.changePct >= 0 ? '+' : '' }}{{ sel.changePct.toFixed(2) }}%)</small>
+                </span>
+              </div>
+            </div>
+
+            <div class="quality-gauge" [attr.aria-label]="'Quality score ' + sel.score + ' out of 100'">
+              <svg width="56" height="56" viewBox="0 0 56 56">
+                <circle cx="28" cy="28" r="22" class="gauge-bg" />
+                <circle cx="28" cy="28" r="22" class="gauge-fg" [style.stroke-dashoffset]="gaugeOffset(sel.score)" />
+              </svg>
+              <div class="gauge-text">
+                <strong>{{ sel.score }}</strong>
+                <span>SCORE</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Plain-language "What is happening?" callout -->
+          <div class="what-happening-card">
+            <span class="wh-label">What is happening?</span>
+            <p>{{ plainSummary(sel) }}</p>
+          </div>
+
+          <!-- Interactive SVG Candlestick Chart -->
+          <app-breakout-chart
+            [setup]="sel"
+            [lightMode]="lightMode()"
+            [replayIndex]="tmSubTab() === 'replay' && activeTab() === 'timemachine' ? replayIndex() : null" />
+
+          <!-- Primary Action Bar -->
+          <div class="action-bar">
+            <button type="button" class="btn-outline" (click)="openAdvancedChart(sel)">
+              <span class="material-symbols-outlined icon-sm">candlestick_chart</span>
+              Open Advanced Chart
+            </button>
+            <button type="button" class="btn-outline" (click)="createBreakoutAlert(sel)">
+              <span class="material-symbols-outlined icon-sm">add_alert</span>
+              Create Alert
+            </button>
+            <button type="button" class="btn-bull" (click)="sendToPaperTrade(sel)">
+              <span class="material-symbols-outlined icon-sm">bolt</span>
+              Paper Trade
+            </button>
+            <button type="button" class="btn-violet" (click)="launchTimeMachine(sel)">
+              <span class="material-symbols-outlined icon-sm">neurology</span>
+              Run Time Machine
+            </button>
+            <button type="button" class="btn-outline" (click)="saveResearchNote(sel)">
+              <span class="material-symbols-outlined icon-sm">bookmark_add</span>
+              Save Note
+            </button>
+          </div>
+
+          <!-- 6 Analysis Tabs -->
+          <div class="analysis-tabs" role="tablist">
+            <button type="button" role="tab" [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">Overview</button>
+            <button type="button" role="tab" [class.active]="activeTab() === 'why'" (click)="activeTab.set('why')">Why This Setup?</button>
+            <button type="button" role="tab" [class.active]="activeTab() === 'timing'" (click)="activeTab.set('timing')">Entry Timing</button>
+            <button type="button" role="tab" [class.active]="activeTab() === 'risk'" (click)="activeTab.set('risk')">Risk &amp; Exit</button>
+            <button type="button" role="tab" [class.active]="activeTab() === 'orderflow'" (click)="activeTab.set('orderflow')">Order Flow</button>
+            <button type="button" role="tab" [class.active]="activeTab() === 'timemachine'" (click)="activeTab.set('timemachine')">Time Machine</button>
+          </div>
+
+          <!-- TAB CONTENT -->
+          <div class="tab-body">
+            <!-- TAB 1: OVERVIEW -->
+            @if (activeTab() === 'overview') {
+              <div class="levels-grid">
+                <div class="lvl-card">
+                  <span class="lvl-k">Breakout / Entry</span>
+                  <strong class="lvl-v text-gold">{{ fmtPrice(sel.exitPlan.entryPrice, sel.assetClass) }}</strong>
+                  <small>Level: {{ fmtPrice(sel.breakoutLevel, sel.assetClass) }}</small>
+                </div>
+                <div class="lvl-card">
+                  <span class="lvl-k">Stop Loss</span>
+                  <strong class="lvl-v text-bear">{{ fmtPrice(sel.exitPlan.stopLoss, sel.assetClass) }}</strong>
+                  <small>{{ sel.exitPlan.stopMethod }}</small>
+                </div>
+                <div class="lvl-card">
+                  <span class="lvl-k">Target 1</span>
+                  <strong class="lvl-v text-bull">{{ fmtPrice(sel.exitPlan.target1, sel.assetClass) }}</strong>
+                  <small>R:R 1:{{ sel.exitPlan.riskRewardRatio }}</small>
+                </div>
+                <div class="lvl-card">
+                  <span class="lvl-k">Target 2</span>
+                  <strong class="lvl-v text-bull">{{ fmtPrice(sel.exitPlan.target2, sel.assetClass) }}</strong>
+                  <small>{{ sel.exitPlan.targetMethod }}</small>
+                </div>
+              </div>
+
+              <div class="metrics-grid">
+                <div class="metric-item"><span>Relative Volume (RVOL)</span><strong>{{ sel.rvol !== null ? sel.rvol + 'x' : 'N/A' }}</strong></div>
+                <div class="metric-item"><span>VWAP</span><strong>{{ sel.vwap !== null ? fmtPrice(sel.vwap, sel.assetClass) : 'N/A' }}</strong></div>
+                <div class="metric-item"><span>Session Change</span><strong>{{ sel.changePct >= 0 ? '+' : '' }}{{ sel.changePct.toFixed(2) }}%</strong></div>
+                <div class="metric-item"><span>Data Source</span><strong>{{ sel.dataQuality.provider }} ({{ sel.dataQuality.freshness }})</strong></div>
+              </div>
+            }
+
+            <!-- TAB 2: WHY THIS SETUP? -->
+            @if (activeTab() === 'why') {
+              <div class="why-grid">
+                <div class="sub-card">
+                  <h3>5-Pillar Quality Breakdown</h3>
+                  <div class="pillar-list">
+                    <div class="pillar-row">
+                      <span>Market Structure</span>
+                      <div class="p-bar"><div class="p-fill" [style.width.%]="(sel.scoreBreakdown.structure / 20) * 100"></div></div>
+                      <strong>{{ sel.scoreBreakdown.structure }}/20</strong>
+                    </div>
+                    <div class="pillar-row">
+                      <span>Order Flow Confirmation</span>
+                      <div class="p-bar"><div class="p-fill" [style.width.%]="(sel.scoreBreakdown.orderFlow / 20) * 100"></div></div>
+                      <strong>{{ sel.scoreBreakdown.orderFlow }}/20</strong>
+                    </div>
+                    <div class="pillar-row">
+                      <span>Relative Volume</span>
+                      <div class="p-bar"><div class="p-fill" [style.width.%]="(sel.scoreBreakdown.relativeVolume / 15) * 100"></div></div>
+                      <strong>{{ sel.scoreBreakdown.relativeVolume }}/15</strong>
+                    </div>
+                    <div class="pillar-row">
+                      <span>Higher-TF Alignment</span>
+                      <div class="p-bar"><div class="p-fill" [style.width.%]="(sel.scoreBreakdown.htfAlignment / 15) * 100"></div></div>
+                      <strong>{{ sel.scoreBreakdown.htfAlignment }}/15</strong>
+                    </div>
+                    <div class="pillar-row">
+                      <span>Volatility, Retest &amp; R:R</span>
+                      <div class="p-bar"><div class="p-fill" [style.width.%]="((sel.scoreBreakdown.volatilityExpansion + sel.scoreBreakdown.retestConfirmation + sel.scoreBreakdown.riskReward) / 30) * 100"></div></div>
+                      <strong>{{ sel.scoreBreakdown.volatilityExpansion + sel.scoreBreakdown.retestConfirmation + sel.scoreBreakdown.riskReward }}/30</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sub-card">
+                  <h3>Evaluated Strategy Rules</h3>
+                  <div class="cond-list">
+                    @for (cond of sel.evaluatedConditions; track cond.name) {
+                      <div class="cond-row">
+                        <span class="cond-badge" [attr.data-status]="cond.status">{{ cond.status }}</span>
+                        <div class="cond-info">
+                          <strong>{{ cond.name }}</strong>
+                          @if (uiMode() === 'advanced') {
+                            <small>Actual: {{ cond.actualValue }} · Threshold: {{ cond.threshold }}</small>
+                          } @else {
+                            <small>Measured {{ cond.actualValue }} (target {{ cond.threshold }})</small>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              @if (sel.supportingEvidence.length > 0 || sel.conflictingEvidence.length > 0) {
+                <div class="evidence-row">
+                  <div class="sub-card">
+                    <h3>Supporting Factors</h3>
+                    <ul class="ev-list bull">
+                      @for (ev of sel.supportingEvidence; track ev) { <li>{{ ev }}</li> }
+                    </ul>
+                  </div>
+                  <div class="sub-card">
+                    <h3>Risks &amp; Conflicting Signals</h3>
+                    <ul class="ev-list bear">
+                      @if (sel.conflictingEvidence.length === 0 && sel.rejectionReasons.length === 0) {
+                        <li class="muted">No major conflicting signals detected.</li>
+                      }
+                      @for (ev of sel.conflictingEvidence; track ev) { <li>{{ ev }}</li> }
+                      @for (rej of sel.rejectionReasons; track rej) { <li>{{ rej }}</li> }
+                    </ul>
+                  </div>
+                </div>
+              }
+            }
+
+            <!-- TAB 3: ENTRY TIMING -->
+            @if (activeTab() === 'timing') {
+              <div class="why-grid">
+                <div class="sub-card">
+                  <h3>4-Step Entry Confirmation Checklist</h3>
+                  <div class="checklist">
+                    <div class="check-item done">
+                      <span class="material-symbols-outlined icon-sm">check_circle</span>
+                      <div><strong>1. Key Level Identified</strong><small>Breakout level at {{ fmtPrice(sel.breakoutLevel, sel.assetClass) }}</small></div>
+                    </div>
+                    <div class="check-item" [class.done]="['BREAKOUT_CONFIRMED','RETEST_CONFIRMED','ENTRY_READY','WAITING_FOR_RETEST'].includes(sel.entryState)">
+                      <span class="material-symbols-outlined icon-sm">check_circle</span>
+                      <div><strong>2. Closed-Candle Confirmation</strong><small>Wait for full candle close beyond level (no wick fakeouts)</small></div>
+                    </div>
+                    <div class="check-item" [class.done]="sel.rvol !== null && sel.rvol >= 1.2">
+                      <span class="material-symbols-outlined icon-sm">check_circle</span>
+                      <div><strong>3. Volume &amp; Flow Support</strong><small>RVOL: {{ sel.rvol !== null ? sel.rvol + 'x' : 'Unavailable' }}</small></div>
+                    </div>
+                    <div class="check-item" [class.done]="sel.entryState === 'ENTRY_READY' || sel.entryState === 'RETEST_CONFIRMED'">
+                      <span class="material-symbols-outlined icon-sm">check_circle</span>
+                      <div><strong>4. Entry Window Active</strong><small>Current state: {{ stateBadge(sel.entryState).label }}</small></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sub-card">
+                  <h3>Entry Zone Ladder</h3>
+                  <div class="ladder-list">
+                    <div class="ladder-row"><span>Target 1</span><strong class="text-bull">{{ fmtPrice(sel.exitPlan.target1, sel.assetClass) }}</strong></div>
+                    <div class="ladder-row"><span>Current Price</span><strong>{{ fmtPrice(sel.lastPrice, sel.assetClass) }}</strong></div>
+                    <div class="ladder-row"><span>Ideal Entry</span><strong class="text-gold">{{ fmtPrice(sel.exitPlan.entryPrice, sel.assetClass) }}</strong></div>
+                    <div class="ladder-row"><span>Invalidation / Stop</span><strong class="text-bear">{{ fmtPrice(sel.exitPlan.stopLoss, sel.assetClass) }}</strong></div>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <!-- TAB 4: RISK & EXIT -->
+            @if (activeTab() === 'risk') {
+              <div class="why-grid">
+                <div class="sub-card">
+                  <h3>Position Sizing Calculator</h3>
+                  <div class="calc-inputs">
+                    <label>
+                      <span>Account Capital</span>
+                      <input type="number" class="av-input" [ngModel]="accountCapital()" (ngModelChange)="accountCapital.set($event)" />
+                    </label>
+                    <label>
+                      <span>Risk per Trade (%)</span>
+                      <input type="number" step="0.25" min="0.1" max="10" class="av-input" [ngModel]="riskPctPerTrade()" (ngModelChange)="riskPctPerTrade.set($event)" />
+                    </label>
+                  </div>
+                  <div class="metrics-grid">
+                    <div class="metric-item"><span>Recommended Units</span><strong class="text-gold">{{ positionSizeCalc().units }}</strong></div>
+                    <div class="metric-item"><span>Max Risk Amount</span><strong class="text-bear">{{ fmtPrice(positionSizeCalc().maxRiskAmount, sel.assetClass) }}</strong></div>
+                    <div class="metric-item"><span>Position Value</span><strong>{{ fmtPrice(positionSizeCalc().positionValue, sel.assetClass) }}</strong></div>
+                    <div class="metric-item"><span>Potential T1 Reward</span><strong class="text-bull">{{ fmtPrice(positionSizeCalc().potentialReward, sel.assetClass) }}</strong></div>
+                  </div>
+                </div>
+
+                <div class="sub-card">
+                  <h3>Structured Exit Plan</h3>
+                  <div class="ladder-list">
+                    <div class="ladder-row"><span>Stop Loss ({{ sel.exitPlan.stopMethod }})</span><strong class="text-bear">{{ fmtPrice(sel.exitPlan.stopLoss, sel.assetClass) }}</strong></div>
+                    <div class="ladder-row"><span>Target 1 (Scale 50%)</span><strong class="text-bull">{{ fmtPrice(sel.exitPlan.target1, sel.assetClass) }}</strong></div>
+                    <div class="ladder-row"><span>Target 2 (Scale 30%)</span><strong class="text-bull">{{ fmtPrice(sel.exitPlan.target2, sel.assetClass) }}</strong></div>
+                    <div class="ladder-row"><span>Target 3 (Runner 20%)</span><strong class="text-bull">{{ fmtPrice(sel.exitPlan.target3, sel.assetClass) }}</strong></div>
+                    <div class="ladder-row"><span>Est. Slippage &amp; Fees</span><strong>{{ sel.exitPlan.estimatedCostPct }}%</strong></div>
+                  </div>
+                  <p class="invalidation-note"><strong>Invalidation:</strong> {{ sel.exitPlan.invalidationRule }}</p>
+                </div>
+              </div>
+            }
+
+            <!-- TAB 5: ORDER FLOW -->
+            @if (activeTab() === 'orderflow') {
+              <div class="metrics-grid">
+                <div class="metric-item"><span>Aggressive Buy %</span><strong>{{ sel.buyPct !== null ? sel.buyPct + '%' : 'Unavailable' }}</strong></div>
+                <div class="metric-item"><span>Cumulative Delta (CVD)</span><strong>{{ sel.cvd !== null ? sel.cvd.toFixed(0) : 'Unavailable' }}</strong></div>
+                <div class="metric-item"><span>VWAP</span><strong>{{ sel.vwap !== null ? fmtPrice(sel.vwap, sel.assetClass) : 'Unavailable' }}</strong></div>
+                <div class="metric-item"><span>Point of Control (POC)</span><strong>{{ sel.poc !== null ? fmtPrice(sel.poc, sel.assetClass) : 'Unavailable' }}</strong></div>
+              </div>
+              <div class="sub-card mt-2">
+                <h3>Data Quality &amp; Metric Provenance</h3>
+                <p class="meta-caption">Provider: <strong>{{ sel.dataQuality.provider }}</strong> · Freshness: <strong>{{ sel.dataQuality.freshness }}</strong></p>
+                <p class="meta-caption">Observed: {{ sel.dataQuality.observedMetrics.join(', ') || 'OHLCV' }}</p>
+                @if (sel.dataQuality.missingMetrics.length > 0) {
+                  <p class="meta-caption text-warn">Unavailable (not fabricated): {{ sel.dataQuality.missingMetrics.join(', ') }}</p>
+                }
+              </div>
+            }
+
+            <!-- TAB 6: TIME MACHINE -->
+            @if (activeTab() === 'timemachine') {
+              <div class="tm-subtabs">
+                <button type="button" [class.active]="tmSubTab() === 'montecarlo'" (click)="tmSubTab.set('montecarlo')">Monte Carlo (Python)</button>
+                <button type="button" [class.active]="tmSubTab() === 'backtest'" (click)="openBacktestTab(sel)">Historical Backtest</button>
+                <button type="button" [class.active]="tmSubTab() === 'replay'" (click)="tmSubTab.set('replay')">Historical Replay</button>
+                <button type="button" [class.active]="tmSubTab() === 'compare'" (click)="openCompareTab(sel)">Compare 12 Strategies</button>
+              </div>
+
+              <!-- Sub-tab: Monte Carlo -->
+              @if (tmSubTab() === 'montecarlo') {
+                <div class="tm-toolbar">
+                  <label>Simulations <input type="number" class="av-input sm" [ngModel]="simCount()" (ngModelChange)="simCount.set($event)" /></label>
+                  <label>Seed <input type="number" class="av-input sm" [ngModel]="simSeed()" (ngModelChange)="simSeed.set($event)" /></label>
+                  <button type="button" class="btn-violet" [disabled]="simLoading()" (click)="runMonteCarlo(sel)">
+                    {{ simLoading() ? 'Simulating...' : 'Run Python Simulation' }}
+                  </button>
+                </div>
+
+                @if (simError(); as serr) {
+                  <div class="state-box state-error">{{ serr }}</div>
+                } @else if (simResult(); as sim) {
+                  <div class="metrics-grid">
+                    <div class="metric-item"><span>Target-First %</span><strong class="text-bull">{{ sim.targetFirstPct }}%</strong></div>
+                    <div class="metric-item"><span>Stop-First %</span><strong class="text-bear">{{ sim.stopFirstPct }}%</strong></div>
+                    <div class="metric-item"><span>Neither Hit %</span><strong>{{ sim.neitherHitPct }}%</strong></div>
+                    <div class="metric-item"><span>Net Expectancy (R)</span><strong class="text-gold">{{ sim.netExpectancyR }}R</strong></div>
+                  </div>
+                  @if (fanChartPaths(); as bands) {
+                    <div class="sub-card mt-2">
+                      <h3>Percentile Price Paths (P10 – P90 · {{ sim.simulations }} runs)</h3>
+                      <svg viewBox="0 0 520 150" class="fan-svg">
+                        @for (b of bands; track b.key) {
+                          <polyline [attr.points]="b.points" fill="none" [attr.stroke]="b.color" stroke-width="1.8" [attr.stroke-dasharray]="b.dash" />
+                        }
+                      </svg>
+                    </div>
+                  }
+                  <p class="meta-caption mt-2">{{ sim.assumptions.join(' · ') }}</p>
+                } @else {
+                  <div class="state-box">Click <strong>Run Python Simulation</strong> to execute {{ simCount() }} Monte Carlo paths on historical returns.</div>
+                }
+              }
+
+              <!-- Sub-tab: Historical Backtest -->
+              @if (tmSubTab() === 'backtest') {
+                <div class="tm-toolbar">
+                  <button type="button" class="btn-gold" [disabled]="btLoading()" (click)="runBacktest(sel)">
+                    {{ btLoading() ? 'Running Backtest...' : 'Re-run Chronological Backtest' }}
+                  </button>
+                </div>
+                @if (btError(); as berr) {
+                  <div class="state-box state-error">{{ berr }}</div>
+                } @else if (btResult(); as bt) {
+                  <div class="metrics-grid">
+                    <div class="metric-item"><span>Total Trades</span><strong>{{ bt.totalTrades }}</strong></div>
+                    <div class="metric-item"><span>Win Rate</span><strong class="text-bull">{{ bt.winRatePct }}%</strong></div>
+                    <div class="metric-item"><span>Profit Factor</span><strong class="text-gold">{{ bt.profitFactor }}</strong></div>
+                    <div class="metric-item"><span>Max Drawdown</span><strong class="text-bear">{{ bt.maxDrawdownPct }}%</strong></div>
+                  </div>
+                  @if (equityCurvePoints(); as eqPts) {
+                    <div class="sub-card mt-2">
+                      <h3>Chronological Equity Curve ({{ bt.candleCount }} bars · Net {{ bt.totalReturnPct }}%)</h3>
+                      <svg viewBox="0 0 520 130" class="fan-svg">
+                        <polyline [attr.points]="eqPts" fill="none" stroke="#22C99A" stroke-width="2" />
+                      </svg>
+                    </div>
+                  }
+                  <p class="meta-caption mt-2">{{ bt.methodology }}</p>
+                }
+              }
+
+              <!-- Sub-tab: Historical Replay -->
+              @if (tmSubTab() === 'replay') {
+                <div class="tm-toolbar">
+                  <button type="button" class="btn-gold" (click)="replayPlaying() ? stopReplay() : startReplay(sel)">
+                    {{ replayPlaying() ? 'Pause Replay' : 'Play Replay' }}
+                  </button>
+                  <button type="button" class="btn-outline" (click)="stepReplay(sel)">Step +1 Bar</button>
+                  <button type="button" class="btn-outline" (click)="resetReplay()">Reset</button>
+                  <span class="meta-caption">Bar {{ replayIndex() ?? 'Live' }} (zero future lookahead)</span>
+                </div>
+              }
+
+              <!-- Sub-tab: Compare 12 Strategies -->
+              @if (tmSubTab() === 'compare') {
+                @if (cmpLoading()) {
+                  <div class="state-box">Evaluating all 12 strategies chronologically on {{ sel.symbol }}...</div>
+                } @else if (cmpRows().length > 0) {
+                  <div class="table-scroll">
+                    <table class="opp-table">
+                      <thead>
+                        <tr><th>Strategy</th><th>Trades</th><th>Win %</th><th>Profit Factor</th><th>Expectancy</th><th>Max DD</th></tr>
+                      </thead>
+                      <tbody>
+                        @for (r of cmpRows(); track r.strategyId) {
+                          <tr>
+                            <td><strong>{{ r.strategyName }}</strong></td>
+                            <td class="mono-cell">{{ r.totalTrades }}</td>
+                            <td class="mono-cell">{{ r.winRatePct }}%</td>
+                            <td class="mono-cell">{{ r.profitFactor }}</td>
+                            <td class="mono-cell" [class.text-bull]="r.netExpectancyR > 0" [class.text-bear]="r.netExpectancyR < 0">{{ r.netExpectancyR }}R</td>
+                            <td class="mono-cell text-bear">{{ r.maxDrawdownPct }}%</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              }
+            }
+          </div>
+        } @else {
+          <div class="state-box">Select an opportunity from the scanner to inspect chart levels, entry timing, and Time Machine simulations.</div>
+        }
+      </section>
+    </main>
+  </div>
+
+  <!-- STRATEGY GUIDE DRAWER -->
+  @if (showGuideDrawer()) {
+    <div class="drawer-backdrop" (click)="showGuideDrawer.set(false)">
+      <aside class="guide-drawer" aria-label="Strategy education guide" (click)="$event.stopPropagation()">
+        <div class="drawer-head">
+          <h2>Breakout Strategy Guide (12 Strategies)</h2>
+          <button type="button" class="btn-icon-xs" aria-label="Close guide" (click)="showGuideDrawer.set(false)">
+            <span class="material-symbols-outlined icon-sm">close</span>
+          </button>
+        </div>
+
+        <div class="guide-pills">
+          @for (g of guideEntries; track g.id) {
+            <button type="button" class="guide-pill" [class.active]="selectedGuide().id === g.id" (click)="selectedGuideId.set(g.id)">
+              {{ g.title }}
+            </button>
+          }
+        </div>
+
+        <div class="guide-body">
+          <h3>{{ selectedGuide().title }}</h3>
+          <p class="guide-summary">{{ selectedGuide().summary }}</p>
+          <div class="guide-block"><strong>Bullish Rule:</strong> {{ selectedGuide().bullishRule }}</div>
+          <div class="guide-block"><strong>Bearish Rule:</strong> {{ selectedGuide().bearishRule }}</div>
+          <div class="guide-block"><strong>Suitable Conditions:</strong> {{ selectedGuide().suitable }}</div>
+          <div class="guide-block"><strong>Unsuitable Conditions:</strong> {{ selectedGuide().unsuitable }}</div>
+          <div class="guide-block"><strong>Invalidation:</strong> {{ selectedGuide().invalidation }}</div>
+          <div class="guide-block"><strong>Common False Signals:</strong> {{ selectedGuide().falseSignals }}</div>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

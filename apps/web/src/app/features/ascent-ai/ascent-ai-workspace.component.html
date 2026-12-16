@@ -1,0 +1,744 @@
+<div class="ai-page" role="region" aria-label="AscentAI Autonomous Trading Intelligence">
+  <!-- TOP HEADER & NAVIGATION -->
+  <header class="ai-header">
+    <div>
+      <div class="ai-title-row">
+        <h1>AscentAI Local Intelligence</h1>
+        @if (ollamaHealth(); as oh) {
+          <span class="ai-pill" [class.pill-bull]="oh.online && oh.modelAvailable" [class.pill-bear]="!oh.online">
+            {{ oh.online && oh.modelAvailable ? ('Ollama Online · ' + oh.configuredModel) : 'Ollama Offline' }}
+          </span>
+        } @else {
+          <span class="ai-pill">Checking Local LLM...</span>
+        }
+        <span class="ai-pill pill-lock" title="Live broker execution is permanently locked">Live Money Locked · Paper Only</span>
+      </div>
+      <p class="ai-subtitle">
+        Local Qwen orchestration, verified quantitative tools, hybrid RAG memory &amp; walk-forward ML self-improvement.
+      </p>
+    </div>
+
+    <nav class="ai-tabs" role="tablist" aria-label="AscentAI sections">
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'command'" [class.active]="activeTab() === 'command'" (click)="activeTab.set('command')">Command Center</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'copilot'" [class.active]="activeTab() === 'copilot'" (click)="activeTab.set('copilot')">AI Copilot</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'scanner'" [class.active]="activeTab() === 'scanner'" (click)="activeTab.set('scanner')">Scanner ({{ opportunities().length }})</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'vault'" [class.active]="activeTab() === 'vault'" (click)="openVaultTab()">Knowledge Vault</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'strategies'" [class.active]="activeTab() === 'strategies'" (click)="openStrategiesTab()">Strategy Intel</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'regime'" [class.active]="activeTab() === 'regime'" (click)="openRegimeTab()">Regime &amp; Screening</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'learning'" [class.active]="activeTab() === 'learning'" (click)="activeTab.set('learning')">Learning Center</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'registry'" [class.active]="activeTab() === 'registry'" (click)="activeTab.set('registry')">Model Registry ({{ models().length }})</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'research'" [class.active]="activeTab() === 'research'" (click)="activeTab.set('research')">Research Lab</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'knowledge'" [class.active]="activeTab() === 'knowledge'" (click)="activeTab.set('knowledge')">Knowledge Base</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'automation'" [class.active]="activeTab() === 'automation'" (click)="activeTab.set('automation')">Automation</button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'monitor'" [class.active]="activeTab() === 'monitor'" (click)="openMonitorTab()">System Monitor</button>
+    </nav>
+  </header>
+
+  @if (toast(); as msg) {
+    <div class="ai-toast" role="status">{{ msg }}</div>
+  }
+  @if (errorBanner(); as err) {
+    <div class="ai-error" role="alert">{{ err }}</div>
+  }
+
+  <!-- 1. COMMAND CENTER -->
+  @if (activeTab() === 'command') {
+    <section class="ai-kpi-grid" aria-label="AscentAI Status Overview">
+      <article class="ai-kpi">
+        <span>Active LLM Model</span>
+        <strong>{{ ollamaHealth()?.configuredModel ?? 'qwen3.5:4b' }}</strong>
+        <small>{{ ollamaHealth()?.online ? 'Ready · Tools enabled' : 'Offline — deterministic engines active' }}</small>
+      </article>
+      <article class="ai-kpi">
+        <span>Operating Mode</span>
+        <strong>{{ settings()?.operatingMode ?? 'ASSISTANT' }}</strong>
+        <small>{{ settings()?.killSwitchActive ? 'KILL SWITCH ACTIVE' : (settings()?.automationRunning ? 'Automation Running' : 'Manual Idle') }}</small>
+      </article>
+      <article class="ai-kpi">
+        <span>Learning Events &amp; Models</span>
+        <strong>{{ learningSummary()?.totalExperiences ?? 0 }} events</strong>
+        <small>{{ learningSummary()?.maturedOutcomes ?? 0 }} matured · {{ learningSummary()?.championModels?.length ?? 0 }} champions</small>
+      </article>
+      <article class="ai-kpi">
+        <span>Host RAM &amp; Inference Speed</span>
+        <strong>{{ ollamaHealth()?.system?.freeRamMB ?? 0 }} MB free</strong>
+        <small>{{ ollamaHealth()?.lastMetrics ? (ollamaHealth()!.lastMetrics!.tokensPerSec + ' tok/s') : 'Awaiting first inference' }}</small>
+      </article>
+    </section>
+
+    <section class="ai-two-col">
+      <div class="ai-card">
+        <div class="card-head">
+          <h2>Structured Market Decision Engine</h2>
+          <div class="inline-controls">
+            <input type="text" class="ai-input" aria-label="Symbol" [ngModel]="targetInstrument()" (ngModelChange)="targetInstrument.set($event)" />
+            <select class="ai-select" aria-label="Timeframe" [ngModel]="targetTimeframe()" (ngModelChange)="targetTimeframe.set($event)">
+              <option value="5m">5m</option>
+              <option value="15m">15m</option>
+              <option value="1h">1h</option>
+              <option value="4h">4h</option>
+              <option value="1D">1D</option>
+            </select>
+            <button type="button" class="btn-primary" [disabled]="analyzing()" (click)="analyzeCurrentSymbol()">
+              {{ analyzing() ? 'Analyzing...' : 'Analyze Setup' }}
+            </button>
+          </div>
+        </div>
+
+        @if (latestDecision(); as dec) {
+          <div class="decision-box">
+            <div class="dec-head">
+              <div>
+                <strong>{{ dec.instrument }} · {{ dec.timeframe }}</strong>
+                <div class="hint">Regime: {{ dec.marketRegime }} · Strategy: {{ dec.strategyId ?? 'None selected' }}</div>
+              </div>
+              <span class="ai-pill" [class.pill-bull]="dec.action.includes('LONG')" [class.pill-bear]="dec.action === 'NO_TRADE' || dec.action.includes('SHORT')">
+                {{ dec.action }}
+              </span>
+            </div>
+
+            <div class="dec-metrics">
+              <div><span>Setup Score (heuristic)</span><strong>{{ dec.setupScore ?? 'N/A' }}</strong></div>
+              <div><span>ML Probability</span><strong>{{ dec.prediction.probability !== null ? ((dec.prediction.probability * 100).toFixed(1) + '%') : 'Unvalidated / None' }}</strong></div>
+              <div><span>Risk Gate</span><strong [class.text-bull]="dec.riskStatus === 'APPROVED'" [class.text-bear]="dec.riskStatus === 'REJECTED'">{{ dec.riskStatus }}</strong></div>
+              <div><span>Entry / Stop</span><strong>{{ dec.entryPrice ?? '-' }} / {{ dec.stopLoss ?? '-' }}</strong></div>
+            </div>
+
+            <p class="dec-explain">{{ dec.explanation }}</p>
+            <div class="dec-lists">
+              <div>
+                <strong>Supporting Evidence</strong>
+                <ul>@for (s of dec.supportingEvidence; track s) { <li>{{ s }}</li> }</ul>
+              </div>
+              <div>
+                <strong>Conflicts / Missing Data</strong>
+                <ul>@for (m of dec.missingData; track m) { <li>{{ m }}</li> }</ul>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-outline" (click)="openChart(dec.instrument)">Open Chart</button>
+              <button type="button" class="btn-outline" (click)="openStrategyLab()">Strategy Lab</button>
+            </div>
+          </div>
+        } @else {
+          <div class="empty-state">Select any symbol (e.g. NSE:RELIANCE, BTCUSDT, FX:XAUUSD) and click Analyze Setup to run quantitative + local AI validation.</div>
+        }
+      </div>
+
+      <div class="ai-card">
+        <div class="card-head">
+          <h2>10 Specialized Sub-Agents &amp; Kill Switch</h2>
+          <button type="button" class="btn-danger" (click)="triggerAutomationAction('kill-switch')">Emergency Kill Switch</button>
+        </div>
+        <div class="agents-list">
+          @for (a of agentsList(); track a.type) {
+            <div class="agent-row">
+              <div>
+                <strong>{{ a.name }}</strong>
+                <div class="hint">{{ a.description }}</div>
+              </div>
+              <button type="button" class="btn-outline btn-xs" (click)="selectedAgent.set(a.type); activeTab.set('copilot')">Chat</button>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- 2. AI COPILOT -->
+  @if (activeTab() === 'copilot') {
+    <section class="ai-copilot-grid">
+      <aside class="ai-card sessions-col">
+        <div class="card-head">
+          <h2>Conversations</h2>
+          <button type="button" class="btn-outline btn-xs" (click)="startNewChatSession()">+ New</button>
+        </div>
+        <div class="session-list">
+          @for (s of sessions(); track s.id) {
+            <button type="button" class="session-btn" [class.active]="s.id === activeSessionId()" (click)="activeSessionId.set(s.id)">
+              <strong>{{ s.title }}</strong>
+              <small>{{ s.agentType }} · {{ s.messages.length }} msgs</small>
+            </button>
+          } @empty {
+            <div class="hint">No persisted conversations yet. Ask a trading question to start.</div>
+          }
+        </div>
+      </aside>
+
+      <div class="ai-card chat-col">
+        <div class="card-head">
+          <div class="inline-controls">
+            <select class="ai-select" aria-label="Agent Role" [ngModel]="selectedAgent()" (ngModelChange)="selectedAgent.set($event)">
+              @for (a of agentsList(); track a.type) { <option [value]="a.type">{{ a.name }}</option> }
+            </select>
+            <input type="text" class="ai-input sm" aria-label="Symbol" [ngModel]="targetInstrument()" (ngModelChange)="targetInstrument.set($event)" />
+            <select class="ai-select" aria-label="Timeframe" [ngModel]="targetTimeframe()" (ngModelChange)="targetTimeframe.set($event)">
+              <option value="5m">5m</option>
+              <option value="15m">15m</option>
+              <option value="1h">1h</option>
+              <option value="1D">1D</option>
+            </select>
+          </div>
+          <div class="inline-controls">
+            <button type="button" class="btn-outline btn-xs" (click)="openChart(targetInstrument())">Chart</button>
+            <button type="button" class="btn-outline btn-xs" (click)="openStrategyLab()">Strategy Lab</button>
+          </div>
+        </div>
+
+        <div class="prompt-chips">
+          @for (p of suggestedPrompts; track p) {
+            <button type="button" class="chip-btn" (click)="sendCopilotMessage(p)">{{ p }}</button>
+          }
+        </div>
+
+        <div class="chat-feed">
+          @for (m of activeMessages(); track m.id) {
+            <div class="chat-msg" [class.user-msg]="m.role === 'user'">
+              <div class="msg-meta">
+                <strong>{{ m.role === 'user' ? 'You' : (m.modelName || 'AscentAI') }}</strong>
+                @if (m.latencyMs) { <small>{{ m.latencyMs }}ms</small> }
+              </div>
+              <div class="msg-body">{{ m.content }}</div>
+              @if (m.toolsUsed.length > 0) {
+                <div class="tool-badges">
+                  @for (t of m.toolsUsed; track $index) { <span class="tool-tag">tool: {{ t }}</span> }
+                </div>
+              }
+            </div>
+          }
+
+          @if (streaming()) {
+            <div class="chat-msg assistant-stream">
+              <div class="msg-meta">
+                <strong>AscentAI ({{ activeTaskState() }})</strong>
+                <button type="button" class="btn-danger btn-xs" (click)="cancelStreamingChat()">Cancel</button>
+              </div>
+              @if (activeToolTrace().length > 0) {
+                <div class="tool-badges">
+                  @for (tr of activeToolTrace(); track $index) {
+                    <span class="tool-tag">{{ tr.toolName }} ({{ tr.status }} · {{ tr.durationMs }}ms)</span>
+                  }
+                </div>
+              }
+              <div class="msg-body">{{ streamingText() || 'Executing verified tools & streaming response...' }}</div>
+            </div>
+          }
+        </div>
+
+        <form class="chat-form" (ngSubmit)="sendCopilotMessage()">
+          <input type="text" class="ai-input flex-1" placeholder="Ask about market structure, breakout rankings, backtests, or learning outcomes..." [ngModel]="chatInput()" (ngModelChange)="chatInput.set($event)" name="chatPrompt" />
+          <button type="submit" class="btn-primary" [disabled]="streaming() || !chatInput().trim()">Send</button>
+        </form>
+      </div>
+    </section>
+  }
+
+  <!-- 3. OPPORTUNITY SCANNER -->
+  @if (activeTab() === 'scanner') {
+    <section class="ai-card">
+      <div class="card-head">
+        <h2>AI Opportunity Scanner</h2>
+        <div class="inline-controls">
+          <select class="ai-select" [ngModel]="scanAssetClass()" (ngModelChange)="scanAssetClass.set($event)">
+            <option value="indian">Indian Stocks</option>
+            <option value="crypto">Crypto</option>
+            <option value="forex">Forex &amp; Gold</option>
+          </select>
+          <select class="ai-select" [ngModel]="scanTimeframe()" (ngModelChange)="scanTimeframe.set($event)">
+            <option value="1m">1m</option><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1h</option><option value="4h">4h</option>
+          </select>
+          <select class="ai-select" [ngModel]="scanSort()" (ngModelChange)="scanSort.set($event)">
+            <option value="setupScore">Sort: Setup Score</option>
+            <option value="mlProbability">Sort: ML Probability</option>
+            <option value="bullishFirst">Sort: Bullish Priority</option>
+          </select>
+          <button type="button" class="btn-primary" [disabled]="scanning()" (click)="runScanner()">
+            {{ scanning() ? 'Scanning...' : 'Scan Market' }}
+          </button>
+        </div>
+      </div>
+
+      @if (sortedOpportunities().length === 0) {
+        <div class="empty-state">No ranked setups cached yet. Click Scan Market to inspect live candidates.</div>
+      } @else {
+        <div class="table-wrap">
+          <table class="ai-table">
+            <thead>
+              <tr><th>Instrument</th><th>Action</th><th>Strategy</th><th>Score</th><th>ML Prob</th><th>Risk Gate</th><th>Entry / SL</th><th>Quality</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (o of sortedOpportunities(); track o.decisionId) {
+                <tr>
+                  <td><strong>{{ o.instrument }}</strong><div class="hint">{{ o.marketRegime }}</div></td>
+                  <td><span class="ai-pill">{{ o.action }}</span></td>
+                  <td>{{ o.strategyId ?? '-' }}</td>
+                  <td class="mono">{{ o.setupScore ?? 'N/A' }}</td>
+                  <td class="mono">{{ o.prediction.probability !== null ? ((o.prediction.probability * 100).toFixed(1) + '%') : 'N/A' }}</td>
+                  <td><strong [class.text-bull]="o.riskStatus === 'APPROVED'" [class.text-bear]="o.riskStatus === 'REJECTED'">{{ o.riskStatus }}</strong></td>
+                  <td class="mono">{{ o.entryPrice ?? '-' }} / {{ o.stopLoss ?? '-' }}</td>
+                  <td>{{ o.dataQuality }}</td>
+                  <td><button type="button" class="btn-outline btn-xs" (click)="openChart(o.instrument)">Chart</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- 4. LEARNING CENTER -->
+  @if (activeTab() === 'learning') {
+    <section class="ai-two-col">
+      <div class="ai-card">
+        <div class="card-head">
+          <h2>Self-Learning Pipeline &amp; Candidate Retraining</h2>
+          <div class="inline-controls">
+            <select class="ai-select" [ngModel]="retrainFamily()" (ngModelChange)="retrainFamily.set($event)">
+              <option value="AscentAI-Breakout">AscentAI-Breakout</option>
+              <option value="AscentAI-Regime">AscentAI-Regime</option>
+              <option value="AscentAI-Strategy">AscentAI-Strategy</option>
+              <option value="AscentAI-Volatility">AscentAI-Volatility</option>
+              <option value="AscentAI-Risk">AscentAI-Risk</option>
+              <option value="AscentAI-Flow">AscentAI-Flow (Data Gated)</option>
+            </select>
+            <button type="button" class="btn-primary" [disabled]="trainingBusy()" (click)="triggerTraining()">
+              {{ trainingBusy() ? 'Training Candidate...' : 'Train Candidate Model' }}
+            </button>
+          </div>
+        </div>
+        <div class="ai-kpi-grid small">
+          <div class="ai-kpi"><span>Experiences</span><strong>{{ learningSummary()?.totalExperiences ?? 0 }}</strong></div>
+          <div class="ai-kpi"><span>Matured Labels</span><strong>{{ learningSummary()?.maturedOutcomes ?? 0 }}</strong></div>
+          <div class="ai-kpi"><span>Drift Alerts</span><strong>{{ learningSummary()?.driftAlertCount ?? 0 }}</strong></div>
+        </div>
+
+        <h3>Training Jobs</h3>
+        @for (j of trainingJobs(); track j.id) {
+          <div class="list-item">
+            <div>
+              <strong>{{ j.modelFamily }} · {{ j.state }} ({{ j.progressPct }}%)</strong>
+              <div class="hint">{{ j.error || j.logs[j.logs.length - 1] }}</div>
+            </div>
+            @if (j.state === 'TRAINING' || j.state === 'PENDING') {
+              <button type="button" class="btn-danger btn-xs" (click)="cancelJob(j.id)">Cancel</button>
+            }
+          </div>
+        } @empty {
+          <div class="empty-state">No training jobs executed yet.</div>
+        }
+      </div>
+
+      <div class="ai-card">
+        <h2>Post-Trade Mistake Reviews &amp; Episodic Lessons</h2>
+        @for (r of (learningSummary()?.postTradeReviews ?? []); track r.id) {
+          <div class="list-item">
+            <div>
+              <strong>{{ r.instrument }} · {{ r.category }} ({{ r.decisionQuality }})</strong>
+              <div class="hint">{{ r.reviewSummary }}</div>
+            </div>
+            <span class="mono" [class.text-bull]="r.realizedPnl >= 0" [class.text-bear]="r.realizedPnl < 0">{{ r.realizedPnl }}</span>
+          </div>
+        } @empty {
+          <div class="empty-state">No completed paper-trade reviews recorded yet.</div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 5. MODEL REGISTRY -->
+  @if (activeTab() === 'registry') {
+    <section class="ai-card">
+      <h2>Champion–Challenger Model Registry &amp; Leakage Gates</h2>
+      @if (models().length === 0) {
+        <div class="empty-state">No models trained yet. Visit Learning Center to train a validated chronological candidate.</div>
+      } @else {
+        <div class="table-wrap">
+          <table class="ai-table">
+            <thead>
+              <tr><th>Family</th><th>Algorithm / Ver</th><th>Status</th><th>Samples</th><th>Brier / LogLoss</th><th>PR-AUC</th><th>OOS PF</th><th>Leakage</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              @for (m of models(); track m.id) {
+                <tr>
+                  <td><strong>{{ m.modelFamily }}</strong></td>
+                  <td class="mono">{{ m.algorithm }} ({{ m.version }})</td>
+                  <td><span class="ai-pill" [class.pill-bull]="m.isChampion" [class.pill-bear]="m.status === 'REJECTED'">{{ m.isChampion ? 'CHAMPION' : m.status }}</span></td>
+                  <td class="mono">{{ m.metrics.sampleCount }}</td>
+                  <td class="mono">{{ m.metrics.brierScore ?? '-' }} / {{ m.metrics.logLoss ?? '-' }}</td>
+                  <td class="mono">{{ m.metrics.prAuc ?? '-' }}</td>
+                  <td class="mono">{{ m.metrics.oosProfitFactor ?? '-' }}</td>
+                  <td>{{ m.leakageChecks.passed ? 'PASS' : 'FAIL' }}</td>
+                  <td class="inline-controls">
+                    @if (!m.isChampion && m.status !== 'REJECTED') {
+                      <button type="button" class="btn-primary btn-xs" (click)="promoteModel(m.id)">Promote</button>
+                      <button type="button" class="btn-outline btn-xs" (click)="rejectModel(m.id)">Reject</button>
+                    }
+                    @if (m.isChampion) {
+                      <button type="button" class="btn-danger btn-xs" (click)="rollbackModel(m.id)">Rollback</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- 6. RESEARCH LAB & TIME MACHINE -->
+  @if (activeTab() === 'research') {
+    <section class="ai-two-col">
+      <div class="ai-card">
+        <h2>Bounded Strategy Hypothesis Testing</h2>
+        <div class="form-stack">
+          <label>Title <input type="text" class="ai-input" [ngModel]="hypTitle()" (ngModelChange)="hypTitle.set($event)" /></label>
+          <label>Parent Strategy
+            <select class="ai-select" [ngModel]="hypParentStrategy()" (ngModelChange)="hypParentStrategy.set($event)">
+              <option value="RSI2_MEAN_REVERSION">RSI2_MEAN_REVERSION</option>
+              <option value="VWAP_BOLLINGER_REVERSION">VWAP_BOLLINGER_REVERSION</option>
+              <option value="TREND_PULLBACK">TREND_PULLBACK</option>
+              <option value="BREAKOUT_TREND_FOLLOWING">BREAKOUT_TREND_FOLLOWING</option>
+            </select>
+          </label>
+          <label>Hypothesis <textarea rows="2" class="ai-input" [ngModel]="hypText()" (ngModelChange)="hypText.set($event)"></textarea></label>
+          <button type="button" class="btn-primary" [disabled]="hypBusy()" (click)="createAndTestHypothesis()">
+            {{ hypBusy() ? 'Running OOS Experiment...' : 'Propose & Test Hypothesis' }}
+          </button>
+        </div>
+
+        @for (h of hypotheses(); track h.id) {
+          <div class="list-item">
+            <div>
+              <strong>{{ h.title }} · {{ h.status }}</strong>
+              <div class="hint">{{ h.experimentResult?.rejectionReason || ('OOS Passed: ' + h.experimentResult?.oosPassed) }}</div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="ai-card">
+        <div class="card-head">
+          <h2>Python Trading Time Machine (5,000 paths)</h2>
+          <button type="button" class="btn-primary" [disabled]="tmBusy()" (click)="executeTimeMachine()">
+            {{ tmBusy() ? 'Simulating...' : 'Run Time Machine' }}
+          </button>
+        </div>
+        @if (tmResult(); as tm) {
+          <div class="ai-kpi-grid small">
+            <div class="ai-kpi"><span>Target-First %</span><strong class="text-bull">{{ tm.target_first_pct }}%</strong></div>
+            <div class="ai-kpi"><span>Stop-First %</span><strong class="text-bear">{{ tm.stop_first_pct }}%</strong></div>
+            <div class="ai-kpi"><span>Net Expectancy (R)</span><strong>{{ tm.net_expectancy_r }}R</strong></div>
+          </div>
+        } @else {
+          <div class="empty-state">Execute Python Time Machine Monte Carlo to inspect bootstrap path probabilities.</div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 7. KNOWLEDGE BASE (LOCAL RAG) -->
+  @if (activeTab() === 'knowledge') {
+    <section class="ai-two-col">
+      <div class="ai-card">
+        <h2>Upload Authorized Research Document</h2>
+        <div class="form-stack">
+          <label>Document Title <input type="text" class="ai-input" [ngModel]="docTitle()" (ngModelChange)="docTitle.set($event)" placeholder="e.g. ORB RVOL Execution Notes" /></label>
+          <label>Category
+            <select class="ai-select" [ngModel]="docCategory()" (ngModelChange)="docCategory.set($event)">
+              <option value="research">Research</option>
+              <option value="playbook">Playbook</option>
+              <option value="risk">Risk Policy Reference</option>
+            </select>
+          </label>
+          <label>Markdown / Text Content <textarea rows="4" class="ai-input" [ngModel]="docContent()" (ngModelChange)="docContent.set($event)" placeholder="Paste research notes to index..."></textarea></label>
+          <button type="button" class="btn-primary" (click)="uploadDoc()">Index Document</button>
+        </div>
+
+        <h3 class="mt-3">Indexed Documents ({{ memoryDocs().length }})</h3>
+        @for (d of memoryDocs(); track d.id) {
+          <div class="list-item">
+            <div><strong>{{ d.title }}</strong> <small>{{ d.chunkCount }} chunks · v{{ d.version }}</small></div>
+            <button type="button" class="btn-danger btn-xs" (click)="deleteDoc(d.id)">Delete</button>
+          </div>
+        }
+      </div>
+
+      <div class="ai-card">
+        <h2>Hybrid Semantic + Keyword RAG Search</h2>
+        <div class="inline-controls">
+          <input type="text" class="ai-input flex-1" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" placeholder="Search indexed trading knowledge..." />
+          <button type="button" class="btn-primary" (click)="searchDocs()">Search</button>
+        </div>
+        @for (m of searchResults(); track m.chunkId) {
+          <div class="list-item">
+            <div>
+              <strong>{{ m.documentTitle }} · score {{ m.hybridScore }}</strong>
+              <div class="hint">{{ m.chunkText }}</div>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-state">Search retrieved evidence chunks here (sanitized against prompt injection).</div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 8. AUTOMATION CENTER -->
+  @if (activeTab() === 'automation') {
+    <section class="ai-two-col">
+      <div class="ai-card">
+        <h2>Autonomous Operating Mode &amp; Safety Controls</h2>
+        @if (settings(); as st) {
+          <div class="mode-grid">
+            @for (m of ['ASSISTANT','SCANNER','RESEARCH','PAPER_TRADER','LEARNING','AUTONOMOUS_PAPER']; track m) {
+              <button type="button" class="mode-btn" [class.active]="st.operatingMode === m" (click)="updateMode($any(m))">{{ m }}</button>
+            }
+          </div>
+          <div class="toggle-list">
+            <label class="toggle-row"><input type="checkbox" [checked]="st.paperExecutionEnabled" (change)="toggleSettingFlag('paperExecutionEnabled', $any($event.target).checked)" /> Enable Simulated Paper Execution (Explicit Opt-In)</label>
+            <label class="toggle-row"><input type="checkbox" [checked]="st.selfLearningEnabled" (change)="toggleSettingFlag('selfLearningEnabled', $any($event.target).checked)" /> Record Learning Events &amp; Snapshots</label>
+            <label class="toggle-row"><input type="checkbox" [checked]="st.autoRetrainEnabled" (change)="toggleSettingFlag('autoRetrainEnabled', $any($event.target).checked)" /> Enable Scheduled Low-Load Retraining</label>
+            <div class="toggle-row locked">Live Money Execution: <strong>PERMANENTLY DISABLED</strong></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" (click)="triggerAutomationAction('start')">Start Automation</button>
+            <button type="button" class="btn-outline" (click)="triggerAutomationAction('pause')">Pause</button>
+            <button type="button" class="btn-outline" (click)="triggerAutomationAction('stop')">Stop</button>
+            <button type="button" class="btn-danger" (click)="triggerAutomationAction('kill-switch')">Kill Switch</button>
+          </div>
+        }
+      </div>
+
+      <div class="ai-card">
+        <h2>Security Audit Trail</h2>
+        @for (log of auditLogs(); track log.id) {
+          <div class="list-item">
+            <div>
+              <strong>{{ log.eventType }} ({{ log.severity }})</strong>
+              <div class="hint">{{ log.summary }}</div>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-state">Audit entries appear automatically on AI operations &amp; policy checks.</div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 9. SYSTEM MONITOR -->
+  @if (activeTab() === 'monitor') {
+    <section class="ai-card">
+      <div class="card-head">
+        <h2>Measured Hardware, Ollama &amp; Infrastructure Telemetry</h2>
+        <button type="button" class="btn-outline" (click)="refreshAll()">Refresh Telemetry</button>
+      </div>
+      @if (ollamaHealth(); as oh) {
+        <div class="ai-kpi-grid">
+          <div class="ai-kpi"><span>Ollama Status</span><strong>{{ oh.online ? 'ONLINE' : 'OFFLINE' }}</strong><small>{{ oh.baseUrl }}</small></div>
+          <div class="ai-kpi"><span>Configured Model</span><strong>{{ oh.configuredModel }}</strong><small>Installed: {{ oh.installedModels.join(', ') || 'None' }}</small></div>
+          <div class="ai-kpi"><span>Host CPU / Load</span><strong>{{ oh.system.cpuCores }} cores · load {{ oh.system.loadAvg1m }}</strong><small>{{ oh.system.cpuModel }}</small></div>
+          <div class="ai-kpi"><span>Host RAM</span><strong>{{ oh.system.freeRamMB }} / {{ oh.system.totalRamMB }} MB</strong><small>Used {{ oh.system.usedRamPct }}% · Pressure {{ oh.system.memoryPressureHigh ? 'HIGH' : 'Normal' }}</small></div>
+          <div class="ai-kpi"><span>GPU / VRAM</span><strong>{{ oh.system.gpuName || 'CPU Only' }}</strong><small>{{ oh.system.gpuVramTotalMB ? (oh.system.gpuVramUsedMB + ' / ' + oh.system.gpuVramTotalMB + ' MB') : 'N/A' }}</small></div>
+          <div class="ai-kpi"><span>Inference Queue &amp; Python ML</span><strong>Queue {{ oh.queueLength }} (active {{ oh.activeRequests }})</strong><small>Python ML: {{ mlServiceOnline() ? 'ONLINE' : 'OFFLINE' }}</small></div>
+        </div>
+      }
+      <div class="card-head" style="margin-top: 14px;">
+        <h3>Measured Latency &amp; Memory Benchmarks</h3>
+        <button type="button" class="btn-primary" [disabled]="runningBenchmark()" (click)="triggerBenchmark()">
+          {{ runningBenchmark() ? 'Benchmarking...' : 'Run Benchmark (15x)' }}
+        </button>
+      </div>
+      @for (b of benchmarks().slice(0, 5); track b.id) {
+        <div class="list-item">
+          <div>
+            <strong>{{ b.operation }} ({{ b.sampleCount }} runs)</strong>
+            <div class="hint">p50 {{ b.p50Ms }}ms · p95 {{ b.p95Ms }}ms · p99 {{ b.p99Ms }}ms · Free RAM {{ b.freeRamMb }} MB · RSS {{ b.rssMb }} MB</div>
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-state">No benchmarks recorded in this session. Click "Run Benchmark" to measure real latency.</div>
+      }
+    </section>
+  }
+
+  <!-- KNOWLEDGE VAULT & INTERACTIVE GRAPH -->
+  @if (activeTab() === 'vault') {
+    <section class="ai-card">
+      <div class="card-head">
+        <div>
+          <h2>Trading Brain Knowledge Vault ({{ vaultDocs().length }} docs)</h2>
+          <div class="hint">Hybrid TSVECTOR + semantic retrieval · Unreliable transcripts &amp; personal finance separated.</div>
+        </div>
+        <div class="inline-row">
+          <label class="btn-outline" style="cursor:pointer;">
+            {{ uploadingVault() ? 'Uploading ZIP...' : 'Upload Vault ZIP' }}
+            <input type="file" accept=".zip" (change)="onVaultFileSelected($event)" style="display:none;" />
+          </label>
+          <button type="button" class="btn-outline" (click)="loadVaultData()">Refresh</button>
+        </div>
+      </div>
+
+      <div class="inline-row" style="margin: 10px 0;">
+        <input [ngModel]="vaultSearchQuery()" (ngModelChange)="vaultSearchQuery.set($event)" placeholder="Hybrid search trading concepts..." />
+        <button type="button" class="btn-primary" (click)="runVaultSearch()">Search Vault</button>
+        <select [ngModel]="vaultDomainFilter()" (ngModelChange)="vaultDomainFilter.set($event)">
+          <option value="all">All Domains</option>
+          <option value="trading">Trading Research</option>
+          <option value="personal_finance">Personal Finance</option>
+          <option value="journal">Private Journal</option>
+        </select>
+        <select [ngModel]="vaultEvidenceFilter()" (ngModelChange)="vaultEvidenceFilter.set($event)">
+          <option value="all">All Evidence Tiers</option>
+          <option value="ACADEMIC_VERIFIED">Academic Verified</option>
+          <option value="PRACTITIONER_HEURISTIC">Practitioner Heuristic</option>
+          <option value="UNVERIFIED">Unverified</option>
+          <option value="UNRELIABLE_TRANSCRIPT">Excluded Transcript</option>
+        </select>
+      </div>
+
+      @if (vaultSearchHits().length > 0) {
+        <div class="ai-card" style="margin-bottom:10px;">
+          <h3>Hybrid Search Results</h3>
+          @for (h of vaultSearchHits(); track h.chunkId) {
+            <div class="list-item">
+              <div>
+                <strong>{{ h.title }}</strong> <span class="ai-pill">{{ h.evidenceTier }}</span> <span class="hint">score {{ h.score }}</span>
+                <div class="hint">{{ h.snippet }}</div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="ai-two-col">
+        <div>
+          <h3>Ingested Documents ({{ filteredVaultDocs().length }})</h3>
+          @for (d of filteredVaultDocs().slice(0, 30); track d.id) {
+            <div class="list-item">
+              <div>
+                <strong>{{ d.title }}</strong> · <span class="hint">{{ d.domain }} · {{ d.evidenceTier }}</span>
+                @if (!d.approvedForRetrieval) { <span class="ai-pill pill-bear">EXCLUDED</span> }
+                <div class="hint">{{ d.sourcePath }}</div>
+                @if (d.contradictions?.length) {
+                  <div class="hint">Contradiction: {{ d.contradictions.join('; ') }}</div>
+                }
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-state">No vault documents loaded. Upload a Trading Brain Vault ZIP above.</div>
+          }
+        </div>
+
+        <div>
+          <div class="card-head">
+            <h3>Interactive Concept Graph ({{ vaultGraph().nodes.length }} nodes)</h3>
+            <div class="inline-row">
+              <button type="button" class="btn-outline" (click)="graphZoom.set(graphZoom() + 0.15)">+</button>
+              <button type="button" class="btn-outline" (click)="graphZoom.set(graphZoom() > 0.6 ? graphZoom() - 0.15 : 0.6)">-</button>
+            </div>
+          </div>
+          <svg viewBox="0 0 560 360" style="width:100%;height:320px;border:1px solid var(--border-primary);border-radius:8px;background:var(--bg-primary);">
+            <g [attr.transform]="'scale(' + graphZoom() + ')'">
+              @for (n of graphPositionedNodes(); track n.id) {
+                <g style="cursor:pointer;" (click)="selectedVaultNode.set(n)">
+                  <circle [attr.cx]="n.x" [attr.cy]="n.y" r="9"
+                    [attr.fill]="n.evidenceTier === 'ACADEMIC_VERIFIED' ? '#10b981' : n.evidenceTier === 'UNVERIFIED' ? '#f59e0b' : '#3b82f6'" />
+                  <text [attr.x]="n.x + 12" [attr.y]="n.y + 4" font-size="9" fill="currentColor">{{ n.title.slice(0, 22) }}</text>
+                </g>
+              }
+            </g>
+          </svg>
+          @if (selectedVaultNode(); as sn) {
+            <div class="list-item" style="margin-top:8px;">
+              <div>
+                <strong>{{ sn.title }}</strong>
+                <div class="hint">Domain: {{ sn.domain }} · Evidence: {{ sn.evidenceTier }}</div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- STRATEGY INTELLIGENCE -->
+  @if (activeTab() === 'strategies') {
+    <section class="ai-card">
+      <div class="card-head">
+        <h2>Compiled Strategy Specifications ({{ compiledStrategies().length }})</h2>
+        <label class="inline-row">
+          <input type="checkbox" [ngModel]="includeIsolatedOptions()" (ngModelChange)="includeIsolatedOptions.set($event); loadCompiledStrategies()" />
+          <span>Show isolated options strategies</span>
+        </label>
+      </div>
+      @for (s of compiledStrategies(); track s.strategyId) {
+        <div class="list-item">
+          <div>
+            <strong>{{ s.name }} ({{ s.strategyId }} v{{ s.version }})</strong>
+            <span class="ai-pill">{{ s.validationStatus }}</span>
+            <span class="ai-pill">{{ s.evidenceQuality }}</span>
+            <div class="hint">Regimes: {{ s.eligibleRegimes.join(', ') }} · Timeframes: {{ s.applicableTimeframes.join(', ') }}</div>
+            <div class="hint">Entry: {{ s.entryConditions.join(' & ') }} | SL: {{ s.stopLossRule }} | TP: {{ s.takeProfitRule }}</div>
+          </div>
+          <button type="button" class="btn-outline" (click)="openStrategyLab()">Open Strategy Lab</button>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- 8-STATE REGIME & 9-STAGE SCREENING -->
+  @if (activeTab() === 'regime') {
+    <section class="ai-card">
+      <div class="card-head">
+        <h2>8-State Market Regime &amp; 9-Stage AI Screening</h2>
+        <div class="inline-row">
+          <input [ngModel]="regimeSymbol()" (ngModelChange)="regimeSymbol.set($event)" placeholder="NSE:RELIANCE" />
+          <select [ngModel]="regimeTimeframe()" (ngModelChange)="regimeTimeframe.set($event)">
+            <option value="1m">1m</option>
+            <option value="5m">5m</option>
+            <option value="15m">15m</option>
+            <option value="1h">1h</option>
+            <option value="4h">4h</option>
+            <option value="1D">1D</option>
+          </select>
+          <button type="button" class="btn-outline" (click)="runRegimeCheck()">Classify Regime</button>
+          <button type="button" class="btn-primary" [disabled]="screeningRunning()" (click)="runScreeningPipeline()">
+            {{ screeningRunning() ? 'Screening...' : 'Run 9-Stage Screen' }}
+          </button>
+        </div>
+      </div>
+
+      @if (regimeResult(); as reg) {
+        <div class="ai-kpi-grid" style="margin-top:10px;">
+          <div class="ai-kpi"><span>Detected Regime</span><strong>{{ reg.regime }}</strong><small>{{ reg.abstained ? 'ABSTAINED: ' + reg.reason : 'Data: ' + reg.dataQuality }}</small></div>
+          <div class="ai-kpi"><span>Model Version</span><strong>{{ reg.modelVersion }}</strong><small>Trend: {{ reg.supportingFeatures?.structureTrend }}</small></div>
+          <div class="ai-kpi"><span>Volatility &amp; ADX</span><strong>ADX {{ reg.supportingFeatures?.adx14 ?? 'N/A' }}</strong><small>BB Width {{ reg.supportingFeatures?.bbWidthPct ?? 'N/A' }}% · ATR {{ reg.supportingFeatures?.atrPct ?? 'N/A' }}%</small></div>
+        </div>
+      }
+
+      @if (screeningResult(); as scr) {
+        <div class="ai-card" style="margin-top:12px;">
+          <div class="card-head">
+            <h3>Screening Decision: {{ scr.decision }} ({{ scr.symbol }} {{ scr.timeframe }})</h3>
+            <div class="inline-row">
+              <span class="ai-pill">{{ scr.dataSource }}</span>
+              <span class="ai-pill">{{ scr.executionEligible || 'NOT_ELIGIBLE' }}</span>
+              <button type="button" class="btn-outline" (click)="openChart(scr.symbol)">Open Chart</button>
+            </div>
+          </div>
+          <p>{{ scr.explanation }}</p>
+          <div class="hint">
+            Strategy: {{ scr.selectedStrategy?.name ?? 'None' }} |
+            Entry: {{ scr.entryPrice ?? 'N/A' }} | SL: {{ scr.stopLoss ?? 'N/A' }} | TP: {{ scr.takeProfit ?? 'N/A' }} |
+            R:R {{ scr.riskReward ?? 'N/A' }} | Latency: {{ scr.latencyMs }}ms
+          </div>
+          @if (scr.rejectionReasons?.length) {
+            <div class="hint">Gates: {{ scr.rejectionReasons.join(' · ') }}</div>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

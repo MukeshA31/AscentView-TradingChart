@@ -1,0 +1,119 @@
+{
+    "ok":  true,
+    "overview":  {
+                     "providers":  [
+                                       {
+                                           "id":  "nse-bhavcopy-mcp",
+                                           "name":  "NSE Bhavcopy MCP",
+                                           "endpoint":  "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+                                           "status":  "ONLINE",
+                                           "supportedMarkets":  [
+                                                                    "indian"
+                                                                ],
+                                           "supportedTimeframes":  [
+                                                                       "1D",
+                                                                       "1W (agg)",
+                                                                       "1M (agg)"
+                                                                   ],
+                                           "discoveredCount":  7165,
+                                           "earliestDate":  "2021-12-16",
+                                           "latestDate":  "2026-12-15",
+                                           "delayNote":  "End-of-day Bhavcopy (unadjusted for splits/bonuses)",
+                                           "licensingNote":  "Educational \u0026 research use only; SEBI disclaimer required."
+                                       },
+                                       {
+                                           "id":  "nse-cmmkt-mcp",
+                                           "name":  "NSE CM Market MCP",
+                                           "endpoint":  "https://mcp.nseindia.in/cmmkt/mcp",
+                                           "status":  "DEGRADED",
+                                           "supportedMarkets":  [
+                                                                    "indian"
+                                                                ],
+                                           "supportedTimeframes":  [
+                                                                       "Delayed Snapshot (1m refresh)"
+                                                                   ],
+                                           "discoveredCount":  3172,
+                                           "segmentCounts":  {
+
+                                                             },
+                                           "delayNote":  "Refreshed every 1–5 min; non-executable for live stop-loss/market fills.",
+                                           "licensingNote":  "Educational \u0026 research use only; not for redistribution."
+                                       },
+                                       {
+                                           "id":  "yahoo-finance",
+                                           "name":  "Yahoo Finance Chart API",
+                                           "status":  "ACTIVE_INTRADAY_FALLBACK",
+                                           "supportedMarkets":  [
+                                                                    "indian (intraday)",
+                                                                    "us",
+                                                                    "global"
+                                                                ],
+                                           "supportedTimeframes":  [
+                                                                       "1m",
+                                                                       "5m",
+                                                                       "15m",
+                                                                       "1h",
+                                                                       "4h",
+                                                                       "1D"
+                                                                   ],
+                                           "delayNote":  "Retained for NSE intraday \u0026 international markets."
+                                       },
+                                       {
+                                           "id":  "binance-spot",
+                                           "name":  "Binance Public Spot API",
+                                           "status":  "ONLINE",
+                                           "supportedMarkets":  [
+                                                                    "crypto"
+                                                                ],
+                                           "supportedTimeframes":  [
+                                                                       "1m",
+                                                                       "5m",
+                                                                       "15m",
+                                                                       "1h",
+                                                                       "4h",
+                                                                       "1D"
+                                                                   ]
+                                       },
+                                       {
+                                           "id":  "biquote-swissquote",
+                                           "name":  "Biquote / Swissquote BBO",
+                                           "status":  "ONLINE",
+                                           "supportedMarkets":  [
+                                                                    "forex",
+                                                                    "metals (XAUUSD)"
+                                                                ],
+                                           "supportedTimeframes":  [
+                                                                       "1m",
+                                                                       "5m",
+                                                                       "15m",
+                                                                       "1h",
+                                                                       "4h",
+                                                                       "1D"
+                                                                   ]
+                                       }
+                                   ],
+                     "mcpMetrics":  {
+                                        "totalRequests":  2143,
+                                        "failedRequests":  0,
+                                        "errorRatePct":  0,
+                                        "avgLatencyMs":  87,
+                                        "p95LatencyMs":  150,
+                                        "circuits":  {
+                                                         "https://mcp.nseindia.in/bhavcopy/cm/mcp":  {
+                                                                                                         "open":  false,
+                                                                                                         "consecutiveFailures":  0
+                                                                                                     },
+                                                         "https://mcp.nseindia.in/cmmkt/mcp":  {
+                                                                                                   "open":  false,
+                                                                                                   "consecutiveFailures":  0
+                                                                                               }
+                                                     }
+                                    },
+                     "syncedMasterCount":  3172,
+                     "verifiedQuoteCount":  3128,
+                     "verifiedHistoryCount":  54,
+                     "backfillJobs":  [
+
+                                      ]
+                 }
+}

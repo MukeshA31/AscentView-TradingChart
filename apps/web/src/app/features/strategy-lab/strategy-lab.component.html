@@ -1,0 +1,546 @@
+<div class="slab-page">
+  <!-- HEADER & NAVIGATION TABS -->
+  <header class="slab-header">
+    <div>
+      <div class="slab-title-row">
+        <h1>Strategy &amp; Backtesting Laboratory</h1>
+        <span class="slab-badge">10 Strategy Families · Multi-Asset Engine</span>
+      </div>
+      <p class="slab-subtitle">Browse 10 strategy models, compose custom rules, validate across train/OOS splits, and simulate with the Python Time Machine.</p>
+    </div>
+
+    <div class="slab-tabs" role="tablist" aria-label="Strategy Laboratory sections">
+      <button type="button" role="tab" [class.active]="activeTab() === 'library'" (click)="activeTab.set('library')">Strategy Library (10)</button>
+      <button type="button" role="tab" [class.active]="activeTab() === 'builder'" (click)="activeTab.set('builder')">Custom Builder ({{ customStrategies().length }})</button>
+      <button type="button" role="tab" [class.active]="activeTab() === 'backtest'" (click)="activeTab.set('backtest')">Backtest &amp; Results</button>
+      <button type="button" role="tab" [class.active]="activeTab() === 'optimize'" (click)="activeTab.set('optimize')">Optimize &amp; Walk-Forward</button>
+      <button type="button" role="tab" [class.active]="activeTab() === 'compare'" (click)="activeTab.set('compare')">Compare Strategies</button>
+      <button type="button" role="tab" [class.active]="activeTab() === 'timemachine'" (click)="activeTab.set('timemachine')">Time Machine &amp; Runs</button>
+    </div>
+  </header>
+
+  @if (statusToast(); as msg) {
+    <div class="slab-toast" role="status">{{ msg }}</div>
+  }
+  @if (btError(); as err) {
+    <div class="slab-error" role="alert">{{ err }}</div>
+  }
+
+  <!-- TAB 1: STRATEGY LIBRARY (ALL 10 STRATEGY FAMILIES) -->
+  @if (activeTab() === 'library') {
+    <section class="lib-grid" aria-label="Predefined 10-strategy library">
+      @for (fam of families(); track fam.id) {
+        <article class="fam-card">
+          <div class="fam-head">
+            <div>
+              <span class="fam-cat">{{ fam.category }} · {{ fam.executionModel }}</span>
+              <h2>{{ fam.name }}</h2>
+            </div>
+            <div class="fam-badges">
+              <span class="pill" [class.pill-warn]="fam.sandboxOnly" [class.pill-bull]="fam.paperTradingEligible">
+                {{ fam.sandboxOnly ? 'Sandbox Only' : fam.paperTradingEligible ? 'Paper Eligible' : 'Research Only' }}
+              </span>
+            </div>
+          </div>
+
+          <p class="fam-desc">{{ fam.description }}</p>
+
+          <div class="fam-meta">
+            <div><span>Markets:</span> <strong>{{ fam.supportedAssetClasses.join(', ') }}</strong></div>
+            <div><span>Timeframes:</span> <strong>{{ fam.supportedTimeframes.join(', ') }}</strong></div>
+            <div><span>Regime:</span> <strong>{{ fam.suitableRegime }}</strong></div>
+            <div>
+              <span>Status:</span>
+              @if (lastRunByFamily().get(fam.id); as lastRun) {
+                <strong class="text-bull">{{ lastRun.totalTrades }} trades · PF {{ lastRun.profitFactor }}</strong>
+              } @else {
+                <strong class="text-muted">Not Yet Backtested</strong>
+              }
+            </div>
+          </div>
+
+          <div class="fam-actions">
+            <button type="button" class="btn-outline" (click)="selectedLearnFamily.set(fam)">Learn Strategy</button>
+            <button type="button" class="btn-outline" (click)="duplicateToBuilder(fam)">Duplicate</button>
+            <button type="button" class="btn-primary" (click)="selectFamilyForBacktest(fam)">Configure &amp; Backtest</button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+
+  <!-- TAB 2: CUSTOM STRATEGY BUILDER & MY STRATEGIES -->
+  @if (activeTab() === 'builder') {
+    <section class="two-col">
+      <div class="panel-card">
+        <h2>Declarative Custom Strategy Builder</h2>
+        <p class="hint">Build safe, validated AND/OR rule trees executed on closed candles with zero arbitrary code execution.</p>
+
+        <div class="form-grid">
+          <label>Strategy Name <input type="text" class="av-input" [ngModel]="customName()" (ngModelChange)="customName.set($event)" /></label>
+          <label>Direction
+            <select class="av-select" [ngModel]="customDirection()" (ngModelChange)="customDirection.set($event)">
+              <option value="LONG">LONG</option>
+              <option value="SHORT">SHORT</option>
+            </select>
+          </label>
+          <label>Timeframe
+            <select class="av-select" [ngModel]="customTimeframe()" (ngModelChange)="customTimeframe.set($event)">
+              <option value="5m">5m</option>
+              <option value="15m">15m</option>
+              <option value="1h">1h</option>
+              <option value="1D">1D</option>
+            </select>
+          </label>
+          <label>Rule Combinator
+            <select class="av-select" [ngModel]="customLogic()" (ngModelChange)="customLogic.set($event)">
+              <option value="AND">ALL conditions (AND)</option>
+              <option value="OR">ANY condition (OR)</option>
+            </select>
+          </label>
+          <label>Stop Loss % <input type="number" step="0.25" class="av-input" [ngModel]="customStopPct()" (ngModelChange)="customStopPct.set($event)" /></label>
+          <label>Take Profit % <input type="number" step="0.25" class="av-input" [ngModel]="customTpPct()" (ngModelChange)="customTpPct.set($event)" /></label>
+        </div>
+
+        <div class="cond-builder">
+          <div class="cond-head">
+            <strong>Entry Conditions ({{ customLogic() }})</strong>
+            <button type="button" class="btn-outline btn-xs" (click)="addConditionRow()">+ Add Condition</button>
+          </div>
+
+          @for (cond of customConditions(); track $index; let idx = $index) {
+            <div class="cond-row">
+              <select class="av-select" [(ngModel)]="cond.left" aria-label="Left operand">
+                @for (op of operands; track op) {
+                  @if (op !== 'NUMBER') { <option [value]="op">{{ op }}</option> }
+                }
+              </select>
+              <select class="av-select" [(ngModel)]="cond.operator" aria-label="Operator">
+                <option value=">">&gt;</option>
+                <option value="<">&lt;</option>
+                <option value=">=">&gt;=</option>
+                <option value="<=">&lt;=</option>
+                <option value="CROSSES_ABOVE">CROSSES_ABOVE</option>
+                <option value="CROSSES_BELOW">CROSSES_BELOW</option>
+              </select>
+              <select class="av-select" [(ngModel)]="cond.right" aria-label="Right operand">
+                @for (op of operands; track op) { <option [value]="op">{{ op }}</option> }
+              </select>
+              @if (cond.right === 'NUMBER') {
+                <input type="number" class="av-input sm" [(ngModel)]="cond.rightValue" placeholder="Val" />
+              }
+              <button type="button" class="btn-outline btn-xs" (click)="removeConditionRow(idx)">Remove</button>
+            </div>
+          }
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn-primary" (click)="saveCustomStrategy()">Save Custom Strategy</button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h2>My Saved Strategies ({{ customStrategies().length }})</h2>
+        @if (customStrategies().length === 0) {
+          <p class="hint">No custom strategies saved yet. Create one on the left and click Save Custom Strategy.</p>
+        } @else {
+          <div class="saved-list">
+            @for (cs of customStrategies(); track cs.id) {
+              <div class="saved-item">
+                <div>
+                  <strong>{{ cs.name }} <small>v{{ cs.version }}</small></strong>
+                  <div class="hint">{{ cs.direction }} · {{ cs.timeframe }} · SL {{ cs.stopLossPct }}% / TP {{ cs.takeProfitPct }}%</div>
+                </div>
+                <button type="button" class="btn-primary btn-xs" (click)="runCustomBacktest(cs)">Run Backtest</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- TAB 3: UNIFIED BACKTESTING & RESULTS DASHBOARD -->
+  @if (activeTab() === 'backtest') {
+    <section class="bt-layout">
+      <!-- Config Column -->
+      <div class="panel-card config-col">
+        <h2>Backtest Configuration</h2>
+        <label>Strategy Family
+          <select class="av-select" [ngModel]="selectedFamilyId()" (ngModelChange)="useCustomIdInBacktest.set(null); selectedFamilyId.set($event)">
+            @for (f of families(); track f.id) {
+              <option [value]="f.id">{{ f.name }}</option>
+            }
+          </select>
+        </label>
+
+        @if (useCustomIdInBacktest()) {
+          <div class="info-pill">Running Saved Custom Strategy ({{ useCustomIdInBacktest() }})</div>
+        }
+
+        <div class="form-grid-2">
+          <label>Instrument A <input type="text" class="av-input" [ngModel]="btInstrument()" (ngModelChange)="btInstrument.set($event)" /></label>
+          @if (selectedFamilyId() === 'PAIRS_STAT_ARB') {
+            <label>Instrument B <input type="text" class="av-input" [ngModel]="btSecondaryInstrument()" (ngModelChange)="btSecondaryInstrument.set($event)" /></label>
+          }
+          <label>Timeframe
+            <select class="av-select" [ngModel]="btTimeframe()" (ngModelChange)="btTimeframe.set($event)">
+              <option value="1m">1m</option>
+              <option value="5m">5m</option>
+              <option value="15m">15m</option>
+              <option value="1h">1h</option>
+              <option value="1D">1D</option>
+            </select>
+          </label>
+          <label>Starting Capital <input type="number" class="av-input" [ngModel]="btCapital()" (ngModelChange)="btCapital.set($event)" /></label>
+          <label>Risk / Trade (%) <input type="number" step="0.25" class="av-input" [ngModel]="btRiskPct()" (ngModelChange)="btRiskPct.set($event)" /></label>
+          <label>Fee (bps) <input type="number" class="av-input" [ngModel]="btFeeBps()" (ngModelChange)="btFeeBps.set($event)" /></label>
+          <label>Slippage (bps) <input type="number" class="av-input" [ngModel]="btSlippageBps()" (ngModelChange)="btSlippageBps.set($event)" /></label>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" [ngModel]="btSyntheticFixture()" (ngModelChange)="btSyntheticFixture.set($event)" />
+          <span>Use Deterministic Research Fixture (required for options/testing without live chains)</span>
+        </label>
+
+        @if (!useCustomIdInBacktest() && selectedFamily(); as fam) {
+          <div class="params-box">
+            <strong>Strategy Parameters</strong>
+            <div class="form-grid-2">
+              @for (p of fam.parameters; track p.key) {
+                <label>{{ p.label }}
+                  @if (p.type === 'select') {
+                    <select class="av-select" [ngModel]="paramValues()[p.key] ?? p.defaultValue" (ngModelChange)="setParam(p.key, $event)">
+                      @for (opt of p.options ?? []; track opt) { <option [value]="opt">{{ opt }}</option> }
+                    </select>
+                  } @else if (p.type === 'boolean') {
+                    <select class="av-select" [ngModel]="paramValues()[p.key] ?? p.defaultValue" (ngModelChange)="setParam(p.key, $event === true || $event === 'true')">
+                      <option [ngValue]="true">Enabled</option>
+                      <option [ngValue]="false">Disabled</option>
+                    </select>
+                  } @else {
+                    <input type="number" [attr.step]="p.step ?? 1" class="av-input" [ngModel]="paramValues()[p.key] ?? p.defaultValue" (ngModelChange)="setParam(p.key, +$event)" />
+                  }
+                </label>
+              }
+            </div>
+          </div>
+        }
+
+        <button type="button" class="btn-primary full-w" [disabled]="btLoading()" (click)="executeBacktest()">
+          {{ btLoading() ? 'Running Historical Simulation...' : 'Run Backtest' }}
+        </button>
+      </div>
+
+      <!-- Results Column -->
+      <div class="results-col">
+        @if (btReport(); as rep) {
+          <div class="panel-card">
+            <div class="res-head">
+              <div>
+                <h2>{{ rep.strategyName }} · {{ rep.instrument }} <small>{{ rep.timeframe }}</small></h2>
+                <div class="badges-row">
+                  <span class="pill">{{ rep.executionModel }}</span>
+                  <span class="pill">{{ rep.researchStatus }}</span>
+                  <span class="pill" [class.pill-warn]="rep.isSyntheticFixture">
+                    {{ rep.isSyntheticFixture ? 'SYNTHETIC FIXTURE' : rep.dataReadiness.providerId }}
+                  </span>
+                </div>
+              </div>
+              <button type="button" class="btn-outline" (click)="sendToPaperTrading(rep)">Send to Paper Trading</button>
+            </div>
+
+            @if (rep.warnings.length > 0) {
+              <div class="warn-box">
+                @for (w of rep.warnings; track w) { <div>• {{ w }}</div> }
+              </div>
+            }
+
+            <!-- KPIs Grid -->
+            <div class="kpi-row">
+              <div class="kpi"><span>Net Profit</span><strong [class.text-bull]="rep.netProfit >= 0" [class.text-bear]="rep.netProfit < 0">{{ rep.netProfit >= 0 ? '+' : '' }}{{ rep.netProfit }}</strong></div>
+              <div class="kpi"><span>Return %</span><strong>{{ rep.totalReturnPct.toFixed(2) }}%</strong></div>
+              <div class="kpi"><span>Win Rate</span><strong>{{ rep.winRatePct }}% ({{ rep.winningTrades }}/{{ rep.totalTrades }})</strong></div>
+              <div class="kpi"><span>Profit Factor</span><strong>{{ rep.profitFactor }}</strong></div>
+              <div class="kpi"><span>Expectancy</span><strong>{{ rep.expectancy }}</strong></div>
+              <div class="kpi"><span>Max Closed DD</span><strong class="text-bear">{{ rep.maxClosedDrawdownPct.toFixed(2) }}%</strong></div>
+              <div class="kpi"><span>Sharpe / Sortino</span><strong>{{ rep.sharpeRatio }} / {{ rep.sortinoRatio }}</strong></div>
+              <div class="kpi"><span>Total Costs</span><strong>{{ rep.totalTransactionCosts }}</strong></div>
+            </div>
+
+            <!-- Equity Curve SVG -->
+            @if (equitySvgPoints(); as pts) {
+              <div class="chart-box">
+                <strong>Portfolio Equity Curve ({{ rep.startingCapital }} → {{ rep.endingCapital }})</strong>
+                <svg viewBox="0 0 640 160" class="svg-chart">
+                  <polyline [attr.points]="pts" fill="none" stroke="var(--accent-primary)" stroke-width="2.2" />
+                </svg>
+              </div>
+            }
+
+            <!-- Strategy-Specific Panels: Options / Wheel / Pairs / Grid / Scalping -->
+            @if (rep.optionsSummary; as opt) {
+              <div class="special-box">
+                <strong>Options &amp; Lifecycle Summary ({{ opt.structure }})</strong>
+                <div class="kpi-row">
+                  <div class="kpi"><span>Premium Collected</span><strong class="text-bull">{{ opt.totalPremiumCollected }}</strong></div>
+                  <div class="kpi"><span>Assignments</span><strong>{{ opt.assignmentCount }}</strong></div>
+                  <div class="kpi"><span>Expiration Wins</span><strong>{{ opt.expirationWins }}</strong></div>
+                  @if (opt.buyAndHoldReturnPct !== undefined) {
+                    <div class="kpi"><span>Buy &amp; Hold Benchmark</span><strong>{{ opt.buyAndHoldReturnPct }}%</strong></div>
+                  }
+                </div>
+                @if (payoffSvgPoints(); as pf) {
+                  <svg viewBox="0 0 520 140" class="svg-chart">
+                    <line x1="12" x2="508" [attr.y1]="pf.zeroY" [attr.y2]="pf.zeroY" stroke="var(--border-primary)" stroke-dasharray="3 3" />
+                    <polyline [attr.points]="pf.poly" fill="none" stroke="#089981" stroke-width="2" />
+                  </svg>
+                }
+              </div>
+            }
+
+            @if (rep.pairsSummary; as pr) {
+              <div class="special-box">
+                <strong>Pairs Statistical Arbitrage Diagnostics</strong>
+                <div class="kpi-row">
+                  <div class="kpi"><span>Correlation</span><strong>{{ pr.correlation }}</strong></div>
+                  <div class="kpi"><span>OLS Hedge Ratio</span><strong>{{ pr.latestHedgeRatio }}</strong></div>
+                  <div class="kpi"><span>Latest Z-Score</span><strong>{{ pr.latestZScore }}</strong></div>
+                </div>
+              </div>
+            }
+
+            @if (rep.gridSummary; as gr) {
+              <div class="special-box warn-box">
+                <strong>Grid Risk &amp; Inventory Accounting ({{ gr.mode }})</strong>
+                <div class="kpi-row">
+                  <div class="kpi"><span>Peak Inventory</span><strong>{{ gr.peakInventory }}</strong></div>
+                  <div class="kpi"><span>Max Capital Committed</span><strong>{{ gr.maxCapitalCommitted }}</strong></div>
+                  <div class="kpi"><span>Max Unrealized Loss</span><strong class="text-bear">{{ gr.maxUnrealizedLoss }}</strong></div>
+                  <div class="kpi"><span>Exhaustion / Liq Events</span><strong class="text-bear">{{ gr.capitalExhaustionEvents }} / {{ gr.forcedLiquidationEvents }}</strong></div>
+                </div>
+              </div>
+            }
+
+            @if (rep.scalpingDiagnostics; as sd) {
+              <div class="special-box">
+                <strong>Scalping Friction Diagnostics:</strong>
+                <span> {{ sd.winsRequiredToRecoverOneLoss }} winning trades required to recover 1 stop-loss · Break-even win rate: {{ sd.breakEvenWinRatePct }}%</span>
+              </div>
+            }
+
+            <!-- Trade History Table -->
+            <div class="trades-box">
+              <strong>Executed Trades ({{ rep.trades.length }}) — Click any trade to inspect rationale</strong>
+              <div class="table-wrap">
+                <table class="slab-table">
+                  <thead>
+                    <tr><th>ID</th><th>Direction</th><th>Entry</th><th>Exit</th><th>Qty</th><th>Net P&amp;L</th><th>R</th><th>Reason</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (t of rep.trades; track t.id) {
+                      <tr (click)="selectedTradeInspect.set(t)" [class.selected]="selectedTradeInspect()?.id === t.id">
+                        <td class="mono">{{ t.id }}</td>
+                        <td>{{ t.direction }}</td>
+                        <td class="mono">{{ t.entryPrice }}</td>
+                        <td class="mono">{{ t.exitPrice }}</td>
+                        <td class="mono">{{ t.quantity }}</td>
+                        <td class="mono" [class.text-bull]="t.netPnl > 0" [class.text-bear]="t.netPnl < 0">{{ t.netPnl }}</td>
+                        <td class="mono">{{ t.rMultiple }}</td>
+                        <td>{{ t.exitReason }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              @if (selectedTradeInspect(); as tr) {
+                <div class="trade-inspect-card">
+                  <strong>Trade {{ tr.id }} Rationale:</strong> {{ tr.signalExplanation }}
+                  @if (tr.legs?.length) {
+                    <div class="hint">Leg breakdown: @for (l of tr.legs; track l.symbol) { {{ l.symbol }} {{ l.side }} {{ l.quantity }} (Net {{ l.netPnl }}) · }</div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="panel-card empty-state">Select a strategy and click <strong>Run Backtest</strong> to view equity curves, risk metrics, and individual trades.</div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- TAB 4: OPTIMIZATION & WALK-FORWARD -->
+  @if (activeTab() === 'optimize') {
+    <section class="panel-card">
+      <h2>Bounded Parameter Optimization &amp; Chronological Walk-Forward Validation</h2>
+      <p class="hint">Optimizes on the first 60% of bars, validates on the next 20%, and evaluates best parameters cleanly on the final untouched 20% Out-of-Sample window.</p>
+
+      <div class="form-grid">
+        <label>Parameter Key <input type="text" class="av-input" [ngModel]="optParamKey()" (ngModelChange)="optParamKey.set($event)" /></label>
+        <label>Min <input type="number" class="av-input" [ngModel]="optMin()" (ngModelChange)="optMin.set(+$event)" /></label>
+        <label>Max <input type="number" class="av-input" [ngModel]="optMax()" (ngModelChange)="optMax.set(+$event)" /></label>
+        <label>Step <input type="number" class="av-input" [ngModel]="optStep()" (ngModelChange)="optStep.set(+$event)" /></label>
+        <label>Search Mode
+          <select class="av-select" [ngModel]="optMode()" (ngModelChange)="optMode.set($event)">
+            <option value="GRID">Grid Search</option>
+            <option value="RANDOM">Random Search</option>
+          </select>
+        </label>
+        <label>Objective
+          <select class="av-select" [ngModel]="optObjective()" (ngModelChange)="optObjective.set($event)">
+            <option value="NET_EXPECTANCY">Net Expectancy</option>
+            <option value="PROFIT_FACTOR">Profit Factor</option>
+            <option value="SHARPE">Sharpe Ratio</option>
+            <option value="CALMAR">Calmar Ratio</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-primary" [disabled]="optLoading()" (click)="runOptimization()">Run 60/20/20 Optimization</button>
+        <button type="button" class="btn-outline" [disabled]="optLoading()" (click)="runWalkForward()">Run Walk-Forward Folds</button>
+      </div>
+
+      @if (optResult(); as opt) {
+        <div class="mt-4">
+          <strong>Split: {{ opt.datasetSplit.trainBars }} Train / {{ opt.datasetSplit.valBars }} Val / {{ opt.datasetSplit.oosBars }} Untouched OOS</strong>
+          <table class="slab-table mt-2">
+            <thead><tr><th>#</th><th>Parameters</th><th>Train Trades</th><th>Train Profit</th><th>Val Profit</th><th>Score</th><th>Action</th></tr></thead>
+            <tbody>
+              @for (t of opt.trials; track t.trialIndex) {
+                <tr>
+                  <td>{{ t.trialIndex }}</td>
+                  <td class="mono">{{ t.parameters | json }}</td>
+                  <td>{{ t.trainTrades }}</td>
+                  <td>{{ t.trainNetProfit }}</td>
+                  <td>{{ t.valNetProfit }}</td>
+                  <td class="mono">{{ t.objectiveScore }}</td>
+                  <td><button type="button" class="btn-outline btn-xs" (click)="applyOptimizedParameters(t.parameters)">Apply Parameters</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (wfResult(); as wf) {
+        <div class="mt-4">
+          <strong>Walk-Forward Research Status: {{ wf.researchStatus }}</strong>
+          <table class="slab-table mt-2">
+            <thead><tr><th>Fold</th><th>OOS Trades</th><th>OOS Net Profit</th><th>OOS PF</th><th>OOS Win %</th><th>OOS Max DD %</th></tr></thead>
+            <tbody>
+              @for (f of wf.folds; track f.fold) {
+                <tr><td>Fold {{ f.fold }}</td><td>{{ f.oosTrades }}</td><td>{{ f.oosNetProfit }}</td><td>{{ f.oosProfitFactor }}</td><td>{{ f.oosWinRatePct }}%</td><td>{{ f.oosMaxDrawdownPct }}%</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- TAB 5: STRATEGY COMPARISON -->
+  @if (activeTab() === 'compare') {
+    <section class="panel-card">
+      <div class="res-head">
+        <div>
+          <h2>Multi-Strategy Performance Comparison</h2>
+          <p class="hint">Evaluates compatible strategies on {{ btInstrument() }} ({{ btTimeframe() }}) with identical capital &amp; execution assumptions.</p>
+        </div>
+        <button type="button" class="btn-primary" [disabled]="cmpLoading()" (click)="runComparison()">
+          {{ cmpLoading() ? 'Comparing...' : 'Run Side-by-Side Comparison' }}
+        </button>
+      </div>
+
+      @if (cmpResults().length > 0) {
+        <table class="slab-table mt-4">
+          <thead><tr><th>Strategy</th><th>Trades</th><th>Win %</th><th>Net Profit</th><th>Profit Factor</th><th>Expectancy</th><th>Max DD %</th><th>Status</th></tr></thead>
+          <tbody>
+            @for (row of cmpResults(); track $index) {
+              @if (row.report; as rep) {
+                <tr>
+                  <td><strong>{{ rep.strategyName }}</strong></td>
+                  <td class="mono">{{ rep.totalTrades }}</td>
+                  <td class="mono">{{ rep.winRatePct }}%</td>
+                  <td class="mono" [class.text-bull]="rep.netProfit >= 0" [class.text-bear]="rep.netProfit < 0">{{ rep.netProfit }}</td>
+                  <td class="mono">{{ rep.profitFactor }}</td>
+                  <td class="mono">{{ rep.expectancy }}</td>
+                  <td class="mono text-bear">{{ rep.maxClosedDrawdownPct.toFixed(2) }}%</td>
+                  <td><span class="pill">{{ rep.researchStatus }}</span></td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+
+  <!-- TAB 6: PYTHON TIME MACHINE & PERSISTED RUN HISTORY -->
+  @if (activeTab() === 'timemachine') {
+    <section class="two-col">
+      <div class="panel-card">
+        <h2>Python Time Machine Monte Carlo ({{ tmSimulations() }} paths)</h2>
+        <div class="form-grid-2">
+          <label>Simulations <input type="number" class="av-input" [ngModel]="tmSimulations()" (ngModelChange)="tmSimulations.set(+$event)" /></label>
+          <label>Seed <input type="number" class="av-input" [ngModel]="tmSeed()" (ngModelChange)="tmSeed.set(+$event)" /></label>
+        </div>
+        <button type="button" class="btn-primary mt-2" [disabled]="tmLoading()" (click)="executeTimeMachine()">
+          {{ tmLoading() ? 'Running Python Simulation...' : 'Execute Python Monte Carlo' }}
+        </button>
+
+        @if (tmError(); as te) {
+          <div class="slab-error mt-2">{{ te }}</div>
+        } @else if (tmResult(); as sim) {
+          <div class="kpi-row mt-4">
+            <div class="kpi"><span>Target-First %</span><strong class="text-bull">{{ sim.targetFirstPct }}%</strong></div>
+            <div class="kpi"><span>Stop-First %</span><strong class="text-bear">{{ sim.stopFirstPct }}%</strong></div>
+            <div class="kpi"><span>Net Expectancy (R)</span><strong>{{ sim.netExpectancyR }}R</strong></div>
+            <div class="kpi"><span>Sample Size</span><strong>{{ sim.historicalSampleSize }}</strong></div>
+          </div>
+          @if (fanPaths(); as bands) {
+            <svg viewBox="0 0 560 150" class="svg-chart mt-2">
+              @for (b of bands; track b.key) {
+                <polyline [attr.points]="b.points" fill="none" [attr.stroke]="b.color" stroke-width="1.8" [attr.stroke-dasharray]="b.dash" />
+              }
+            </svg>
+          }
+        }
+      </div>
+
+      <div class="panel-card">
+        <h2>Saved Research Runs ({{ runHistory().length }})</h2>
+        <div class="saved-list">
+          @for (r of runHistory(); track r.runId) {
+            <div class="saved-item">
+              <div>
+                <strong>{{ r.strategyId }} · {{ r.instrument }}</strong>
+                <div class="hint">{{ r.totalTrades }} trades · Net {{ r.netProfit }} · PF {{ r.profitFactor }}</div>
+              </div>
+              <button type="button" class="btn-outline btn-xs" (click)="btReport.set(r); activeTab.set('backtest')">Load</button>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- LEARN STRATEGY MODAL -->
+  @if (selectedLearnFamily(); as lf) {
+    <div class="drawer-backdrop" (click)="selectedLearnFamily.set(null)">
+      <aside class="learn-drawer" (click)="$event.stopPropagation()">
+        <div class="res-head">
+          <h2>{{ lf.name }}</h2>
+          <button type="button" class="btn-outline btn-xs" (click)="selectedLearnFamily.set(null)">Close</button>
+        </div>
+        <p>{{ lf.conceptSummary }}</p>
+        <div><strong>Entry Rules:</strong><ul>@for (r of lf.entryRulesSummary; track r) { <li>{{ r }}</li> }</ul></div>
+        <div><strong>Exit Rules:</strong><ul>@for (r of lf.exitRulesSummary; track r) { <li>{{ r }}</li> }</ul></div>
+        <div><strong>Rejection Gates:</strong><ul>@for (r of lf.rejectionRulesSummary; track r) { <li>{{ r }}</li> }</ul></div>
+        <div><strong>Risk Profile:</strong> {{ lf.riskProfile }}</div>
+      </aside>
+    </div>
+  }
+</div>

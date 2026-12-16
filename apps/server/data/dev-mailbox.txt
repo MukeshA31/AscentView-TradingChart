@@ -1,0 +1,4 @@
+[2026-12-04T05:29:33.688Z] To: admin@ascentview.io | Subject: AscentView — Your session was signed out
+Your AscentView session was signed out because: Signed in on a new device (Chrome on Windows).
+
+------------------------------------------------------------

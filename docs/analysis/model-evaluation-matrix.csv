@@ -1,0 +1,6 @@
+model_id,model_family,algorithm,version,status,is_champion,sample_count,brier_score,log_loss,pr_auc,calibration_error,oos_profit_factor,oos_net_expectancy,rejection_reason
+ascent_mdl_21bb54da8f,AscentAI-Breakout,RandomForestClassifier,v1797231622,REJECTED,false,38,0.2381,0.6726,0.4538,0.0954,0,0,"Out-of-sample profit factor below acceptance gate (0 < 0.85)"
+ascent_mdl_4be9dba016,AscentAI-Breakout,HistGradientBoostingClassifier,v1797231153,REJECTED,false,38,0.2465,0.6894,0.5169,0.1028,0,0,"Out-of-sample profit factor below acceptance gate (0 < 0.85)"
+ascent_mdl_a51eff472b,AscentAI-Breakout,RandomForestClassifier,v1797230238,REJECTED,false,38,0.2655,0.7344,0.4795,0.1507,0,0,"Out-of-sample profit factor below acceptance gate (0 < 0.85)"
+ascent_mdl_393ba6c974,AscentAI-Breakout,HistGradientBoostingClassifier,v1797229768,REJECTED,false,38,0.2588,0.7176,0.5606,0.1407,0,0,"Out-of-sample profit factor below acceptance gate (0 < 0.85)"
+ascent_mdl_975b5078ba,AscentAI-Breakout,HistGradientBoostingClassifier,v1797229502,REJECTED,false,38,0.2588,0.7176,0.5606,0.1407,0,0,"Out-of-sample profit factor below acceptance gate (0 < 0.85)"

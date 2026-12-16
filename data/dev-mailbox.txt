@@ -1,0 +1,3 @@
+[2026-12-14T07:00:38.603Z] To: admin@ascentview.io | Subject: AscentView — Your sign-in verification code
+Your AscentView sign-in code is 910781. It expires in 5 minutes.
+------------------------------------------------------------

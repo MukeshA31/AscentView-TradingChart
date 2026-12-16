@@ -1,0 +1,32 @@
+[
+  {
+    "id": "cust_1796286278453_b9rlo",
+    "version": 1,
+    "userId": "b9f73bf1-e053-4df2-b66d-a9b13d2f225c",
+    "name": "Alice Trend v2 (Copy)",
+    "shortName": "ATRD_2",
+    "description": "Custom SMA spread",
+    "category": "custom",
+    "isOverlay": true,
+    "inputs": [
+      {
+        "id": "length",
+        "label": "Length",
+        "defaultValue": 14
+      }
+    ],
+    "plots": [
+      {
+        "id": "p1",
+        "label": "Line",
+        "formula": "SMA(close, length)",
+        "color": "#D1A450",
+        "lineWidth": 2,
+        "plotType": "line"
+      }
+    ],
+    "referenceLevels": [],
+    "createdAt": 1796286278453,
+    "updatedAt": 1796286278453
+  }
+]
