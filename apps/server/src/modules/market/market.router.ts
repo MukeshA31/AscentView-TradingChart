@@ -30,6 +30,13 @@ import {
   startNseBackfillJob,
   syncNseInstrumentMaster
 } from './nse-backfill.service';
+import {
+  getGlobalMarketsOverview,
+  searchGlobalInstruments,
+  seedExchangesAndCatalog,
+  syncExchangeDirectory
+} from './global-registry.service';
+import { GLOBAL_EXCHANGES } from './global-exchange-adapters.service';
 
 const router = Router();
 
@@ -239,6 +246,58 @@ router.post('/nse-mcp/backfill/:id/pause', (req: Request, res: Response) => {
 router.get('/nse-mcp/instruments', (req: Request, res: Response) => {
   const limit = req.query.limit ? Number(req.query.limit) : 200;
   return res.json({ ok: true, instruments: listSyncedNseInstruments(limit) });
+});
+
+// ─── Global Instrument Registry (Phase 7–9, 13) ─────────────────────────────
+let globalSeeded = false;
+async function ensureGlobalSeeded(): Promise<void> {
+  if (globalSeeded) return;
+  globalSeeded = true;
+  await seedExchangesAndCatalog().catch((err) => {
+    globalSeeded = false;
+    console.warn('[GlobalRegistry] seed warning:', err?.message || err);
+  });
+}
+
+router.get('/global/exchanges', (_req: Request, res: Response) => {
+  return res.json({ ok: true, exchanges: GLOBAL_EXCHANGES });
+});
+
+router.get('/global/overview', async (_req: Request, res: Response) => {
+  await ensureGlobalSeeded();
+  const overview = await getGlobalMarketsOverview();
+  return res.json({ ok: true, overview });
+});
+
+router.get('/global/search', async (req: Request, res: Response) => {
+  await ensureGlobalSeeded();
+  const result = await searchGlobalInstruments({
+    query: req.query.query ? String(req.query.query) : undefined,
+    exchange: req.query.exchange ? String(req.query.exchange) : undefined,
+    country: req.query.country ? String(req.query.country) : undefined,
+    currency: req.query.currency ? String(req.query.currency) : undefined,
+    assetClass: req.query.assetClass ? String(req.query.assetClass) : undefined,
+    sector: req.query.sector ? String(req.query.sector) : undefined,
+    excludeTest: req.query.excludeTest !== 'false',
+    limit: req.query.limit ? Number(req.query.limit) : 50,
+    offset: req.query.offset ? Number(req.query.offset) : 0,
+  });
+  return res.json({ ok: true, ...result });
+});
+
+router.post('/global/sync', async (req: Request, res: Response) => {
+  await ensureGlobalSeeded();
+  const target = String(req.body?.exchange || 'ALL').toUpperCase();
+  if (target === 'ALL') {
+    const targets = ['NSE', 'BSE', 'US', 'BINANCE', 'LSE', 'TSX', 'ASX', 'JPX', 'HKEX', 'EURONEXT', 'XETRA', 'SGX'];
+    const results = [];
+    for (const t of targets) {
+      results.push(await syncExchangeDirectory(t));
+    }
+    return res.json({ ok: true, results });
+  }
+  const result = await syncExchangeDirectory(target);
+  return res.json({ ok: result.status === 'COMPLETED', result });
 });
 
 export const marketRouter = router;

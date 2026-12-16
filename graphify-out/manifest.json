@@ -60,8 +60,8 @@
     "semantic_hash": ""
   },
   "apps/server/src/migrations/migration.runner.ts": {
-    "mtime": 1797399949.9260437,
-    "ast_hash": "61919998544afc87ffbb61cade69fb93",
+    "mtime": 1797401773.474396,
+    "ast_hash": "3db7093946d3ced6545be6d6c506ff64",
     "semantic_hash": ""
   },
   "apps/server/src/migrations/phase9.migration.ts": {
@@ -300,8 +300,8 @@
     "semantic_hash": ""
   },
   "apps/server/src/modules/market/market.router.ts": {
-    "mtime": 1797400023.128918,
-    "ast_hash": "c5bf1e21f35e2695d69bc7b09923e1df",
+    "mtime": 1797401842.036905,
+    "ast_hash": "4914e1659ae3b3a06cbe9869a068c06d",
     "semantic_hash": ""
   },
   "apps/server/src/modules/market/market.service.ts": {
@@ -665,8 +665,8 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/features/admin/services/admin-api.service.ts": {
-    "mtime": 1797400071.9296126,
-    "ast_hash": "b88ca8cdfee9b47582dfcbec03b6728c",
+    "mtime": 1797401854.641743,
+    "ast_hash": "9ffeba7c0f2f64ccc3b8850a73964a34",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/ai-assistant/ai-intelligence.component.ts": {
@@ -1430,8 +1430,8 @@
     "semantic_hash": ""
   },
   "data/xauusd-1m-bars.json": {
-    "mtime": 1797401132.6649246,
-    "ast_hash": "01307a48671251e58a820f0bac834d7d",
+    "mtime": 1797402157.7896423,
+    "ast_hash": "29f5514c959400fd3b48d813144716ba",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/breakout/breakout-terminal.component.html": {
@@ -1537,11 +1537,6 @@
   "playwright.config.ts": {
     "mtime": 1797229736.7929199,
     "ast_hash": "e49dc87454ed5a7dbb14bf962decaefa",
-    "semantic_hash": ""
-  },
-  "test-results/.last-run.json": {
-    "mtime": 1797231639.9205399,
-    "ast_hash": "f196824657d8858bc7fa44eecbba38b1",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/strategy-lab/strategy-lab.component.html": {
@@ -2112,6 +2107,46 @@
   "docs/market-data/yahoo-vs-nse-comparison.md": {
     "mtime": 1797401067.547759,
     "ast_hash": "6cd2eea2ae9fab2656e65d915e4a1905",
+    "semantic_hash": ""
+  },
+  "apps/server/src/migrations/global-instrument-registry.migration.ts": {
+    "mtime": 1797401766.7260752,
+    "ast_hash": "715ccfc3d3d450285461e93e81077cce",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/global-exchange-adapters.service.ts": {
+    "mtime": 1797401802.6929774,
+    "ast_hash": "939753fac273540ceaae5af71eb1b538",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/global-registry.service.ts": {
+    "mtime": 1797401929.8989997,
+    "ast_hash": "b38e42a1fee1d347037711383b66056c",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/global-registry.spec.ts": {
+    "mtime": 1797401854.7032142,
+    "ast_hash": "1201feb4dd7c063fac9922c4b1a67b05",
+    "semantic_hash": ""
+  },
+  "docs/market-data/global-overview-live.json": {
+    "mtime": 1797402105.9416604,
+    "ast_hash": "bcd7f6f8219dcd434774b21761a27d5d",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797401486.407389,
+    "ast_hash": "d548e9fe6410e8b8f52fcc6bfefda7f4",
+    "semantic_hash": ""
+  },
+  "docs/market-data/global-instrument-architecture.md": {
+    "mtime": 1797402130.383291,
+    "ast_hash": "5e638a35da1353cdee47138b43897fb1",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-coverage-reconciliation.md": {
+    "mtime": 1797402130.4796126,
+    "ast_hash": "280cfcadd6088b5f6bef08bee6a8c322",
     "semantic_hash": ""
   }
 }

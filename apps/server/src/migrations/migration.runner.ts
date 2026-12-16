@@ -5,6 +5,7 @@ import { applyPaperTradingV2Migration } from './paper-trading-v2.migration';
 import { applyAdvisorV1Migration } from './advisor-v1.migration';
 import { applyTradingBrainMigration } from './trading-brain.migration';
 import { applyNseMcpMigration } from './nse-mcp-market-data.migration';
+import { applyGlobalInstrumentRegistryMigration } from './global-instrument-registry.migration';
 
 export async function runMigrations(): Promise<void> {
   const pool = Database.getPool();
@@ -285,6 +286,7 @@ export async function runMigrations(): Promise<void> {
     await applyAdvisorV1Migration(client);
     await applyTradingBrainMigration(client);
     await applyNseMcpMigration(client);
+    await applyGlobalInstrumentRegistryMigration(client);
 
     await client.query('COMMIT');
   } catch (err) {

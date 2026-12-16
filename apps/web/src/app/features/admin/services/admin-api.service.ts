@@ -150,4 +150,12 @@ export class AdminApiService {
   runNseMcpBackfill(universe = 'NIFTY50', months = 60): Observable<any> {
     return this.http.post<any>('/api/v1/market/nse-mcp/backfill', { universe, months });
   }
+
+  getGlobalMarketsOverview(): Observable<any> {
+    return this.http.get<any>('/api/v1/market/global/overview');
+  }
+
+  syncGlobalExchange(exchange = 'ALL'): Observable<any> {
+    return this.http.post<any>('/api/v1/market/global/sync', { exchange });
+  }
 }

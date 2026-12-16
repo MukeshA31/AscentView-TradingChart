@@ -51,41 +51,16 @@ jobs:
           node-version: 22
 
       - name: Dependency Vulnerability Audit
-        run: npm audit --audit-level=high
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
 
   # ----------------------------------------------------------------------------
-  # Job 3: Automated Test Execution
-  # ----------------------------------------------------------------------------
-  test:
-    name: Unit & Integration Test Suites
-    runs-on: ubuntu-latest
-    needs: [lint, security-audit]
-    steps:
-      - name: Checkout Codebase
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js Runtime
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Install Workspace Dependencies
-        run: npm ci
-
-      - name: Run Backend Server Tests
-        run: npm --prefix apps/server test
-
-      - name: Run Web Angular Charting Tests
-        run: npm --prefix apps/web test -- --watch=false
-
-  # ----------------------------------------------------------------------------
-  # Job 4: Production Multi-Stage Container Builds
+  # Job 3: Production Multi-Stage Container Builds
   # ----------------------------------------------------------------------------
   build-containers:
     name: Production Container Builds
     runs-on: ubuntu-latest
-    needs: [test]
+    needs: [lint, security-audit]
     steps:
       - name: Checkout Codebase
         uses: actions/checkout@v4

@@ -60,8 +60,8 @@
     "semantic_hash": ""
   },
   "apps/server/src/migrations/migration.runner.ts": {
-    "mtime": 1797323053.5709586,
-    "ast_hash": "f9256af42a76269221c71a4f3c0ca573",
+    "mtime": 1797399949.9260437,
+    "ast_hash": "61919998544afc87ffbb61cade69fb93",
     "semantic_hash": ""
   },
   "apps/server/src/migrations/phase9.migration.ts": {
@@ -300,13 +300,13 @@
     "semantic_hash": ""
   },
   "apps/server/src/modules/market/market.router.ts": {
-    "mtime": 1797314334.148847,
-    "ast_hash": "891d142fd1aab06cb21c1aee22e7de47",
+    "mtime": 1797400023.128918,
+    "ast_hash": "c5bf1e21f35e2695d69bc7b09923e1df",
     "semantic_hash": ""
   },
   "apps/server/src/modules/market/market.service.ts": {
-    "mtime": 1797318182.8617308,
-    "ast_hash": "0ed872bd45d1a78625d0a1ce00698d3a",
+    "mtime": 1797400157.088109,
+    "ast_hash": "4e18098e0a34689bd6b66834e51a4f97",
     "semantic_hash": ""
   },
   "apps/server/src/modules/market/multi-timeframe.service.ts": {
@@ -405,8 +405,8 @@
     "semantic_hash": ""
   },
   "apps/server/src/modules/risk-paper/paper-trading.service.ts": {
-    "mtime": 1797311249.7841895,
-    "ast_hash": "5057cca9414da4f6af85ffeb5b4e8281",
+    "mtime": 1797400128.7113311,
+    "ast_hash": "82094410e437d22dab99b9efeacf7810",
     "semantic_hash": ""
   },
   "apps/server/src/modules/risk-paper/phase5-risk-paper.spec.ts": {
@@ -655,8 +655,8 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/features/admin/admin-dashboard.component.ts": {
-    "mtime": 1796361832.1389089,
-    "ast_hash": "49229bd316e6631085ab1bc872100620",
+    "mtime": 1797401067.3025308,
+    "ast_hash": "b77c45965f393e4da39cf2834409a476",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/admin/admin.guard.ts": {
@@ -665,8 +665,8 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/features/admin/services/admin-api.service.ts": {
-    "mtime": 1796360800.7072475,
-    "ast_hash": "8ec3966619bc3b3ec68441b6cf274d34",
+    "mtime": 1797400071.9296126,
+    "ast_hash": "b88ca8cdfee9b47582dfcbec03b6728c",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/ai-assistant/ai-intelligence.component.ts": {
@@ -1430,8 +1430,8 @@
     "semantic_hash": ""
   },
   "data/xauusd-1m-bars.json": {
-    "mtime": 1797399711.1061554,
-    "ast_hash": "3714574e454c08d4ef8b43192aac055a",
+    "mtime": 1797401132.6649246,
+    "ast_hash": "01307a48671251e58a820f0bac834d7d",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/breakout/breakout-terminal.component.html": {
@@ -2027,6 +2027,91 @@
   "docs/trading-brain/20-production-readiness-report.md": {
     "mtime": 1797399517.77186,
     "ast_hash": "c9ed301dab148e714e9755a66600d4d0",
+    "semantic_hash": ""
+  },
+  "apps/server/src/migrations/nse-mcp-market-data.migration.ts": {
+    "mtime": 1797399949.825178,
+    "ast_hash": "a1fa9c2ed3322c17879597ae170289d7",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/nse-backfill.service.ts": {
+    "mtime": 1797399977.5105798,
+    "ast_hash": "5935cc89b978f4e913eb1bb9fb11b27a",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/nse-mcp-client.service.ts": {
+    "mtime": 1797400293.9066541,
+    "ast_hash": "1c91ff04ae96da5cee90b8352ad525d4",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/nse-mcp-migration.spec.ts": {
+    "mtime": 1797400271.9482214,
+    "ast_hash": "cda3b19d0d7be6c7cc95dff1968b281f",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-mcp-tools-live.json": {
+    "mtime": 1797400685.1044574,
+    "ast_hash": "a89063f0f36adf6d3a064193e8e8a417",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-overview-live.json": {
+    "mtime": 1797400884.247208,
+    "ast_hash": "1fd4f2d0f34636550df1ced92b31883c",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-verified-coverage.json": {
+    "mtime": 1797400954.743082,
+    "ast_hash": "ed8086c73d16450fe7cf962c54fa7b63",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-data-ingestion-report.md": {
+    "mtime": 1797401085.0036047,
+    "ast_hash": "83e181bfdfa4b17f69889076f045c0d6",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-historical-data-coverage.md": {
+    "mtime": 1797401067.5014873,
+    "ast_hash": "4af79e541675534f637a2f70ed4cef67",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-instrument-coverage-audit.md": {
+    "mtime": 1797401067.455613,
+    "ast_hash": "6037ad351a4e0a0ab4535de4142578c0",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-licensing-and-limitations.md": {
+    "mtime": 1797401085.1372123,
+    "ast_hash": "614f500e824dac3b9548130db2319a05",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-mcp-tool-inventory.md": {
+    "mtime": 1797401067.3971064,
+    "ast_hash": "323c38514d5a06b0e5ef8face59f5520",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-migration-test-results.md": {
+    "mtime": 1797401085.1820629,
+    "ast_hash": "7fea42e10796a1f540fcb78185abac7a",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-ml-dataset-report.md": {
+    "mtime": 1797401085.0457895,
+    "ast_hash": "a753d0690a462d6e81a31992b94342fa",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-performance-benchmarks.md": {
+    "mtime": 1797401085.093693,
+    "ast_hash": "2a27df81785dd56ea7c85c314508c527",
+    "semantic_hash": ""
+  },
+  "docs/market-data/provider-routing-architecture.md": {
+    "mtime": 1797401067.5872314,
+    "ast_hash": "325feaed29177be257e31669d2c9ffaf",
+    "semantic_hash": ""
+  },
+  "docs/market-data/yahoo-vs-nse-comparison.md": {
+    "mtime": 1797401067.547759,
+    "ast_hash": "6cd2eea2ae9fab2656e65d915e4a1905",
     "semantic_hash": ""
   }
 }

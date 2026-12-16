@@ -1,0 +1,331 @@
+{
+    "ok":  true,
+    "overview":  {
+                     "totals":  {
+                                    "total_instruments":  18549,
+                                    "unique_companies":  18453,
+                                    "active_securities":  18549,
+                                    "total_exchanges":  21,
+                                    "total_countries":  12
+                                },
+                     "byExchange":  [
+                                        {
+                                            "exchange":  "NASDAQ",
+                                            "count":  5584
+                                        },
+                                        {
+                                            "exchange":  "NSE",
+                                            "count":  4183
+                                        },
+                                        {
+                                            "exchange":  "NYSE_ARCA",
+                                            "count":  2809
+                                        },
+                                        {
+                                            "exchange":  "NYSE",
+                                            "count":  2517
+                                        },
+                                        {
+                                            "exchange":  "BATS",
+                                            "count":  1721
+                                        },
+                                        {
+                                            "exchange":  "BINANCE",
+                                            "count":  1399
+                                        },
+                                        {
+                                            "exchange":  "NYSE_AMERICAN",
+                                            "count":  289
+                                        },
+                                        {
+                                            "exchange":  "FX",
+                                            "count":  15
+                                        },
+                                        {
+                                            "exchange":  "BSE",
+                                            "count":  7
+                                        },
+                                        {
+                                            "exchange":  "INDEX",
+                                            "count":  3
+                                        },
+                                        {
+                                            "exchange":  "LSE",
+                                            "count":  3
+                                        },
+                                        {
+                                            "exchange":  "TSX",
+                                            "count":  2
+                                        },
+                                        {
+                                            "exchange":  "MCX",
+                                            "count":  2
+                                        },
+                                        {
+                                            "exchange":  "GOVT",
+                                            "count":  2
+                                        },
+                                        {
+                                            "exchange":  "XETRA",
+                                            "count":  2
+                                        },
+                                        {
+                                            "exchange":  "ASX",
+                                            "count":  2
+                                        },
+                                        {
+                                            "exchange":  "SGX",
+                                            "count":  2
+                                        },
+                                        {
+                                            "exchange":  "JPX",
+                                            "count":  2
+                                        },
+                                        {
+                                            "exchange":  "HKEX",
+                                            "count":  2
+                                        },
+                                        {
+                                            "exchange":  "EURONEXT",
+                                            "count":  2
+                                        },
+                                        {
+                                            "exchange":  "NYMEX",
+                                            "count":  1
+                                        }
+                                    ],
+                     "byAssetClass":  [
+                                          {
+                                              "asset_class":  "STOCK",
+                                              "count":  10754
+                                          },
+                                          {
+                                              "asset_class":  "ETF",
+                                              "count":  5892
+                                          },
+                                          {
+                                              "asset_class":  "CRYPTO",
+                                              "count":  1398
+                                          },
+                                          {
+                                              "asset_class":  "BOND",
+                                              "count":  500
+                                          },
+                                          {
+                                              "asset_class":  "INDEX",
+                                              "count":  5
+                                          }
+                                      ],
+                     "coverage":  {
+                                      "quote_verified":  4569,
+                                      "daily_verified":  1398,
+                                      "intraday_verified":  1398,
+                                      "unsupported":  0
+                                  },
+                     "recentSyncRuns":  [
+                                            {
+                                                "id":  "12",
+                                                "exchange":  "SGX",
+                                                "adapter":  "adapter:SGX",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  2,
+                                                "upserted_count":  2,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402105683",
+                                                "finished_at":  "1797402105746"
+                                            },
+                                            {
+                                                "id":  "11",
+                                                "exchange":  "XETRA",
+                                                "adapter":  "adapter:XETRA",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  2,
+                                                "upserted_count":  2,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402105545",
+                                                "finished_at":  "1797402105597"
+                                            },
+                                            {
+                                                "id":  "10",
+                                                "exchange":  "EURONEXT",
+                                                "adapter":  "adapter:EURONEXT",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  2,
+                                                "upserted_count":  2,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402105421",
+                                                "finished_at":  "1797402105481"
+                                            },
+                                            {
+                                                "id":  "9",
+                                                "exchange":  "HKEX",
+                                                "adapter":  "adapter:HKEX",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  2,
+                                                "upserted_count":  2,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402104735",
+                                                "finished_at":  "1797402105357"
+                                            },
+                                            {
+                                                "id":  "8",
+                                                "exchange":  "JPX",
+                                                "adapter":  "adapter:JPX",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  2,
+                                                "upserted_count":  2,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402104574",
+                                                "finished_at":  "1797402104634"
+                                            },
+                                            {
+                                                "id":  "7",
+                                                "exchange":  "ASX",
+                                                "adapter":  "adapter:ASX",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  2,
+                                                "upserted_count":  2,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402104458",
+                                                "finished_at":  "1797402104510"
+                                            },
+                                            {
+                                                "id":  "6",
+                                                "exchange":  "TSX",
+                                                "adapter":  "adapter:TSX",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  2,
+                                                "upserted_count":  2,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402104331",
+                                                "finished_at":  "1797402104394"
+                                            },
+                                            {
+                                                "id":  "5",
+                                                "exchange":  "LSE",
+                                                "adapter":  "adapter:LSE",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  3,
+                                                "upserted_count":  3,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402104190",
+                                                "finished_at":  "1797402104262"
+                                            },
+                                            {
+                                                "id":  "4",
+                                                "exchange":  "NSE",
+                                                "adapter":  "adapter:NSE",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  4175,
+                                                "upserted_count":  4175,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402088832",
+                                                "finished_at":  "1797402104132"
+                                            },
+                                            {
+                                                "id":  "3",
+                                                "exchange":  "US",
+                                                "adapter":  "adapter:US",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  12956,
+                                                "upserted_count":  12956,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402059829",
+                                                "finished_at":  "1797402088790"
+                                            },
+                                            {
+                                                "id":  "2",
+                                                "exchange":  "BINANCE",
+                                                "adapter":  "adapter:BINANCE",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  1398,
+                                                "upserted_count":  1398,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402055603",
+                                                "finished_at":  "1797402059746"
+                                            },
+                                            {
+                                                "id":  "1",
+                                                "exchange":  "BSE",
+                                                "adapter":  "adapter:BSE",
+                                                "status":  "COMPLETED",
+                                                "discovered_count":  7,
+                                                "upserted_count":  7,
+                                                "skipped_count":  0,
+                                                "error_count":  0,
+                                                "notes":  null,
+                                                "started_at":  "1797402055364",
+                                                "finished_at":  "1797402055430"
+                                            }
+                                        ],
+                     "universes":  [
+                                       {
+                                           "id":  "BSE_CORE",
+                                           "name":  "BSE Core Equities",
+                                           "description":  "BSE flagship equity \u0026 index listings",
+                                           "scope":  "RESEARCH",
+                                           "exchange":  "BSE",
+                                           "is_system":  true,
+                                           "created_at":  "1797402053826"
+                                       },
+                                       {
+                                           "id":  "CRYPTO_SPOT",
+                                           "name":  "Binance Active Spot",
+                                           "description":  "Active Binance spot trading pairs",
+                                           "scope":  "EXECUTION_ELIGIBLE",
+                                           "exchange":  "BINANCE",
+                                           "is_system":  true,
+                                           "created_at":  "1797402053826"
+                                       },
+                                       {
+                                           "id":  "NIFTY50",
+                                           "name":  "Nifty 50 Research",
+                                           "description":  "Flagship NSE 50 large-cap equities",
+                                           "scope":  "RESEARCH",
+                                           "exchange":  "NSE",
+                                           "is_system":  true,
+                                           "created_at":  "1797402053826"
+                                       },
+                                       {
+                                           "id":  "NSE_FULL",
+                                           "name":  "NSE Full Equities",
+                                           "description":  "All active NSE mainboard equities",
+                                           "scope":  "DISCOVERABLE",
+                                           "exchange":  "NSE",
+                                           "is_system":  true,
+                                           "created_at":  "1797402053826"
+                                       },
+                                       {
+                                           "id":  "US_LARGECAP",
+                                           "name":  "US Equities (NASDAQ/NYSE)",
+                                           "description":  "US listed equities excluding test issues",
+                                           "scope":  "RESEARCH",
+                                           "exchange":  "NASDAQ",
+                                           "is_system":  true,
+                                           "created_at":  "1797402053826"
+                                       }
+                                   ]
+                 }
+}
