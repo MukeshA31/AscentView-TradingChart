@@ -121,20 +121,6 @@ import { OrderBlockScannerComponent } from '../features/orderflow/orderblock-sca
         <span>{{ replay.isReplayActive() ? 'Replay Active' : 'Replay' }}</span>
       </button>
 
-      <!-- Overview Hub Route Launcher -->
-      <button
-        class="action-btn glass-pill-btn"
-        (click)="openOverviewRoute()"
-        title="Market Overview & Trading Workspace">
-        <svg class="hdr-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7" rx="1"/>
-          <rect x="14" y="3" width="7" height="7" rx="1"/>
-          <rect x="3" y="14" width="7" height="7" rx="1"/>
-          <rect x="14" y="14" width="7" height="7" rx="1"/>
-        </svg>
-        <span>Overview</span>
-      </button>
-
       <div class="spacer"></div>
 
       <!-- Right Controls: Multi-Chart Layout, Theme, Plan & Profile -->
@@ -191,11 +177,6 @@ import { OrderBlockScannerComponent } from '../features/orderflow/orderblock-sca
             Sign In
           </button>
         } @else {
-          @if (subService.currentUser()?.role === 'admin') {
-            <button type="button" class="tool-btn glass-pill-btn" (click)="openAdminDashboard()" title="Open Admin Dashboard">
-              Admin
-            </button>
-          }
           <button class="avatar-btn" (click)="openAccountProfile()" title="Account & Preferences">
             {{ userInitials }}
           </button>
@@ -653,14 +634,6 @@ export class TopHeaderComponent {
     const first = (u.firstName?.[0] || '').toUpperCase();
     const last = (u.lastName?.[0] || '').toUpperCase();
     return `${first}${last}` || 'TR';
-  }
-
-  openOverviewRoute(): void {
-    this.router.navigate(['/overview']);
-  }
-
-  openAdminDashboard(): void {
-    this.router.navigate(['/admin']);
   }
 
   toggleReplayMode(): void {

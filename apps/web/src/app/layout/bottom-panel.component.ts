@@ -3,15 +3,14 @@ import { CommonModule } from '@angular/common';
 import { MarketScreenerComponent } from '../features/screener/components/market-screener.component';
 import { StrategyLabComponent } from '../features/strategy/components/strategy-lab.component';
 import { PaperTradingPageComponent } from '../features/paper-trading/paper-trading.component';
-import { MlLabPageComponent } from '../features/ml-lab/ml-lab.component';
 import { TradingNotesComponent } from '../features/notes/trading-notes.component';
 
-export type BottomTab = 'screener' | 'strategy' | 'notes' | 'terminal' | 'ml' | null;
+export type BottomTab = 'screener' | 'strategy' | 'notes' | 'terminal' | null;
 
 @Component({
   selector: 'app-bottom-panel',
   standalone: true,
-  imports: [CommonModule, MarketScreenerComponent, StrategyLabComponent, PaperTradingPageComponent, MlLabPageComponent, TradingNotesComponent],
+  imports: [CommonModule, MarketScreenerComponent, StrategyLabComponent, PaperTradingPageComponent, TradingNotesComponent],
   template: `
     <footer class="bottom-panel" [class.collapsed]="activeTab() === null">
       <!-- Tabs Bar -->
@@ -44,13 +43,6 @@ export type BottomTab = 'screener' | 'strategy' | 'notes' | 'terminal' | 'ml' | 
             (click)="toggleTab('terminal')">
             <span class="tab-dot"></span>
             <span>Paper Trading Terminal</span>
-          </button>
-          <button 
-            class="tab-btn" 
-            [class.active]="activeTab() === 'ml'"
-            (click)="toggleTab('ml')">
-            <span class="tab-dot"></span>
-            <span>ML Research Lab</span>
           </button>
         </div>
 
@@ -86,8 +78,6 @@ export type BottomTab = 'screener' | 'strategy' | 'notes' | 'terminal' | 'ml' | 
               <app-trading-notes></app-trading-notes>
             } @else if (tab === 'terminal') {
               <app-paper-trading-page></app-paper-trading-page>
-            } @else if (tab === 'ml') {
-              <app-ml-lab-page [compact]="true"></app-ml-lab-page>
             } @else {
               <div class="placeholder-msg">
                 <span>{{ tab | titlecase }} Module Foundation Initialized (Full implementation in upcoming milestone).</span>
