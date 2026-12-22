@@ -1,11 +1,11 @@
 # Graph Report - new-trading-view  (2026-12-22)
 
 ## Corpus Check
-- 435 files · ~381,170 words
+- 435 files · ~381,227 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3656 nodes · 8597 edges · 198 communities (143 shown, 55 thin omitted)
+- 3656 nodes · 8597 edges · 197 communities (142 shown, 55 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 43 edges (avg confidence: 0.56)
 - Token cost: 0 input · 0 output
 
@@ -46,7 +46,7 @@
 - left-dock.component.ts
 - flow.js
 - ml-registry.service.ts
-- drawing-registry.ts
+- chart-container.component.ts
 - AscentAiWorkspaceComponent
 - persistAuthStore
 - DrawingStateService
@@ -59,7 +59,7 @@
 - subscription-state.service.ts
 - redis-distributed.service.ts
 - compilerOptions
-- market-analysis.tools.ts
+- strategies.router.ts
 - AscentView — ML & AscentAI Intelligence Architecture
 - SymbolSearchModalComponent
 - TopHeaderComponent
@@ -72,7 +72,7 @@
 - ICandle
 - agent-orchestrator.service.ts
 - IndicatorStateService
-- chart-container.component.ts
+- QuantAnalysisService
 - advanced-market-tools.service.ts
 - ScreenerStateService
 - app.ts
@@ -177,6 +177,7 @@
 - final-readiness-report.md
 - historical-dataset-integration.md
 - six-model-family-architecture.md
+- @types/pg
 - orderflow-engine.service.ts
 - biquote-provider.service.ts
 - notifications-compliance.service.ts
@@ -187,7 +188,6 @@
 - pg-repository.service.ts
 - notes.service.ts
 - bottom-panel.component.ts
-- ai-provider.adapter.ts
 - MarketScreenerComponent
 - trading-notes.component.ts
 - rules/graphify.md
@@ -195,7 +195,6 @@
 - BreakoutTerminalComponent
 - @angular/core
 - @angular/router
-- supertest
 - @types/jest
 - @types/supertest
 - typescript
@@ -235,7 +234,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (198 total, 55 thin omitted)
+## Communities (197 total, 55 thin omitted)
 
 ### Community 0 - "execution-pipeline.service.ts"
 Cohesion: 0.05
@@ -266,8 +265,8 @@ Cohesion: 0.09
 Nodes (24): ChartContextMenuComponent, Component, Input, Output, ChartRenderer, CoordinateTransformer, snapStrokeToDevicePixel(), computeNicePriceTicks() (+16 more)
 
 ### Community 7 - "ai-intelligence.service.ts"
-Cohesion: 0.11
-Nodes (26): askCopilot(), auditLog, checkRateLimit(), conversationHistory, listAiAuditLogs(), rateLimitMap, summaryCache, validateCopilotResponse() (+18 more)
+Cohesion: 0.09
+Nodes (29): askCopilot(), auditLog, checkRateLimit(), conversationHistory, listAiAuditLogs(), rateLimitMap, summaryCache, validateCopilotResponse() (+21 more)
 
 ### Community 8 - "StrategyLabPageComponent"
 Cohesion: 0.13
@@ -361,9 +360,9 @@ Nodes (12): classifySigned(), estimateRupeeFlowCr(), evaluateConfluence(), getDe
 Cohesion: 0.11
 Nodes (27): defaultMlHttpClient, MlClientOptions, MlServiceUnavailableError, ML_FEATURE_SCHEMA_VERSION, clearMlRegistryForTests(), getMlMonitoringSnapshot(), listModels(), modelRegistry (+19 more)
 
-### Community 31 - "drawing-registry.ts"
-Cohesion: 0.14
-Nodes (15): barIndexToTime(), DrawingToolRegistry, estimateBarIntervalMs(), hitTest(), logicalToScreen(), render(), renderAnchorHandle(), resolveBarIndex() (+7 more)
+### Community 31 - "chart-container.component.ts"
+Cohesion: 0.09
+Nodes (27): ChartFloatingNavComponent, Component, Input, Output, DEFAULT_FIB_LEVELS, FibLevelConfig, barIndexToTime(), DrawingToolRegistry (+19 more)
 
 ### Community 33 - "persistAuthStore"
 Cohesion: 0.20
@@ -405,9 +404,9 @@ Nodes (9): DistributedEventEnvelope, distributedState, DistributedStateService, 
 Cohesion: 0.11
 Nodes (17): compilerOptions, esModuleInterop, forceConsistentCasingInFileNames, module, moduleResolution, outDir, rootDir, skipLibCheck (+9 more)
 
-### Community 44 - "market-analysis.tools.ts"
-Cohesion: 0.10
-Nodes (32): detectMarketRegime(), analysisCache, getAnalysisContext(), router, analyzeLiquidity(), LiquidityLevel, detectMarketStructure(), StructureEvent (+24 more)
+### Community 44 - "strategies.router.ts"
+Cohesion: 0.13
+Nodes (21): BacktestReport, BacktestRequest, BacktestTrade, EquityPoint, MonthlyPerformance, OpenPosition, roundToTick(), runBacktest() (+13 more)
 
 ### Community 45 - "AscentView — ML & AscentAI Intelligence Architecture"
 Cohesion: 0.06
@@ -430,8 +429,8 @@ Cohesion: 0.12
 Nodes (17): @angular/animations, @angular/common, @angular/forms, @angular/platform-browser, @angular/platform-browser-dynamic, dependencies, @angular/animations, @angular/common (+9 more)
 
 ### Community 50 - "quant-indicators.service.ts"
-Cohesion: 0.29
-Nodes (16): calcAdx(), calcAtrSeries(), calcBollinger(), calcEma(), calcEmaSeries(), calcMacd(), calcRsiSeries(), calcSma() (+8 more)
+Cohesion: 0.16
+Nodes (27): detectMarketRegime(), analysisCache, getAnalysisContext(), router, analyzeLiquidity(), LiquidityLevel, detectMarketStructure(), StructureEvent (+19 more)
 
 ### Community 51 - "breakout-scanner.service.ts"
 Cohesion: 0.08
@@ -457,9 +456,9 @@ Nodes (70): sharedOllamaProvider, OllamaChatMessage, OllamaToolDefinition, cosin
 Cohesion: 0.13
 Nodes (4): ICustomIndicatorDefinition, IIndicatorInstance, IndicatorStateService, Injectable
 
-### Community 57 - "chart-container.component.ts"
-Cohesion: 0.11
-Nodes (15): ChartFloatingNavComponent, Component, Input, Output, DEFAULT_FIB_LEVELS, FibLevelConfig, IDrawingToolDefinition, DrawingStyle (+7 more)
+### Community 57 - "QuantAnalysisService"
+Cohesion: 0.33
+Nodes (3): QuantAnalysisService, QuantOverlayConfig, Injectable
 
 ### Community 58 - "advanced-market-tools.service.ts"
 Cohesion: 0.12
@@ -479,7 +478,7 @@ Nodes (15): dependencies, ascentview, cors, dotenv, express, helmet, pg, ws (+7 
 
 ### Community 63 - "devDependencies"
 Cohesion: 0.13
-Nodes (15): devDependencies, ts-jest, ts-node-dev, @types/cors, @types/express, @types/node, @types/pg, @types/ws (+7 more)
+Nodes (15): devDependencies, supertest, ts-jest, ts-node-dev, @types/cors, @types/express, @types/node, @types/ws (+7 more)
 
 ### Community 64 - "SignalEngine"
 Cohesion: 0.40
@@ -758,7 +757,7 @@ Cohesion: 0.24
 Nodes (11): DomainPersistence, complianceConfig, consents, deletionRequests, dispatchNotification(), getNotificationPreference(), notifications, preferences (+3 more)
 
 ### Community 169 - "ChartSettingsModalComponent"
-Cohesion: 0.29
+Cohesion: 0.33
 Nodes (4): ChartSettingsModalComponent, Component, Input, Output
 
 ### Community 173 - "pg-repository.service.ts"
@@ -772,10 +771,6 @@ Nodes (7): notesRouter, deleteUserNote(), ensureNotesTable(), listUserNotes(), m
 ### Community 175 - "bottom-panel.component.ts"
 Cohesion: 0.25
 Nodes (3): StrategyLabComponent, Component, BottomTab
-
-### Community 176 - "ai-provider.adapter.ts"
-Cohesion: 0.32
-Nodes (3): LlmCompletionResult, LlmProviderAdapter, LlmProviderName
 
 ### Community 189 - "BreakoutTerminalComponent"
 Cohesion: 0.06
@@ -793,9 +788,9 @@ Nodes (4): buildBearishOBCandles(), buildBullishOBCandles(), buildProfile(), cre
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ICandle` connect `ICandle` to `ai-assistant-dock.component.ts`, `ChartContainerComponent`, `indicator-models.ts`, `chart-navigation.spec.ts`, `chart-models.ts`, `luxalgo-smc-engine.ts`, `strategy.models.ts`, `formula-engine.ts`, `pine-script-compiler.ts`, `ReplayStateService`, `theme.registry.ts`, `trading-brain-engine.ts`, `IndicatorStateService`, `chart-container.component.ts`, `drawing-registry.ts`?**
+- **Why does `ICandle` connect `ICandle` to `ai-assistant-dock.component.ts`, `ChartContainerComponent`, `indicator-models.ts`, `chart-navigation.spec.ts`, `chart-models.ts`, `luxalgo-smc-engine.ts`, `strategy.models.ts`, `formula-engine.ts`, `pine-script-compiler.ts`, `ReplayStateService`, `theme.registry.ts`, `trading-brain-engine.ts`, `IndicatorStateService`, `chart-container.component.ts`?**
   _High betweenness centrality (0.019) - this node is a cross-community bridge._
-- **Why does `WorkstationStateService` connect `WorkstationStateService` to `ai-assistant-dock.component.ts`, `workstation.state.ts`, `orderblock-scanner.component.ts`, `chart-navigation.spec.ts`, `alert-state.service.ts`, `ascent-ai.models.ts`, `AiAdvisorStateService`, `bottom-panel.component.ts`, `PaperTradingStateService`, `theme.registry.ts`, `chart-container.component.ts`, `advanced-market-tools.service.ts`, `ScreenerStateService`, `left-dock.component.ts`, `BreakoutTerminalComponent`, `right-dock.component.ts`, `top-header.component.ts`?**
+- **Why does `WorkstationStateService` connect `WorkstationStateService` to `ai-assistant-dock.component.ts`, `workstation.state.ts`, `orderblock-scanner.component.ts`, `chart-navigation.spec.ts`, `alert-state.service.ts`, `ascent-ai.models.ts`, `AiAdvisorStateService`, `bottom-panel.component.ts`, `PaperTradingStateService`, `theme.registry.ts`, `right-dock.component.ts`, `advanced-market-tools.service.ts`, `ScreenerStateService`, `left-dock.component.ts`, `BreakoutTerminalComponent`, `top-header.component.ts`, `chart-container.component.ts`?**
   _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **Why does `AscentAiApiService` connect `AscentAiApiService` to `ascent-ai.models.ts`, `AiAdvisorStateService`, `ModelRegistryDto`, `ml-lab.component.ts`?**
   _High betweenness centrality (0.012) - this node is a cross-community bridge._

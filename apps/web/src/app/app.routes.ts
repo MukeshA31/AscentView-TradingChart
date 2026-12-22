@@ -17,11 +17,6 @@ export const routes: Routes = [
     loadComponent: () => import('./features/alerts/alerts.component').then(m => m.AlertsPageComponent)
   },
   {
-    path: 'saas',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/saas-portal/saas-portal.component').then(m => m.SaasPortalPageComponent)
-  },
-  {
     path: 'settings',
     canActivate: [authGuard],
     loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsPageComponent)

@@ -125,17 +125,6 @@ import { OrderBlockScannerComponent } from '../features/orderflow/orderblock-sca
 
       <!-- Right Controls: Multi-Chart Layout, Theme, Plan & Profile -->
       <div class="right-controls">
-        <!-- Upgrade / Plan Status Badge (Tactile Accent Surface) -->
-        <button 
-          class="plan-btn"
-          [class.pro]="subService.currentUser()?.subscription?.planId === 'pro'"
-          [class.elite]="subService.currentUser()?.subscription?.planId === 'elite'"
-          (click)="subService.isPlanModalOpen.set(true)"
-          title="Subscription & Feature Entitlements">
-          <span class="plan-tag">{{ subService.currentUser()?.subscription?.planId?.toUpperCase() || 'FREE' }}</span>
-          <span class="upgrade-text">{{ subService.currentUser()?.subscription?.planId === 'elite' ? 'ACTIVE' : 'UPGRADE' }}</span>
-        </button>
-
         <!-- Layout Grid Picker Trigger -->
         <button 
           class="tool-btn layout-trigger-btn glass-pill-btn" 

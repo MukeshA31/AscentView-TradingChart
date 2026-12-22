@@ -111,11 +111,12 @@ export class SubscriptionStateService {
     });
   }
 
-  openUpgradeModal(reason: string | null = null): void {
+  openUpgradeModal(_reason: string | null = null): void {
     if (!this.authState.isAuthenticated()) {
-      this.authState.openAuthModal('login', 'Sign in to manage or upgrade your AscentView plan.');
-      return;
+      this.authState.openAuthModal('login', 'Sign in with your email to access all AscentView features.');
     }
+    // Subscriptions removed on dev: all authenticated users have full access.
+  }
     this.upgradePromptReason.set(reason);
     this.isPlanModalOpen.set(true);
   }
@@ -203,11 +204,10 @@ export class SubscriptionStateService {
   /**
    * Centralized entitlement verification: checks if current plan allows a requested feature.
    */
-  canAccess(feature: keyof IPlanLimits, currentCount?: number): boolean {
-    const limits = this.currentLimits();
-    if (!limits) return false;
-    const val = limits[feature];
-    if (typeof val === 'boolean') return val;
+  canAccess(_feature: keyof IPlanLimits, _currentCount?: number): boolean {
+    // Subscriptions removed on dev: every logged-in user gets full access.
+    return true;
+  }
     if (typeof val === 'number' && currentCount !== undefined) {
       return currentCount < val;
     }

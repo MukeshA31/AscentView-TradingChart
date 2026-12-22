@@ -725,8 +725,8 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/features/chart/components/chart-container.component.ts": {
-    "mtime": 1797923609.0925229,
-    "ast_hash": "a66f0f45dafa19dadffc223bb82638d3",
+    "mtime": 1797924857.2970867,
+    "ast_hash": "a169c8982ad6395eb28b1a13d621c6cd",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/chart/components/chart-context-menu.component.ts": {
@@ -1430,8 +1430,8 @@
     "semantic_hash": ""
   },
   "data/xauusd-1m-bars.json": {
-    "mtime": 1797924230.9054286,
-    "ast_hash": "1dda71cb1d9d0279a78af4bf0ce9eb33",
+    "mtime": 1797924886.6452005,
+    "ast_hash": "c47f6e4e74633ba9c85a45f9d501399f",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/breakout/breakout-terminal.component.html": {
