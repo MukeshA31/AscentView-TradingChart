@@ -56,6 +56,11 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-AscentAdmin@2026!}
       # Local dev convenience: set LOCAL_NO_LOGIN=false (or NODE_ENV=production) before production push.
       LOCAL_NO_LOGIN: ${LOCAL_NO_LOGIN:-true}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-AscentView <no-reply@ascentview.local>}
       AI_PROVIDER: ollama
       OLLAMA_BASE_URL: http://host.docker.internal:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
