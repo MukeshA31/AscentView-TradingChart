@@ -158,11 +158,14 @@ export interface PaperPosition {
   takeProfit: number;
   leverage: number;
   contractMultiplier: number;
+  quoteCurrency?: string;
+  fxRateToAccount?: number;
   tradeValue: number;
   marketValue: number;
   riskAmount: number;
   marginUsed: number;
   unrealizedPnl: number;
+  unrealizedPnlNative?: number;
   unrealizedPnlPct: number;
   realizedPnl: number;
   commission: number;
@@ -306,7 +309,7 @@ export interface PaperAccount {
   userId?: string;
   label: string;
   currency?: string;
-  nettingModel?: 'NETTING';
+  nettingModel?: 'HEDGING' | 'NETTING';
   startingCapital: number;
   balance: number;
   equity: number;

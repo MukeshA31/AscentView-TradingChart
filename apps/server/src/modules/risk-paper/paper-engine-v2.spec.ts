@@ -13,6 +13,7 @@ import {
   modifyPaperPosition,
   processPaperQuoteTick,
   resetPaperAccount,
+  setPaperAccountNettingModel,
   submitPaperOrder,
   updateRiskConfig
 } from './paper-trading.service';
@@ -24,11 +25,11 @@ describe('Paper Trading Engine V2 — Execution, Math & Reliability', () => {
     updateRiskConfig({ ...DEFAULT_PAPER_RISK_CONFIG, requireStopLoss: false });
   });
 
-  test('Financial math fixture: XAUUSD 50x short exact precision (-$1.834 PnL, $99,998.166 equity, $73.93348 margin)', () => {
+  test('Financial math fixture: XAUUSD MT5 100 oz lot (0.01 lot = 1 oz, 50x short -$1.834 PnL, $73.93348 margin)', () => {
     const entry = 3696.674;
     const currentAsk = 3698.508;
-    const qty = 1;
-    const mult = 1;
+    const qty = 0.01; // 0.01 MT5 micro lot = 1 troy oz
+    const mult = 100;
     const lev = 50;
 
     const unrealized = computeUnrealizedPnl({
@@ -55,7 +56,7 @@ describe('Paper Trading Engine V2 — Execution, Math & Reliability', () => {
         orderType: 'MARKET',
         entryPrice: entry,
         sizingMode: 'FIXED_QTY',
-        fixedQuantity: 1,
+        fixedQuantity: 0.01,
         leverage: 50,
         priceTimestamp: Date.now()
       },
@@ -98,6 +99,7 @@ describe('Paper Trading Engine V2 — Execution, Math & Reliability', () => {
   });
 
   test('Market Buy executes at Ask, Market Sell executes at Bid, and Netting averages & closes cleanly', () => {
+    setPaperAccountNettingModel('NETTING');
     const q1 = {
       symbol: 'XAUUSD',
       bid: 3000.0,
@@ -144,7 +146,7 @@ describe('Paper Trading Engine V2 — Execution, Math & Reliability', () => {
 
     const partial = closePaperPosition(buy2.position!.id, 3003.5, 'MANUAL', 0, undefined, undefined, 1);
     expect(partial!.quantity).toBe(1);
-    expect(partial!.grossPnl).toBe(2);
+    expect(partial!.grossPnl).toBe(200); // 1 MT5 lot = 100 oz * $2 move = $200
     expect(getRiskDashboardSnapshot().openPositions[0].quantity).toBe(1);
   });
 
@@ -161,7 +163,7 @@ describe('Paper Trading Engine V2 — Execution, Math & Reliability', () => {
       stopLoss: 2980,
       takeProfit: 3010,
       sizingMode: 'FIXED_QTY',
-      fixedQuantity: 1,
+      fixedQuantity: 0.1, // 0.10 MT5 mini lot = 10 oz ($100 risk <= 0.25% of $100k)
       leverage: 50,
       priceTimestamp: t0
     });
@@ -218,7 +220,7 @@ describe('Paper Trading Engine V2 — Execution, Math & Reliability', () => {
     expect(snap.openPositions.length).toBe(0);
     expect(snap.tradeHistory.length).toBe(1);
     expect(snap.tradeHistory[0].closeReason).toBe('TP');
-    expect(snap.tradeHistory[0].grossPnl).toBe(21);
+    expect(snap.tradeHistory[0].grossPnl).toBe(210); // 0.10 MT5 mini lot (10 oz) * $21 move = $210
 
     // Stop Limit test: Buy Stop-Limit trigger 3020, limit 3022
     const slm = submitPaperOrder({
@@ -371,5 +373,143 @@ describe('Paper Trading Engine V2 — Execution, Math & Reliability', () => {
     durations.sort((a, b) => a - b);
     const p95 = durations[Math.floor(durations.length * 0.95)];
     expect(p95).toBeLessThan(20);
+  });
+
+  test('HEDGING default: 3 separate orders on XAUUSD stay as 3 separate positions with distinct P&Ls', () => {
+    const t0 = Date.now() + 60_000;
+    const acct = getRiskDashboardSnapshot().account;
+    expect(acct.nettingModel).toBe('HEDGING');
+
+    // Order 1: 0.01 @ 3600.00
+    const o1 = submitPaperOrder(
+      { instrument: 'XAUUSD', direction: 'LONG', orderType: 'MARKET', entryPrice: 3600, sizingMode: 'FIXED_QTY', fixedQuantity: 0.01, leverage: 50, priceTimestamp: t0 },
+      { feeBps: 0, quote: { symbol: 'XAUUSD', bid: 3599.8, ask: 3600.0, mid: 3599.9, last: 3599.9, spread: 0.2, provider: 'Swissquote', freshness: 'LIVE', timestamp: t0, marketOpen: true } }
+    );
+    // Order 2: 0.02 @ 3605.00
+    const o2 = submitPaperOrder(
+      { instrument: 'XAUUSD', direction: 'LONG', orderType: 'MARKET', entryPrice: 3605, sizingMode: 'FIXED_QTY', fixedQuantity: 0.02, leverage: 50, priceTimestamp: t0 + 10 },
+      { feeBps: 0, quote: { symbol: 'XAUUSD', bid: 3604.8, ask: 3605.0, mid: 3604.9, last: 3604.9, spread: 0.2, provider: 'Swissquote', freshness: 'LIVE', timestamp: t0 + 10, marketOpen: true } }
+    );
+    // Order 3: 0.05 @ 3610.00
+    const o3 = submitPaperOrder(
+      { instrument: 'XAUUSD', direction: 'LONG', orderType: 'MARKET', entryPrice: 3610, sizingMode: 'FIXED_QTY', fixedQuantity: 0.05, leverage: 50, priceTimestamp: t0 + 20 },
+      { feeBps: 0, quote: { symbol: 'XAUUSD', bid: 3609.8, ask: 3610.0, mid: 3609.9, last: 3609.9, spread: 0.2, provider: 'Swissquote', freshness: 'LIVE', timestamp: t0 + 20, marketOpen: true } }
+    );
+
+    expect(o1.validation.status).toBe('APPROVED');
+    expect(o2.validation.status).toBe('APPROVED');
+    expect(o3.validation.status).toBe('APPROVED');
+
+    // Market moves to bid 3608.00
+    processPaperQuoteTick({
+      symbol: 'XAUUSD', bid: 3608.0, ask: 3608.2, mid: 3608.1, last: 3608.1, spread: 0.2,
+      provider: 'Swissquote', freshness: 'LIVE', timestamp: t0 + 100, marketOpen: true
+    });
+
+    const snap = getRiskDashboardSnapshot();
+    expect(snap.openPositions.length).toBe(3);
+
+    const p1 = snap.openPositions.find(p => p.id === o1.position!.id)!;
+    const p2 = snap.openPositions.find(p => p.id === o2.position!.id)!;
+    const p3 = snap.openPositions.find(p => p.id === o3.position!.id)!;
+    expect(p1.unrealizedPnl).toBeCloseTo(8, 4);    // (3608 - 3600) * 0.01 lot (1 oz) = +$8.00
+    expect(p2.unrealizedPnl).toBeCloseTo(6, 4);    // (3608 - 3605) * 0.02 lot (2 oz) = +$6.00
+    expect(p3.unrealizedPnl).toBeCloseTo(-10, 4);  // (3608 - 3610) * 0.05 lot (5 oz) = -$10.00
+    expect(snap.account.unrealizedPnl).toBeCloseTo(4, 4);
+
+    // Close only the middle position; others remain open
+    const closed = closePaperPosition(p2.id, 3608.0, 'MANUAL', 0);
+    expect(closed!.grossPnl).toBeCloseTo(6, 4);
+    expect(getRiskDashboardSnapshot().openPositions.length).toBe(2);
+  });
+
+  test('15-instrument multi-market matrix: 5 Forex/Metals, 5 Crypto, 5 Indian NSE Equities with proper currencies & 0.01 lot P&L', () => {
+    const matrix: Array<{
+      symbol: string;
+      ccy: string;
+      qty: number;
+      entry: number;
+      exit: number;
+      expectedNativePnl: number;
+      expectedUsdPnl: number;
+      fx: number;
+    }> = [
+      // 5 Forex / Metals (MT5 standard broker lots: XAUUSD = 100 oz, FX = 100,000 units)
+      { symbol: 'FX:XAUUSD', ccy: 'USD', qty: 0.01, entry: 3605.5, exit: 3615.5, expectedNativePnl: 10.0, expectedUsdPnl: 10.0, fx: 1 },
+      { symbol: 'FX:EURUSD', ccy: 'USD', qty: 0.01, entry: 1.0800, exit: 1.0810, expectedNativePnl: 1.0, expectedUsdPnl: 1.0, fx: 1 },
+      { symbol: 'FX:GBPUSD', ccy: 'USD', qty: 0.01, entry: 1.2700, exit: 1.2720, expectedNativePnl: 2.0, expectedUsdPnl: 2.0, fx: 1 },
+      { symbol: 'FX:USDJPY', ccy: 'JPY', qty: 0.01, entry: 155.00, exit: 155.50, expectedNativePnl: 500, expectedUsdPnl: 500 / 155, fx: 1 / 155 },
+      { symbol: 'FX:AUDUSD', ccy: 'USD', qty: 0.01, entry: 0.6500, exit: 0.6515, expectedNativePnl: 1.5, expectedUsdPnl: 1.5, fx: 1 },
+      // 5 Crypto (USD/USDT)
+      { symbol: 'BINANCE:BTCUSDT', ccy: 'USD', qty: 0.01, entry: 95000, exit: 96000, expectedNativePnl: 10.0, expectedUsdPnl: 10.0, fx: 1 },
+      { symbol: 'BINANCE:ETHUSDT', ccy: 'USD', qty: 0.1, entry: 3400, exit: 3450, expectedNativePnl: 5.0, expectedUsdPnl: 5.0, fx: 1 },
+      { symbol: 'BINANCE:SOLUSDT', ccy: 'USD', qty: 1, entry: 210, exit: 215, expectedNativePnl: 5.0, expectedUsdPnl: 5.0, fx: 1 },
+      { symbol: 'BINANCE:BNBUSDT', ccy: 'USD', qty: 0.5, entry: 700, exit: 712, expectedNativePnl: 6.0, expectedUsdPnl: 6.0, fx: 1 },
+      { symbol: 'BINANCE:XRPUSDT', ccy: 'USD', qty: 100, entry: 2.40, exit: 2.45, expectedNativePnl: 5.0, expectedUsdPnl: 5.0, fx: 1 },
+      // 5 Indian NSE Equities (INR -> USD @ 0.012)
+      { symbol: 'NSE:RELIANCE', ccy: 'INR', qty: 10, entry: 1280, exit: 1300, expectedNativePnl: 200, expectedUsdPnl: 2.4, fx: 0.012 },
+      { symbol: 'NSE:TCS', ccy: 'INR', qty: 5, entry: 4100, exit: 4150, expectedNativePnl: 250, expectedUsdPnl: 3.0, fx: 0.012 },
+      { symbol: 'NSE:INFY', ccy: 'INR', qty: 10, entry: 1900, exit: 1915, expectedNativePnl: 150, expectedUsdPnl: 1.8, fx: 0.012 },
+      { symbol: 'NSE:HDFCBANK', ccy: 'INR', qty: 10, entry: 1750, exit: 1770, expectedNativePnl: 200, expectedUsdPnl: 2.4, fx: 0.012 },
+      { symbol: 'NSE:ICICIBANK', ccy: 'INR', qty: 10, entry: 1300, exit: 1325, expectedNativePnl: 250, expectedUsdPnl: 3.0, fx: 0.012 }
+    ];
+
+    const t0 = Date.now() + 120_000;
+    for (let i = 0; i < matrix.length; i++) {
+      const m = matrix[i];
+      const spec = getInstrumentRiskSpec(m.symbol);
+      expect(spec).not.toBeNull();
+      expect(spec!.quoteCurrency).toBe(m.ccy);
+      expect(spec!.fxRateToAccount).toBeCloseTo(m.fx, 6);
+
+      const res = submitPaperOrder(
+        {
+          instrument: m.symbol,
+          direction: 'LONG',
+          orderType: 'MARKET',
+          entryPrice: m.entry,
+          sizingMode: 'FIXED_QTY',
+          fixedQuantity: m.qty,
+          leverage: spec!.defaultLeverage,
+          priceTimestamp: t0 + i
+        },
+        {
+          feeBps: 0,
+          quote: {
+            symbol: m.symbol,
+            bid: m.entry,
+            ask: m.entry,
+            mid: m.entry,
+            last: m.entry,
+            spread: 0,
+            provider: 'TestFeed',
+            freshness: 'LIVE',
+            timestamp: t0 + i,
+            marketOpen: true
+          }
+        }
+      );
+      expect(res.validation.status).toBe('APPROVED');
+
+      processPaperQuoteTick({
+        symbol: m.symbol,
+        bid: m.exit,
+        ask: m.exit,
+        mid: m.exit,
+        last: m.exit,
+        spread: 0,
+        provider: 'TestFeed',
+        freshness: 'LIVE',
+        timestamp: t0 + 1000 + i,
+        marketOpen: true
+      });
+
+      const pos = getRiskDashboardSnapshot().openPositions.find(p => p.id === res.position!.id)!;
+      expect(pos.quoteCurrency).toBe(m.ccy);
+      expect(pos.unrealizedPnlNative).toBeCloseTo(m.expectedNativePnl, 2);
+      expect(pos.unrealizedPnl).toBeCloseTo(m.expectedUsdPnl, 2);
+    }
+
+    expect(getRiskDashboardSnapshot().openPositions.length).toBe(15);
   });
 });

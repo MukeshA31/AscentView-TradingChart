@@ -18,12 +18,14 @@ export type IndicatorType =
 export interface IndicatorInputDefinition {
   id: string;
   label: string;
-  type: 'number' | 'select' | 'source';
+  type: 'number' | 'select' | 'source' | 'bool' | 'color' | 'string';
   default: any;
   options?: { label: string; value: any }[];
   min?: number;
   max?: number;
   step?: number;
+  group?: string;
+  tooltip?: string;
 }
 
 export interface IndicatorStyleDefinition {
@@ -97,10 +99,14 @@ export interface IIndicatorInstance {
 export interface ICustomIndicatorInput {
   id: string;
   label: string;
-  defaultValue: number;
+  type?: 'number' | 'bool' | 'select' | 'color' | 'string';
+  defaultValue: any;
+  options?: { label: string; value: any }[];
   min?: number;
   max?: number;
   step?: number;
+  group?: string;
+  tooltip?: string;
 }
 
 export interface ICustomIndicatorPlot {
@@ -124,6 +130,8 @@ export interface ICustomIndicatorDefinition {
   inputs: ICustomIndicatorInput[];
   plots: ICustomIndicatorPlot[];
   referenceLevels: number[];
+  engineType?: 'formula' | 'luxalgo-smc';
+  pineScript?: string;
   createdAt: number;
   updatedAt: number;
 }

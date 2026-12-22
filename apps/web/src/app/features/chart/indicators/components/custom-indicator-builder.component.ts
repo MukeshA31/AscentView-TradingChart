@@ -261,10 +261,14 @@ export class CustomIndicatorBuilderComponent implements OnInit {
     if (existing) {
       this.savedId.set(existing.id);
       this.scriptTitle = existing.name;
-      const plotLines = existing.plots
-        .map(p => `plot(${p.formula}, title="${p.label}", color=${p.color}, linewidth=${p.lineWidth})`)
-        .join('\n');
-      this.code = `//@version=6\nindicator("${existing.name}", overlay=${existing.isOverlay})\n${plotLines}\n`;
+      if (existing.pineScript) {
+        this.code = existing.pineScript;
+      } else {
+        const plotLines = existing.plots
+          .map(p => `plot(${p.formula}, title="${p.label}", color=${p.color}, linewidth=${p.lineWidth})`)
+          .join('\n');
+        this.code = `//@version=6\nindicator("${existing.name}", overlay=${existing.isOverlay})\n${plotLines}\n`;
+      }
     }
   }
 
@@ -298,12 +302,17 @@ export class CustomIndicatorBuilderComponent implements OnInit {
     const payload = {
       name: this.scriptTitle.trim() || compiled.name,
       shortName: compiled.shortName,
-      description: `Pine Script v6 (${compiled.plots.length} plot${compiled.plots.length > 1 ? 's' : ''})`,
+      description:
+        compiled.engineType === 'luxalgo-smc'
+          ? `LuxAlgo Smart Money Concepts (${compiled.inputs.length} inputs)`
+          : `Pine Script v6 (${compiled.plots.length} plot${compiled.plots.length > 1 ? 's' : ''})`,
       category: 'custom' as const,
       isOverlay: compiled.isOverlay,
       inputs: compiled.inputs,
       plots: compiled.plots,
-      referenceLevels: [] as number[]
+      referenceLevels: [] as number[],
+      engineType: compiled.engineType ?? 'formula',
+      pineScript: this.code
     };
 
     const existingId = this.savedId();

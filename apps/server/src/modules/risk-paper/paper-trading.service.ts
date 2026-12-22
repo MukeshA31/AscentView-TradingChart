@@ -125,7 +125,7 @@ function createInitialAccount(
     userId,
     label,
     currency,
-    nettingModel: 'NETTING',
+    nettingModel: 'HEDGING',
     startingCapital,
     balance: startingCapital,
     equity: startingCapital,
@@ -443,6 +443,19 @@ export function deactivateKillSwitch(reason: string, actor = 'user', accountId?:
   return { ...ws.killSwitch, auditLog: [...ws.killSwitch.auditLog] };
 }
 
+export function setPaperAccountNettingModel(
+  model: 'HEDGING' | 'NETTING',
+  accountId?: string,
+  userId = DEFAULT_USER_ID
+): PaperAccount {
+  const ws = getOrCreateWorkspace(accountId, userId);
+  ws.account.nettingModel = model;
+  ws.account.updatedAt = Date.now();
+  PaperPersistence.upsertAccount(ws.account);
+  emitPaperEvent('paper.account.updated', ws, { account: ws.account });
+  return { ...ws.account };
+}
+
 export function previewPaperOrder(proposal: TradeProposal): RiskValidationResult {
   const ws = getOrCreateWorkspace(proposal.accountId, proposal.userId ?? DEFAULT_USER_ID);
   recalculateWorkspaceAccount(ws);
@@ -499,8 +512,10 @@ function executeFillOnWorkspace(params: {
   };
   ws.ledger.unshift(feeLedger);
 
-  // NETTING model: check if an open position already exists for this instrument
-  const existingIdx = ws.openPositions.findIndex(p => p.instrument === spec.instrument);
+  // HEDGING model (default): each order creates its own separate position with individual P&L.
+  // NETTING model: merge same-symbol fills into a single averaged position.
+  const isHedging = ws.account.nettingModel !== 'NETTING';
+  const existingIdx = isHedging ? -1 : ws.openPositions.findIndex(p => p.instrument === spec.instrument);
   let resultingPosition: PaperPosition | undefined;
   let closedTrade: PaperTradeRecord | undefined;
 
@@ -525,11 +540,14 @@ function executeFillOnWorkspace(params: {
       takeProfit: order.takeProfit,
       leverage: order.leverage,
       contractMultiplier: spec.contractSize,
+      quoteCurrency: spec.quoteCurrency,
+      fxRateToAccount: spec.fxRateToAccount,
       tradeValue: notional,
       marketValue: notional,
       riskAmount,
       marginUsed,
       unrealizedPnl: 0,
+      unrealizedPnlNative: 0,
       unrealizedPnlPct: 0,
       realizedPnl: 0,
       commission: fees,
@@ -1146,8 +1164,19 @@ export function processPaperQuoteTick(quote: PaperQuoteSnapshot): void {
         fxRateToAccount: spec.fxRateToAccount,
         decimals: 6
       });
+      const unrealizedNative = computeUnrealizedPnl({
+        direction: pos.direction,
+        entryPrice: pos.entryPrice,
+        executableExitPrice: execExit,
+        quantity: pos.quantity,
+        contractMultiplier: pos.contractMultiplier,
+        fxRateToAccount: 1,
+        decimals: 4
+      });
       pos.currentPrice = quote.last;
       pos.currentExecutablePrice = execExit;
+      pos.quoteCurrency = spec.quoteCurrency;
+      pos.fxRateToAccount = spec.fxRateToAccount;
       pos.marketValue = computeNotionalValue({
         price: execExit,
         quantity: pos.quantity,
@@ -1156,6 +1185,7 @@ export function processPaperQuoteTick(quote: PaperQuoteSnapshot): void {
         decimals: 6
       });
       pos.unrealizedPnl = unrealized;
+      pos.unrealizedPnlNative = unrealizedNative;
       pos.unrealizedPnlPct = pos.marginUsed > 0 ? toFixedNumber((unrealized / pos.marginUsed) * 100, 2) : 0;
       pos.updatedAt = quote.timestamp;
       accountDirty = true;
@@ -1387,6 +1417,24 @@ export function getRiskDashboardSnapshot(accountId?: string, userId = DEFAULT_US
     warnings.push(`Daily loss (${dailyLossPct.toFixed(2)}%) approaching limit (${ws.config.maxDailyLossPct}%).`);
   }
 
+  const enrichedPositions = ws.openPositions.map(p => {
+    const spec = getInstrumentRiskSpec(p.instrument);
+    const quoteCurrency = p.quoteCurrency ?? spec?.quoteCurrency ?? 'USD';
+    const fxRateToAccount = p.fxRateToAccount ?? spec?.fxRateToAccount ?? 1;
+    const unrealizedPnlNative =
+      p.unrealizedPnlNative !== undefined
+        ? p.unrealizedPnlNative
+        : fxRateToAccount > 0
+          ? toFixedNumber(p.unrealizedPnl / fxRateToAccount, 4)
+          : p.unrealizedPnl;
+    return {
+      ...p,
+      quoteCurrency,
+      fxRateToAccount,
+      unrealizedPnlNative
+    };
+  });
+
   return {
     isolation: PAPER_EXECUTION_ISOLATION,
     account: { ...ws.account },
@@ -1398,7 +1446,7 @@ export function getRiskDashboardSnapshot(accountId?: string, userId = DEFAULT_US
     exposureByInstrument,
     exposureByAssetClass,
     warnings,
-    openPositions: [...ws.openPositions],
+    openPositions: enrichedPositions,
     pendingOrders: [...ws.pendingOrders],
     orderHistory: ws.orderHistory.slice(0, 100),
     tradeHistory: ws.tradeHistory.slice(0, 100),

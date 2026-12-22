@@ -46,9 +46,22 @@ export interface StoredCustomIndicator {
   approvalStatus: IndicatorApprovalStatus;
   supportedTimeframes: string[];
   supportedAssetClasses: string[];
-  inputs: { id: string; label: string; defaultValue: number; min?: number; max?: number; step?: number }[];
+  inputs: {
+    id: string;
+    label: string;
+    type?: 'number' | 'bool' | 'select' | 'color' | 'string';
+    defaultValue: any;
+    options?: { label: string; value: any }[];
+    min?: number;
+    max?: number;
+    step?: number;
+    group?: string;
+    tooltip?: string;
+  }[];
   plots: { id: string; label: string; formula: string; color: string; lineWidth: number; plotType: 'line' | 'histogram' }[];
   referenceLevels: number[];
+  engineType?: 'formula' | 'luxalgo-smc';
+  pineScript?: string;
   approvedByAdminId?: string;
   publishedAt?: number;
   rejectionReason?: string;
@@ -107,6 +120,8 @@ function migrateDefinition(raw: any): StoredCustomIndicator {
     inputs: Array.isArray(raw.inputs) ? raw.inputs : [],
     plots: Array.isArray(raw.plots) ? raw.plots : [],
     referenceLevels: Array.isArray(raw.referenceLevels) ? raw.referenceLevels : [],
+    engineType: raw.engineType === 'luxalgo-smc' ? 'luxalgo-smc' : 'formula',
+    pineScript: typeof raw.pineScript === 'string' ? raw.pineScript : undefined,
     approvedByAdminId: raw.approvedByAdminId,
     publishedAt: raw.publishedAt,
     rejectionReason: raw.rejectionReason,

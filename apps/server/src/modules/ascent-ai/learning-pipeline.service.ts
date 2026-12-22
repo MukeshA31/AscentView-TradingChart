@@ -1,5 +1,7 @@
 import crypto from 'crypto';
 import { ICandle, getCandlesWithLiveFallback } from '../market/market.service';
+import { Database } from '../../database';
+import { NIFTY_50_SYMBOLS } from '../market/nse-backfill.service';
 import { collectSystemResources } from '../ai/providers/ollama-health.service';
 import { buildAiMarketSummary } from '../ai/ai-intelligence.service';
 import { buildOrderFlowSnapshot } from '../orderflow/orderflow-scanner.service';
@@ -367,26 +369,37 @@ export async function runCandidateTrainingJob(params: {
     AscentAiPersistence.saveTrainingJob(job);
 
     const instrument = params.instrument || 'NSE:RELIANCE';
-    const timeframe = params.timeframe || '15m';
+    const timeframe = params.timeframe || '1D';
+    const universe = (params as any).universe as string | undefined;
     let candles: ICandle[];
     if (params.candles && params.candles.length >= 85) {
       candles = params.candles;
     } else {
-      const feed = await getCandlesWithLiveFallback(instrument, timeframe, 260);
-      if (feed.dataSource === 'SYNTHETIC') {
-        job.state = 'REJECTED';
-        job.error = 'INSUFFICIENT_DATA: Refusing to train on synthetic candles.';
-        job.logs.push(job.error);
-        job.updatedAt = Date.now();
-        AscentAiPersistence.saveTrainingJob(job);
-        return job;
+      // Load from PostgreSQL historical warehouse first (eliminates fixed 260-bar bottleneck)
+      const warehouseCandles = await loadWarehouseTrainingDataset({
+        universe: universe || (timeframe === '1D' && instrument.startsWith('NSE:') ? 'NIFTY50' : undefined),
+        instrument,
+        timeframe,
+      });
+      if (warehouseCandles.length >= 300) {
+        candles = warehouseCandles;
+      } else {
+        const feed = await getCandlesWithLiveFallback(instrument, timeframe, 1500);
+        if (feed.dataSource === 'SYNTHETIC') {
+          job.state = 'REJECTED';
+          job.error = 'INSUFFICIENT_DATA: Refusing to train on synthetic candles.';
+          job.logs.push(job.error);
+          job.updatedAt = Date.now();
+          AscentAiPersistence.saveTrainingJob(job);
+          return job;
+        }
+        candles = feed.candles;
       }
-      candles = feed.candles;
     }
 
     if (candles.length < 85) {
       job.state = 'REJECTED';
-      job.error = `Insufficient historical observations (${candles.length} < 85)`;
+      job.error = `DATA_INSUFFICIENT: Insufficient historical observations (${candles.length} < 85)`;
       job.logs.push(job.error);
       job.updatedAt = Date.now();
       AscentAiPersistence.saveTrainingJob(job);
@@ -742,4 +755,133 @@ export function buildLearningSummaryReport(tenantId: string) {
     lessonsLearned: AscentAiPersistence.listEpisodicMemory(tenantId).slice(0, 10),
     postTradeReviews: reviews.slice(0, 10)
   };
+}
+
+export async function loadWarehouseTrainingDataset(params: {
+  universe?: string;
+  instrument?: string;
+  timeframe?: string;
+  maxBars?: number;
+}): Promise<ICandle[]> {
+  try {
+    const pool = Database.getPool();
+    const tf = params.timeframe || '1D';
+    const maxBars = Math.min(25000, Math.max(500, params.maxBars ?? 15000));
+    let symbols: string[] = [];
+
+    if (params.universe === 'NIFTY50' || params.universe === 'NSE_FULL') {
+      symbols = NIFTY_50_SYMBOLS.map(s => `NSE:${s}`);
+    } else if (params.instrument) {
+      symbols = [params.instrument];
+    }
+
+    if (symbols.length === 0) return [];
+
+    const { rows } = await pool.query(
+      `SELECT bar_timestamp, open, high, low, close, volume
+       FROM market_candles_history
+       WHERE symbol = ANY($1) AND timeframe = $2
+       ORDER BY symbol ASC, bar_timestamp ASC
+       LIMIT $3`,
+      [symbols, tf, maxBars]
+    );
+
+    return rows.map((r: any) => ({
+      timestamp: Number(r.bar_timestamp),
+      open: Number(r.open),
+      high: Number(r.high),
+      low: Number(r.low),
+      close: Number(r.close),
+      volume: Number(r.volume ?? 0),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getWarehouseDatasetReadiness(timeframe = '1D'): Promise<{
+  totalCandles: number;
+  verifiedSymbols: number;
+  minOosRequired: number;
+  recommendedOos: number;
+  estimatedOosSamples: number;
+  readyForTraining: boolean;
+}> {
+  try {
+    const pool = Database.getPool();
+    const { rows } = await pool.query(
+      `SELECT COUNT(*)::int AS total_candles, COUNT(DISTINCT symbol)::int AS verified_symbols
+       FROM market_candles_history
+       WHERE timeframe = $1 AND source <> 'simulated'`,
+      [timeframe]
+    );
+    const totalCandles = rows[0]?.total_candles ?? 0;
+    const verifiedSymbols = rows[0]?.verified_symbols ?? 0;
+    // Conservative 20% OOS estimate after 60-bar warmup per symbol
+    const eligible = Math.max(0, totalCandles - verifiedSymbols * 60);
+    const estimatedOosSamples = Math.floor(eligible * 0.2);
+    return {
+      totalCandles,
+      verifiedSymbols,
+      minOosRequired: 200,
+      recommendedOos: 300,
+      estimatedOosSamples,
+      readyForTraining: estimatedOosSamples >= 200,
+    };
+  } catch {
+    return {
+      totalCandles: 0,
+      verifiedSymbols: 0,
+      minOosRequired: 200,
+      recommendedOos: 300,
+      estimatedOosSamples: 0,
+      readyForTraining: false,
+    };
+  }
+}
+
+export async function maturePendingLearningEvents(tenantId = 'default'): Promise<{
+  scanned: number;
+  maturedCount: number;
+  dataMissingCount: number;
+}> {
+  const events = AscentAiPersistence.listLearningEvents(tenantId);
+  const pending = events.filter(e => !e.outcome && e.stage !== 'OUTCOME_MATURED');
+  let maturedCount = 0;
+  let dataMissingCount = 0;
+
+  for (const ev of pending) {
+    const horizonMs = 15 * 60_000; // default 15m horizon
+    if (Date.now() - ev.createdAt < horizonMs) continue;
+
+    try {
+      const feed = await getCandlesWithLiveFallback(ev.instrument, ev.timeframe || '1D', 30);
+      if (feed.dataSource === 'SYNTHETIC' || feed.candles.length < 2) {
+        dataMissingCount++;
+        continue;
+      }
+      const futureBars = feed.candles.filter(c => c.timestamp > ev.createdAt);
+      if (futureBars.length === 0) {
+        dataMissingCount++;
+        continue;
+      }
+      const entryClose = feed.candles[0]?.close || 1;
+      const latestClose = futureBars[futureBars.length - 1].close;
+      const retPct = ((latestClose - entryClose) / entryClose) * 100;
+      const res = matureLearningOutcome({
+        eventId: ev.id,
+        label: retPct > 0.15 ? 'TARGET_HIT_FIRST' : retPct < -0.15 ? 'STOP_HIT_FIRST' : 'TIMEOUT',
+        rMultiple: Number((retPct / 0.5).toFixed(3)),
+        netPnl: Number(retPct.toFixed(4)),
+        transactionCosts: 0.05,
+        evaluationHorizonBars: futureBars.length,
+        labelingMethodology: 'auto-matured-from-verified-warehouse',
+      });
+      if (res.updated) maturedCount++;
+    } catch {
+      dataMissingCount++;
+    }
+  }
+
+  return { scanned: pending.length, maturedCount, dataMissingCount };
 }

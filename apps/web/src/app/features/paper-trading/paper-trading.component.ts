@@ -28,7 +28,7 @@ type TerminalSubTab =
       <header class="pt-header">
         <div class="pt-title-group">
           <h2 class="pt-title">Paper Trading</h2>
-          <span class="pt-badge-sandbox">PAPER SANDBOX · NETTING</span>
+          <span class="pt-badge-sandbox">PAPER SANDBOX · {{ paper.account()?.nettingModel || 'HEDGING' }}</span>
           @if (paper.killSwitch().active) {
             <span class="pt-badge-kill">KILL SWITCH ACTIVE</span>
           }
@@ -51,18 +51,14 @@ type TerminalSubTab =
             (click)="paper.isOrderTicketOpen.set(!paper.isOrderTicketOpen())">
             {{ paper.isOrderTicketOpen() ? 'Hide Order Ticket' : '+ Order Ticket' }}
           </button>
-          @if (paper.openPositions().length > 0) {
-            @if (!confirmCloseAll()) {
-              <button type="button" class="pt-btn pt-btn-ghost" (click)="confirmCloseAll.set(true)">
-                Close All ({{ paper.openPositions().length }})
-              </button>
-            } @else {
-              <button type="button" class="pt-btn pt-btn-kill" (click)="paper.closeAllPositions().subscribe(); confirmCloseAll.set(false)">
-                Confirm Close All
-              </button>
-              <button type="button" class="pt-btn pt-btn-ghost" (click)="confirmCloseAll.set(false)">Cancel</button>
-            }
-          }
+          <button
+            type="button"
+            class="pt-btn pt-btn-close-all"
+            [disabled]="paper.busy() || paper.openPositions().length === 0"
+            (click)="paper.closeAllPositions().subscribe()"
+            title="Close all currently open paper positions at market">
+            Close All Positions ({{ paper.openPositions().length }})
+          </button>
           <button
             type="button"
             class="pt-btn"
@@ -185,6 +181,7 @@ type TerminalSubTab =
                     <th>Qty</th>
                     <th>Avg Fill</th>
                     <th>Exit Px</th>
+                    <th>Ccy</th>
                     <th>TP</th>
                     <th>SL</th>
                     <th>Unrealized P&amp;L</th>
@@ -202,14 +199,22 @@ type TerminalSubTab =
                       <td>
                         <button type="button" class="pt-link" (click)="navigateToSymbol(pos.instrument)">{{ pos.instrument }}</button>
                       </td>
-                      <td [class.pt-pos]="pos.direction === 'LONG'" [class.pt-neg]="pos.direction === 'SHORT'">{{ pos.direction }}</td>
+                      <td>
+                        <span class="pt-dir-badge" [class.long]="pos.direction === 'LONG'" [class.short]="pos.direction === 'SHORT'">
+                          {{ pos.direction }}
+                        </span>
+                      </td>
                       <td>{{ pos.quantity }}</td>
                       <td>{{ pos.entryPrice | number:'1.2-5' }}</td>
                       <td>{{ (pos.currentExecutablePrice || pos.currentPrice) | number:'1.2-5' }}</td>
+                      <td><span class="pt-src">{{ getPosCurrencyCode(pos) }}</span></td>
                       <td>{{ pos.takeProfit > 0 ? (pos.takeProfit | number:'1.2-5') : '—' }}</td>
                       <td>{{ pos.stopLoss > 0 ? (pos.stopLoss | number:'1.2-5') : '—' }}</td>
                       <td [class.pt-pos]="pos.unrealizedPnl >= 0" [class.pt-neg]="pos.unrealizedPnl < 0">
-                        {{ pos.unrealizedPnl >= 0 ? '+' : '' }}\${{ pos.unrealizedPnl | number:'1.2-2' }}
+                        <div>{{ pos.unrealizedPnl >= 0 ? '+' : '' }}\${{ pos.unrealizedPnl | number:'1.2-2' }}</div>
+                        @if (getPosCurrencyCode(pos) !== 'USD') {
+                          <small style="opacity:0.75">{{ (pos.unrealizedPnlNative ?? 0) >= 0 ? '+' : '' }}{{ getPosCurrencySym(pos) }}{{ (pos.unrealizedPnlNative ?? 0) | number:'1.2-2' }}</small>
+                        }
                       </td>
                       <td [class.pt-pos]="pos.unrealizedPnlPct >= 0" [class.pt-neg]="pos.unrealizedPnlPct < 0">
                         {{ pos.unrealizedPnlPct >= 0 ? '+' : '' }}{{ pos.unrealizedPnlPct | number:'1.2-2' }}%
@@ -479,51 +484,139 @@ type TerminalSubTab =
     :host { display: block; color: var(--text-primary, #e2e8f0); font-size: 12px; }
     .pt-page-wrap { display: flex; width: 100%; }
     .pt-page-wrap.standalone { height: 100%; min-height: calc(100vh - 20px); background: var(--bg-primary); }
-    .pt-shell { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; }
+    .pt-shell { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; }
     .pt-standalone-ticket { border-left: 1px solid var(--border-primary); }
-    .pt-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--border-primary); padding-bottom: 8px; }
+    .pt-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; border-bottom: 1px solid var(--border-primary); padding-bottom: 10px;
+    }
     .pt-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .pt-title { margin: 0; font-size: 14px; font-weight: 700; }
-    .pt-badge-sandbox { font-size: 10px; padding: 2px 6px; border-radius: 3px; background: rgba(245, 158, 11, 0.16); color: #f59e0b; font-weight: 600; }
-    .pt-badge-kill { font-size: 10px; padding: 2px 6px; border-radius: 3px; background: rgba(239, 68, 68, 0.2); color: #f87171; font-weight: 600; }
-    .pt-acct-select { background: var(--bg-primary); border: 1px solid var(--border-primary); color: var(--text-primary); border-radius: 4px; padding: 3px 6px; font-size: 11px; }
+    .pt-title { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+    .pt-badge-sandbox {
+      font-size: 9.5px; letter-spacing: 0.05em; padding: 3px 8px; border-radius: 999px;
+      background: rgba(209, 164, 80, 0.14); border: 1px solid rgba(209, 164, 80, 0.35);
+      color: var(--accent-brand, #d1a450); font-weight: 700;
+    }
+    .pt-badge-kill {
+      font-size: 9.5px; letter-spacing: 0.05em; padding: 3px 8px; border-radius: 999px;
+      background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #f87171; font-weight: 700;
+    }
+    .pt-acct-select {
+      background: var(--bg-primary); border: 1px solid var(--border-primary);
+      color: var(--text-primary); border-radius: 6px; padding: 4px 8px;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+    }
     .pt-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .pt-btn { padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; border: 1px solid transparent; cursor: pointer; transition: opacity 0.15s ease; }
+    .pt-btn {
+      padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600;
+      border: 1px solid transparent; cursor: pointer;
+      transition: background 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out, transform 120ms ease-out, opacity 180ms ease-out;
+    }
+    .pt-btn:active:not(:disabled) { transform: scale(0.97); }
+    .pt-btn:focus-visible, .pt-subtab:focus-visible, .pt-btn-xs:focus-visible {
+      outline: 2px solid var(--accent-brand, #d1a450); outline-offset: 2px;
+    }
+    .pt-btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .pt-btn-primary-sm { background: var(--accent-brand, #d1a450); color: #111; }
-    .pt-btn-kill { background: #dc2626; color: #fff; }
+    .pt-btn-kill { background: #dc2626; color: #fff; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.25); }
+    .pt-btn-kill:hover:not(:disabled) { background: #b91c1c; }
+    .pt-btn-close-all {
+      background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.5); color: #f87171;
+    }
+    .pt-btn-close-all:hover:not(:disabled) { background: #dc2626; border-color: #dc2626; color: #fff; }
     .pt-btn-resume { background: #059669; color: #fff; }
     .pt-btn-ghost { background: transparent; border-color: var(--border-primary); color: var(--text-secondary); }
-    .pt-btn-xs { padding: 2px 6px; border-radius: 3px; font-size: 10px; background: rgba(255,255,255,0.08); color: inherit; border: 1px solid var(--border-primary); cursor: pointer; }
-    .pt-btn-icon { width: 24px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; background: rgba(255,255,255,0.08); color: var(--text-secondary); border: 1px solid var(--border-primary); cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
-    .pt-btn-icon:hover { color: var(--accent-brand, #d1a450); border-color: var(--accent-brand, #d1a450); }
-    .pt-btn-close { border-color: rgba(239,68,68,0.4); color: #f87171; }
+    .pt-btn-ghost:hover:not(:disabled) { color: var(--text-primary); border-color: var(--accent-brand, #d1a450); background: rgba(209, 164, 80, 0.08); }
+    .pt-btn-xs {
+      padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: 600;
+      background: rgba(255,255,255,0.06); color: inherit; border: 1px solid var(--border-primary);
+      cursor: pointer; transition: border-color 180ms ease-out, background 180ms ease-out;
+    }
+    .pt-btn-xs:hover { border-color: var(--accent-brand, #d1a450); background: rgba(209, 164, 80, 0.12); }
+    .pt-btn-icon {
+      width: 26px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 5px; background: rgba(255,255,255,0.06); color: var(--text-secondary);
+      border: 1px solid var(--border-primary); cursor: pointer;
+      transition: color 180ms ease-out, border-color 180ms ease-out, background 180ms ease-out;
+    }
+    .pt-btn-icon:hover { color: var(--accent-brand, #d1a450); border-color: var(--accent-brand, #d1a450); background: rgba(209, 164, 80, 0.10); }
+    .pt-btn-close { border-color: rgba(239,68,68,0.45); color: #f87171; }
+    .pt-btn-close:hover { background: #dc2626; border-color: #dc2626; color: #fff; }
     .pt-link { background: none; border: none; padding: 0; color: var(--accent-brand, #d1a450); font-weight: 700; cursor: pointer; font-size: 11px; }
-    .pt-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
-    .pt-metric { background: var(--glass-surface-base); border: 1px solid var(--border-primary); border-radius: 5px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
-    .pt-metric-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
-    .pt-metric-val { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .pt-link:hover { text-decoration: underline; }
+    .pt-metrics { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pt-metric {
+      flex: 1 1 132px; min-width: 0; overflow: hidden;
+      background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01));
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-primary); border-radius: 8px;
+      padding: 8px 11px; display: flex; flex-direction: column; gap: 3px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      transition: border-color 220ms ease-out, transform 220ms ease-out;
+    }
+    .pt-metric:hover { border-color: rgba(209, 164, 80, 0.42); transform: translateY(-1px); }
+    .pt-metric-label { font-size: 9.5px; letter-spacing: 0.05em; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+    .pt-metric-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pt-pos { color: #10b981; }
     .pt-neg { color: #ef4444; }
-    .pt-subtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border-primary); padding-bottom: 4px; flex-wrap: wrap; }
-    .pt-subtab { background: transparent; border: none; padding: 4px 10px; font-size: 11px; font-weight: 500; color: var(--text-muted); cursor: pointer; border-radius: 4px; }
-    .pt-subtab.active { background: rgba(209, 164, 80, 0.16); color: var(--accent-brand, #d1a450); font-weight: 600; }
-    .pt-table-wrap { overflow-x: auto; }
+    .pt-dir-badge {
+      display: inline-block; padding: 2px 7px; border-radius: 4px;
+      font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em;
+    }
+    .pt-dir-badge.long { background: rgba(16, 185, 129, 0.14); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.32); }
+    .pt-dir-badge.short { background: rgba(239, 68, 68, 0.14); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.32); }
+    .pt-subtabs {
+      display: flex; gap: 4px; padding: 4px; border-radius: 8px;
+      background: rgba(255,255,255,0.025); border: 1px solid var(--border-primary);
+      flex-wrap: wrap;
+    }
+    .pt-subtab {
+      background: transparent; border: 1px solid transparent; padding: 5px 11px;
+      font-size: 11px; font-weight: 600; color: var(--text-muted); cursor: pointer;
+      border-radius: 6px; transition: color 180ms ease-out, background 180ms ease-out, border-color 180ms ease-out;
+    }
+    .pt-subtab:hover { color: var(--text-primary); background: rgba(255,255,255,0.05); }
+    .pt-subtab.active {
+      background: rgba(209, 164, 80, 0.18); border-color: rgba(209, 164, 80, 0.42);
+      color: var(--accent-brand, #d1a450); font-weight: 700;
+    }
+    .pt-table-wrap {
+      overflow-x: auto; border: 1px solid var(--border-primary); border-radius: 8px;
+      background: rgba(0, 0, 0, 0.08);
+    }
     .pt-table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .pt-table th, .pt-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border-primary); }
-    .pt-table th { color: var(--text-muted); font-weight: 600; font-size: 10px; }
-    .pt-row-actions { display: flex; gap: 4px; }
-    .pt-src { font-size: 9px; padding: 1px 5px; border-radius: 3px; background: var(--glass-surface-base); border: 1px solid var(--border-primary); }
-    .pt-edit-bar { display: flex; align-items: center; gap: 10px; padding: 8px; margin-top: 6px; border-radius: 5px; background: var(--glass-surface-base); border: 1px solid var(--border-primary); }
+    .pt-table th, .pt-table td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--border-primary); vertical-align: middle; }
+    .pt-table th:nth-child(1), .pt-table td:nth-child(1),
+    .pt-table th:nth-child(2), .pt-table td:nth-child(2),
+    .pt-table th:nth-child(6), .pt-table td:nth-child(6),
+    .pt-table th:nth-child(14), .pt-table td:nth-child(14),
+    .pt-table th:last-child, .pt-table td:last-child { text-align: left; }
+    .pt-table thead th {
+      position: sticky; top: 0; z-index: 1;
+      background: var(--bg-elevated, #1a1814); color: var(--text-muted);
+      font-weight: 700; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .pt-table tbody tr { transition: background 150ms ease-out; }
+    .pt-table tbody tr:last-child td { border-bottom: none; }
+    .pt-table tbody tr:hover { background: rgba(209, 164, 80, 0.06); }
+    .pt-row-actions { display: flex; align-items: center; gap: 4px; }
+    .pt-src { font-size: 9px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: var(--glass-surface-base); border: 1px solid var(--border-primary); letter-spacing: 0.03em; }
+    .pt-edit-bar { display: flex; align-items: center; gap: 10px; padding: 8px; margin-top: 6px; border-radius: 6px; background: var(--glass-surface-base); border: 1px solid var(--border-primary); }
     .pt-edit-bar input { width: 95px; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--border-primary); background: var(--bg-primary); color: var(--text-primary); }
-    .pt-empty, .pt-state { padding: 14px; text-align: center; color: var(--text-muted); }
-    .pt-warnings { padding: 6px 10px; border-radius: 4px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.3); color: #fbbf24; font-size: 11px; }
-    .pt-act-row { display: flex; gap: 10px; padding: 5px 8px; border-bottom: 1px solid var(--border-primary); font-size: 11px; }
+    .pt-empty, .pt-state { padding: 18px; text-align: center; color: var(--text-muted); font-size: 11.5px; border: 1px dashed var(--border-primary); border-radius: 8px; }
+    .pt-warnings { padding: 7px 11px; border-radius: 6px; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #fbbf24; font-size: 11px; font-weight: 500; }
+    .pt-act-row { display: flex; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--border-primary); font-size: 11px; }
     .pt-act-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .pt-act-cat { font-weight: 600; color: var(--accent-brand, #d1a450); }
     .pt-risk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
     .pt-risk-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-muted); }
-    .pt-risk-field input { padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border-primary); background: var(--bg-primary); color: var(--text-primary); }
+    .pt-risk-field input { padding: 6px 9px; border-radius: 6px; border: 1px solid var(--border-primary); background: var(--bg-primary); color: var(--text-primary); }
     .pt-risk-check { display: flex; align-items: center; gap: 8px; font-size: 11px; cursor: pointer; }
+    @media (prefers-reduced-motion: reduce) {
+      .pt-btn, .pt-metric, .pt-subtab, .pt-btn-xs, .pt-btn-icon, .pt-table tbody tr { transition: none !important; }
+      .pt-metric:hover { transform: none !important; }
+    }
   `]
 })
 export class PaperTradingPageComponent implements OnInit {
@@ -620,5 +713,22 @@ export class PaperTradingPageComponent implements OnInit {
   toggleOneClick(event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     this.paper.oneClickTrading.set(checked);
+  }
+
+  getPosCurrencyCode(pos: any): string {
+    const upper = String(pos?.instrument ?? '').toUpperCase();
+    if (pos?.quoteCurrency) return String(pos.quoteCurrency).toUpperCase();
+    if (upper.startsWith('NSE:') || upper.startsWith('BSE:')) return 'INR';
+    if (upper.includes('JPY')) return 'JPY';
+    return 'USD';
+  }
+
+  getPosCurrencySym(pos: any): string {
+    const code = this.getPosCurrencyCode(pos);
+    if (code === 'INR') return '₹';
+    if (code === 'JPY') return '¥';
+    if (code === 'EUR') return '€';
+    if (code === 'GBP') return '£';
+    return '$';
   }
 }

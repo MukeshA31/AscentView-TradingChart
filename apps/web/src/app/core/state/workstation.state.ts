@@ -13,7 +13,7 @@ export interface IInstrument {
 
 export type Timeframe = '1m' | '5m' | '15m' | '1h' | '4h' | 'D' | 'W';
 export type ChartType = 'candles' | 'ohlc' | 'bars' | 'line' | 'area' | 'baseline' | 'heikin_ashi';
-export type ActiveDockTab = 'watchlist' | 'alerts' | 'overview' | 'calendar' | 'ai-assistant' | 'news' | 'object-tree' | null;
+export type ActiveDockTab = 'watchlist' | 'alerts' | 'overview' | 'calendar' | 'ai-assistant' | 'trading-brain' | 'news' | 'object-tree' | null;
 
 @Injectable({
   providedIn: 'root'

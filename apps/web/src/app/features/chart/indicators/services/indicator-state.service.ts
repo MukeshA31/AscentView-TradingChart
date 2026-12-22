@@ -370,7 +370,14 @@ export class IndicatorStateService {
 
     this.http?.post<ICustomIndicatorDefinition>(`${this.apiBase}/custom`, def).subscribe({
       next: (saved) => {
-        this.customDefinitions.update(curr => curr.map(d => (d.id === def.id ? saved : d)));
+        const merged: ICustomIndicatorDefinition = {
+          ...def,
+          ...saved,
+          engineType: saved?.engineType || def.engineType,
+          pineScript: saved?.pineScript || def.pineScript,
+          inputs: Array.isArray(saved?.inputs) && saved.inputs.length > 0 ? saved.inputs : def.inputs,
+        };
+        this.customDefinitions.update(curr => curr.map(d => (d.id === def.id ? merged : d)));
         this.safeSetStorage(CUSTOM_IND_KEY, this.customDefinitions());
       },
       error: () => {}

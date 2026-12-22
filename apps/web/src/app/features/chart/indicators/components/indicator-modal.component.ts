@@ -514,6 +514,7 @@ export class IndicatorModalComponent implements AfterViewInit {
     this.editingCustomDef.set(null);
     this.selectedSection.set('my-scripts');
     if (evt.addedToChart) {
+      this.indicatorState.addCustomIndicatorToChart(evt.definition);
       this.close.emit();
     }
   }

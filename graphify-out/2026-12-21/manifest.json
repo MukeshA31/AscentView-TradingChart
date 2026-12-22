@@ -1,0 +1,2212 @@
+{
+  "apps/server/data/auth-store.json": {
+    "mtime": 1796372448.1895554,
+    "ast_hash": "0c5d42b01494e3cf1a542cd91abcbc25",
+    "semantic_hash": ""
+  },
+  "apps/server/data/custom-indicators.json": {
+    "mtime": 1796286278.453022,
+    "ast_hash": "ffc7c96fe3438e9fe977461cfba8a23e",
+    "semantic_hash": ""
+  },
+  "apps/server/data/xauusd-1m-bars.json": {
+    "mtime": 1796375741.0902472,
+    "ast_hash": "b82a00d158a4d7d742a9c5d599111b6a",
+    "semantic_hash": ""
+  },
+  "apps/server/jest.config.js": {
+    "mtime": 1795844605.6434002,
+    "ast_hash": "f688b96535f41013c755273bd6b4c5fe",
+    "semantic_hash": ""
+  },
+  "apps/server/package.json": {
+    "mtime": 1795844694.9364834,
+    "ast_hash": "b4265181858ea52cb90ef4f2b484df6d",
+    "semantic_hash": ""
+  },
+  "apps/server/src/app.ts": {
+    "mtime": 1797311142.1571815,
+    "ast_hash": "42b7f53226804d22e203aafcde09f835",
+    "semantic_hash": ""
+  },
+  "apps/server/src/config.ts": {
+    "mtime": 1797230835.8317966,
+    "ast_hash": "e17a37cd3150a7c07c4890cf24d5ae55",
+    "semantic_hash": ""
+  },
+  "apps/server/src/database.ts": {
+    "mtime": 1795844623.67224,
+    "ast_hash": "df8dc9651f649e0dc2781fb1e97efe0e",
+    "semantic_hash": ""
+  },
+  "apps/server/src/index.ts": {
+    "mtime": 1797311114.395455,
+    "ast_hash": "734b0f1832ea54383bc17d0950a7f5c7",
+    "semantic_hash": ""
+  },
+  "apps/server/src/middleware/auth.middleware.ts": {
+    "mtime": 1797230835.8704522,
+    "ast_hash": "5dcf8d043feb59bd274992f20b682626",
+    "semantic_hash": ""
+  },
+  "apps/server/src/middleware/error-handler.ts": {
+    "mtime": 1795845227.1627417,
+    "ast_hash": "d9f8066753ba1b8e3f462d20076d6aba",
+    "semantic_hash": ""
+  },
+  "apps/server/src/middleware/rate-limiter.ts": {
+    "mtime": 1795845227.1400673,
+    "ast_hash": "f3fcfe8233949c973b5d40f15153ab5c",
+    "semantic_hash": ""
+  },
+  "apps/server/src/migrations/migration.runner.ts": {
+    "mtime": 1797401773.474396,
+    "ast_hash": "3db7093946d3ced6545be6d6c506ff64",
+    "semantic_hash": ""
+  },
+  "apps/server/src/migrations/phase9.migration.ts": {
+    "mtime": 1796371927.9567015,
+    "ast_hash": "3598f7da018ae509ae60af3be7e96bdd",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/admin/admin-rbac.service.ts": {
+    "mtime": 1796360535.45905,
+    "ast_hash": "64657691d37a2ae5397f1c64e1dbca07",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/admin/admin-system.spec.ts": {
+    "mtime": 1796361118.3251486,
+    "ast_hash": "8feec950599c6871cbb33913401e54d3",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/admin/admin.router.ts": {
+    "mtime": 1796360745.0052962,
+    "ast_hash": "5b7f5fbef6897e459a251058b6762b88",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/admin/audit-log.service.ts": {
+    "mtime": 1796360538.704346,
+    "ast_hash": "87a1e39c7a5629694beb26bbdbe39b7a",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/ai-intelligence.service.ts": {
+    "mtime": 1797314087.4030132,
+    "ast_hash": "8b6749bb85e9fda02c9cfa060a06e1fe",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/ai-provider.adapter.ts": {
+    "mtime": 1797228382.4360545,
+    "ast_hash": "16463b63aa6affaed8c91bec17895905",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/ai.router.ts": {
+    "mtime": 1796367126.1949193,
+    "ast_hash": "a3d6dc55e613795515513e29849b7abd",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/ai.types.ts": {
+    "mtime": 1796367078.1232076,
+    "ast_hash": "0370df96f37fe6704c5a530dbdab3872",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/confluence-engine.service.ts": {
+    "mtime": 1796367235.4825554,
+    "ast_hash": "963fbe159c67914659ec33fccd1966b4",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/phase4-ai.spec.ts": {
+    "mtime": 1796367168.025231,
+    "ast_hash": "b437e5cc7f35512368c43096b4bbaf0b",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/regime-detector.service.ts": {
+    "mtime": 1796367079.9781668,
+    "ast_hash": "061a582558a95c3d9152502b718e2290",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/analysis/analysis.router.ts": {
+    "mtime": 1796365936.867285,
+    "ast_hash": "27b8deccd1e5c823fc60d9cac19470cb",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/analysis/liquidity.service.ts": {
+    "mtime": 1796365914.6453066,
+    "ast_hash": "72c48ee53710247f0e849d73b0c9a4d1",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/analysis/market-structure.service.ts": {
+    "mtime": 1797314087.9501252,
+    "ast_hash": "708c3efa2bee0f3ae39fc33682ce6815",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/analysis/phase2-analysis.spec.ts": {
+    "mtime": 1796371555.7698386,
+    "ast_hash": "83e1f750f6e4938f9798052bf9760210",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/analysis/quant-indicators.service.ts": {
+    "mtime": 1797314087.8099127,
+    "ast_hash": "d6f6dc79ec03632dc0fcbb62fa56ae60",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/analysis/smc-zones.service.ts": {
+    "mtime": 1797314088.0956068,
+    "ast_hash": "5261b5650e8cc0c5ead237953f78d2c3",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/admin-seed.service.ts": {
+    "mtime": 1796274837.9073403,
+    "ast_hash": "1bfeb9f2a7e25ca69e8ecd961b478fc8",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/auth-pg.repository.ts": {
+    "mtime": 1797230045.199717,
+    "ast_hash": "93caa5388886789dc440fb1b436873b6",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/auth-security.spec.ts": {
+    "mtime": 1797230861.6760893,
+    "ast_hash": "5039488354665b44de9635b86e76708b",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/auth.dto.ts": {
+    "mtime": 1795845227.1896715,
+    "ast_hash": "2c7144d47a2ea4cb71f5877c06112b18",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/auth.router.ts": {
+    "mtime": 1797231419.66675,
+    "ast_hash": "8cc31b591b8ec46d23b74135f97f2965",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/auth.store.ts": {
+    "mtime": 1797231419.521304,
+    "ast_hash": "f708999389d9d4ea60d1f15a11f3d8ff",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/email.service.ts": {
+    "mtime": 1796274871.451712,
+    "ast_hash": "74ec782ca3697535768bd450e473a14b",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/entitlement.service.ts": {
+    "mtime": 1796360567.4952202,
+    "ast_hash": "adf57b66a98510279eaffec92b6d5879",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/google-auth.service.ts": {
+    "mtime": 1796273009.6466804,
+    "ast_hash": "ee71817f5369477d80af51359f72cff5",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/otp.service.ts": {
+    "mtime": 1796273006.1652732,
+    "ast_hash": "8774786193049b05042e09f324c33b02",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/payment.service.ts": {
+    "mtime": 1796273062.0458045,
+    "ast_hash": "16a8dacd8bc264cc80804e3667b14bdf",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/session.service.ts": {
+    "mtime": 1797231419.5993369,
+    "ast_hash": "28a4bcb24185bbb0ff216801bb4a00e6",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/subscription.models.ts": {
+    "mtime": 1796272962.823479,
+    "ast_hash": "9f1da0962c424aa34d9e5732b99be97f",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/auth/token.service.ts": {
+    "mtime": 1796272970.4005616,
+    "ast_hash": "59bd75cd455ab54b603c8b8cfd1631e1",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/distributed/phase9-redis.spec.ts": {
+    "mtime": 1796372173.145637,
+    "ast_hash": "978873d6fb3ab4b06717fc2d50fd8cb0",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/distributed/redis-distributed.service.ts": {
+    "mtime": 1796372169.9273627,
+    "ast_hash": "5ac63b51d0a257a761c0a5b7626fcf62",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/execution/credential-vault.service.ts": {
+    "mtime": 1796368144.0782874,
+    "ast_hash": "d960983c27dc8845615dbd204bf84e3d",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/execution/execution-pipeline.service.ts": {
+    "mtime": 1796372078.1058323,
+    "ast_hash": "65c9a96eada68c36d47643fab2d4d99e",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/execution/execution.router.ts": {
+    "mtime": 1796368207.262383,
+    "ast_hash": "aa27fdfa0f2ceaba74b07d62febb6697",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/execution/execution.types.ts": {
+    "mtime": 1796368141.631989,
+    "ast_hash": "14009ae9eb1d5f3eb13bef223ab4d2bb",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/execution/phase7-execution.spec.ts": {
+    "mtime": 1796368255.2343173,
+    "ast_hash": "8778f2f92614bc93e118b96ec3304bd7",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/execution/sandbox-broker.adapter.ts": {
+    "mtime": 1796368163.1536193,
+    "ast_hash": "09383393fba6a9111d8c7841c1b64b2d",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/indicators/indicators.router.ts": {
+    "mtime": 1796971345.835575,
+    "ast_hash": "6d932b0cbd9bc0a3bb06cde264b3c9a0",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/biquote-provider.service.ts": {
+    "mtime": 1796288162.173918,
+    "ast_hash": "a579b699c6bd5a9f0f65ea32a3498fd3",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/instrument-mapping.service.ts": {
+    "mtime": 1796363867.4387002,
+    "ast_hash": "168ae1471b34c6fa3d3b0adcd7919417",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/instrument-registry.service.ts": {
+    "mtime": 1796363286.5947034,
+    "ast_hash": "efe893f9640f67dd3a0071d51e2386f0",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/instrument.catalog.ts": {
+    "mtime": 1796363860.2840202,
+    "ast_hash": "440d8e3160263d7e6d84816872c2009f",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/live-market-feed.ts": {
+    "mtime": 1796892910.261806,
+    "ast_hash": "c05df169391abfb9581f890bc3a15b83",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/market-quality.service.ts": {
+    "mtime": 1796365144.6989727,
+    "ast_hash": "6bd9c923108be62b91f6500a26dd46aa",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/market.router.ts": {
+    "mtime": 1797401842.036905,
+    "ast_hash": "4914e1659ae3b3a06cbe9869a068c06d",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/market.service.ts": {
+    "mtime": 1797400157.088109,
+    "ast_hash": "4e18098e0a34689bd6b66834e51a4f97",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/multi-timeframe.service.ts": {
+    "mtime": 1796363290.1244593,
+    "ast_hash": "eadbb1cfadf428680a4994487b6901c6",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/phase1-foundation.spec.ts": {
+    "mtime": 1796365172.7680566,
+    "ast_hash": "f8f74036781b655f59b60ce3d806224f",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/search-and-indicators.spec.ts": {
+    "mtime": 1796273326.6327395,
+    "ast_hash": "4125db0995ef62fd5b97d112d444e2b5",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/xauusd-audit.spec.ts": {
+    "mtime": 1796366068.6134453,
+    "ast_hash": "d019e4d2cec28906bb8b9e9a2acd054a",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/xauusd-provider.service.ts": {
+    "mtime": 1796283158.0518043,
+    "ast_hash": "01ea13c4fe68bf27cd3045f2aa9ed851",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ml/ml-client.service.ts": {
+    "mtime": 1796372266.4449606,
+    "ast_hash": "b562d5155ce56f1ef0e98fc5e409f012",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ml/ml-features.service.ts": {
+    "mtime": 1796367719.4297597,
+    "ast_hash": "6338308c280f14777cd7b4e7ddd2656b",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ml/ml-registry.service.ts": {
+    "mtime": 1796372039.364164,
+    "ast_hash": "9a91fc9e505e1f954d1373ce8e201da5",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ml/ml-training.service.ts": {
+    "mtime": 1796367617.5675402,
+    "ast_hash": "d99675d4d5ad5b690653ca57d82ed53b",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ml/ml.router.ts": {
+    "mtime": 1796372270.2638042,
+    "ast_hash": "b95d309b68bcf683887ac32280cb2b81",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ml/ml.types.ts": {
+    "mtime": 1796367595.324923,
+    "ast_hash": "5c59a74b08adedf052c98109d2052b92",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ml/phase6-ml.spec.ts": {
+    "mtime": 1796372285.385436,
+    "ast_hash": "7f748ffbba9bddba0f37c6d716951721",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/notes/notes.router.ts": {
+    "mtime": 1796627891.7215772,
+    "ast_hash": "71c2545ffd18624997e5936ddf040196",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/notes/notes.service.ts": {
+    "mtime": 1796628043.5036945,
+    "ast_hash": "41f8da40c007998a9023676d461473e2",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/persistence/decimal-math.ts": {
+    "mtime": 1796371922.2033947,
+    "ast_hash": "8c435c32943bbf47df2cedbcc2c7662c",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/persistence/domain-persistence.service.ts": {
+    "mtime": 1796450878.3195102,
+    "ast_hash": "268c51400e2f223bfba0e2a1477b2617",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/persistence/pg-repository.service.ts": {
+    "mtime": 1796371925.382421,
+    "ast_hash": "a35fc3ebca9228eba9ba83cd45752910",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/persistence/phase9-persistence.spec.ts": {
+    "mtime": 1796372125.9236999,
+    "ast_hash": "82393181a253da03cdda6c28e1908b0d",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/protected/protected.router.ts": {
+    "mtime": 1796360627.766834,
+    "ast_hash": "fee281579f9d8b2ff9cc71626f91e4da",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/risk-paper/paper-trading.service.ts": {
+    "mtime": 1797400128.7113311,
+    "ast_hash": "82094410e437d22dab99b9efeacf7810",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/risk-paper/phase5-risk-paper.spec.ts": {
+    "mtime": 1796367446.5096552,
+    "ast_hash": "246ac0873e915e9591c2e1636613a8a5",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/risk-paper/risk-manager.service.ts": {
+    "mtime": 1797311295.2559364,
+    "ast_hash": "6bdbfe55a19724503248f7917d294c7c",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/risk-paper/risk-paper.router.ts": {
+    "mtime": 1797312092.22057,
+    "ast_hash": "be45b3bcd9ef874018c1d32851d7ac62",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/risk-paper/risk.types.ts": {
+    "mtime": 1797311175.2039778,
+    "ast_hash": "8bf56af68b35607c3d35e0241892397c",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/saas/billing-metering.service.ts": {
+    "mtime": 1796372093.978107,
+    "ast_hash": "1449b3ef3e37c8535a3a1fbca13167a2",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/saas/notifications-compliance.service.ts": {
+    "mtime": 1796372106.370366,
+    "ast_hash": "f7d2b8e2aa4ff0245c368cd33b0ed8a9",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/saas/payment-gateway.adapter.ts": {
+    "mtime": 1796372619.6350174,
+    "ast_hash": "1d724272ec04bd89f8c6f0c04ce60613",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/saas/phase8-saas.spec.ts": {
+    "mtime": 1796368528.281494,
+    "ast_hash": "6ae0c44e4615a101b462e66f3c1ffd69",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/saas/phase9-providers.spec.ts": {
+    "mtime": 1796372645.489529,
+    "ast_hash": "982627980aad0cabdfcd075bc92af3aa",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/saas/saas.router.ts": {
+    "mtime": 1797318383.8450296,
+    "ast_hash": "ec5fdde57d0ce39c7cf21515f4ab0fdb",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/saas/saas.types.ts": {
+    "mtime": 1796368429.6635294,
+    "ast_hash": "24cbd792bf4dc5a8e3f32151a4bab17a",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/saas/tenant-rbac.service.ts": {
+    "mtime": 1796372085.3140435,
+    "ast_hash": "e5b1ec32efbfe9c4537c6b8ac0c7c3e7",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/backtesting-engine.service.ts": {
+    "mtime": 1797314087.6660278,
+    "ast_hash": "7c21e92deb8b0f0149f8499648c2b310",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/phase3-strategies.spec.ts": {
+    "mtime": 1796366802.245237,
+    "ast_hash": "2c523fc768f4f6b4136fc390277cc237",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/signal-manager.service.ts": {
+    "mtime": 1796372019.3508482,
+    "ast_hash": "8901f547e4c121f75530082ae3be0c94",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategies.router.ts": {
+    "mtime": 1796366799.8252718,
+    "ast_hash": "9a247e68ef5054ada5f2a83b2a2f87b9",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategies/failed-breakout-reversal.strategy.ts": {
+    "mtime": 1796366323.371253,
+    "ast_hash": "9423645198ba1d20ef57dd7fe057385d",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategies/liquidity-sweep-reversal.strategy.ts": {
+    "mtime": 1796366694.871383,
+    "ast_hash": "1466a707ebc66ce93cc642e0035ca094",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategies/ob-fvg-confluence.strategy.ts": {
+    "mtime": 1796366746.295757,
+    "ast_hash": "498894f2ff60c1b66b3d34ae40071c00",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategies/opening-range-breakout.strategy.ts": {
+    "mtime": 1796366316.6151695,
+    "ast_hash": "95f435033af21f37107039df8dcd1ee9",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategies/trend-continuation.strategy.ts": {
+    "mtime": 1796366771.2075913,
+    "ast_hash": "c22e8513af19824f9c1d7f1d3ad92b18",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategies/vwap-mean-reversion.strategy.ts": {
+    "mtime": 1796366320.16263,
+    "ast_hash": "9fd422f41e1c272cb549ece164457547",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategy-helpers.ts": {
+    "mtime": 1796366270.6502583,
+    "ast_hash": "1e8eff9301b5aa9e4831424311533baf",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategy-registry.ts": {
+    "mtime": 1796366338.6262724,
+    "ast_hash": "45f8319a9cedd5af215fe6df71f0d828",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategy.service.ts": {
+    "mtime": 1796360631.0651586,
+    "ast_hash": "484c9455e98dc62b2db88f14cef1022c",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies/strategy.types.ts": {
+    "mtime": 1796366622.586049,
+    "ast_hash": "cb00a84885afc08dc04c57ae45a70584",
+    "semantic_hash": ""
+  },
+  "apps/server/src/phase9-benchmark.spec.ts": {
+    "mtime": 1796372722.8918085,
+    "ast_hash": "880e415b7ef8c7c1378eb0a929d03dd4",
+    "semantic_hash": ""
+  },
+  "apps/server/src/phase9-e2e-integration.spec.ts": {
+    "mtime": 1796372527.5335538,
+    "ast_hash": "878e7e7810c6851c2a2f4d6f6fbf2f9b",
+    "semantic_hash": ""
+  },
+  "apps/server/test/server.spec.ts": {
+    "mtime": 1796273405.081876,
+    "ast_hash": "cf62bd90a0cbfbc29661c51bcc4ffd7c",
+    "semantic_hash": ""
+  },
+  "apps/server/tsconfig.json": {
+    "mtime": 1795844605.627367,
+    "ast_hash": "4584824361a42a6a825a11c38e2ae7ed",
+    "semantic_hash": ""
+  },
+  "apps/web/angular.json": {
+    "mtime": 1795844662.1325908,
+    "ast_hash": "2d85935a19ce25e7db23bd9f7ae8b083",
+    "semantic_hash": ""
+  },
+  "apps/web/jest.config.js": {
+    "mtime": 1795844903.4030478,
+    "ast_hash": "0357a73d729ac508dcd3960d8b0de451",
+    "semantic_hash": ""
+  },
+  "apps/web/package.json": {
+    "mtime": 1796628442.7884903,
+    "ast_hash": "a453c47c840b02247e55796982a64a66",
+    "semantic_hash": ""
+  },
+  "apps/web/proxy.conf.json": {
+    "mtime": 1796628442.7546003,
+    "ast_hash": "48772bed58c3f0afd4b9cf76141d3105",
+    "semantic_hash": ""
+  },
+  "apps/web/setup-jest.ts": {
+    "mtime": 1795844903.4241467,
+    "ast_hash": "3c32c4ee7d673237363cf10091f4d068",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/app.component.ts": {
+    "mtime": 1797315331.4902391,
+    "ast_hash": "183da7857bf1436ecd190781135cb9b0",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/app.config.ts": {
+    "mtime": 1796273523.1618223,
+    "ast_hash": "495e2559f8f9310403a280dbe26adbea",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/app.routes.ts": {
+    "mtime": 1797228666.3723037,
+    "ast_hash": "786d2be0fa99e5422d153a309d24ead0",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/auth/auth-state.service.ts": {
+    "mtime": 1796273481.492828,
+    "ast_hash": "a76009eff33ddc6e0c721796bcd0cfbd",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/auth/auth.guard.ts": {
+    "mtime": 1797224234.3982782,
+    "ast_hash": "9c8d248d9f4530088534f56b26bc2add",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/auth/auth.interceptor.ts": {
+    "mtime": 1797224297.6948593,
+    "ast_hash": "da26ed2a2e4830d180e7459e0d91c24c",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/auth/auth.models.ts": {
+    "mtime": 1796273477.9605129,
+    "ast_hash": "b79871df8bf852b18589aad0a727cd11",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/auth/auth.service.ts": {
+    "mtime": 1796273488.3814757,
+    "ast_hash": "729cac5a827f9434bd35c4f84aa71963",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/auth/session-sync.service.ts": {
+    "mtime": 1796273484.9172175,
+    "ast_hash": "e0de71bd35f5fa6ac18a1de7cf3ded4e",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/services/keyboard-shortcut.service.ts": {
+    "mtime": 1796107463.8000033,
+    "ast_hash": "52cbead660ad8e4c2a5a8cfa4505e216",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/services/notification.service.ts": {
+    "mtime": 1795845172.0794191,
+    "ast_hash": "f0fc84685f0a91ed8b90cf05d097cd9d",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/state/theme.registry.ts": {
+    "mtime": 1797319057.5573497,
+    "ast_hash": "22e9ca136af30397ea641700c08454d4",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/state/workstation.state.spec.ts": {
+    "mtime": 1796190564.6194608,
+    "ast_hash": "62ad6ab4d2efb4f05c44924fa00215dc",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/core/state/workstation.state.ts": {
+    "mtime": 1797832952.2537403,
+    "ast_hash": "54d1655e292aaa888e5b778b24cadd28",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/admin/admin-dashboard.component.ts": {
+    "mtime": 1797401067.3025308,
+    "ast_hash": "b77c45965f393e4da39cf2834409a476",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/admin/admin.guard.ts": {
+    "mtime": 1797230836.0355213,
+    "ast_hash": "6da2c09bca10cf13a8cdad41a0f23c98",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/admin/services/admin-api.service.ts": {
+    "mtime": 1797401854.641743,
+    "ast_hash": "9ffeba7c0f2f64ccc3b8850a73964a34",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ai-assistant/ai-intelligence.component.ts": {
+    "mtime": 1796367149.0711155,
+    "ast_hash": "8939ae649540daa7cfe35685898be85d",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ai-assistant/components/ai-assistant-dock.component.ts": {
+    "mtime": 1796113463.8791504,
+    "ast_hash": "27bfbc03e40e9fc5fbdd0fd3bb97c750",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ai-assistant/models/ai-assistant.models.ts": {
+    "mtime": 1796020173.0677598,
+    "ast_hash": "1766b0e0ba56e011d8b1ca0644199946",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ai-assistant/services/ai-assistant.service.ts": {
+    "mtime": 1796020196.466537,
+    "ast_hash": "f0805f4779d3489d1587152d0e79aeca",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ai-assistant/services/ai-assistant.spec.ts": {
+    "mtime": 1796020309.6527448,
+    "ast_hash": "6c0b6e7ee3c6109a4d7b064104172f25",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/alerts/alerts.component.ts": {
+    "mtime": 1795845191.7415512,
+    "ast_hash": "27a2ff6fb42c67187084fe02445db918",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/alerts/components/alert-modal.component.ts": {
+    "mtime": 1796113459.0210035,
+    "ast_hash": "6de6d753620f4c39187c8f30464f2d4a",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/alerts/models/alert.models.ts": {
+    "mtime": 1796013772.6178095,
+    "ast_hash": "951f5dcba088b8ee5f1e18e422530867",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/alerts/services/alert-state.service.ts": {
+    "mtime": 1796881614.720672,
+    "ast_hash": "568795e7c194d7b3c8f24f36f7611e30",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/alerts/services/alert.spec.ts": {
+    "mtime": 1796013975.3669598,
+    "ast_hash": "f2d66db6409a5a0d47e935b24cded8ca",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/auth/auth-modal.component.ts": {
+    "mtime": 1796273595.0291357,
+    "ast_hash": "ff6f38c57b175d3b8aadb135813ab609",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/components/chart-container.component.ts": {
+    "mtime": 1797832952.7836325,
+    "ast_hash": "c99ec3ddcc6eff91c1246de2efaccb82",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/components/chart-context-menu.component.ts": {
+    "mtime": 1797319124.3932106,
+    "ast_hash": "54d12ad2c19a9f48e606854be5cbcf40",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/components/chart-floating-nav.component.ts": {
+    "mtime": 1796197123.312917,
+    "ast_hash": "122643b9b6bfad401fc11f116c5ec777",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/components/chart-navigation.spec.ts": {
+    "mtime": 1796190637.2784677,
+    "ast_hash": "28585743aa6d29b5ec0b3cc0262e8e08",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/components/chart-settings-modal.component.ts": {
+    "mtime": 1797319124.1902251,
+    "ast_hash": "f6c4207e82d5d97a787da62b38db770f",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/components/xauusd-diagnostic-panel.component.ts": {
+    "mtime": 1796283378.7982664,
+    "ast_hash": "9dd73e78d7271efe4f135e51bc2d8945",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/drawing/components/drawing-toolbar-floating.component.ts": {
+    "mtime": 1796193990.6906574,
+    "ast_hash": "390f0a184da52572d4a7ece736a6171a",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/drawing/drawing-engine.spec.ts": {
+    "mtime": 1796193153.2658727,
+    "ast_hash": "88270c78f9ba9bf227d39142b3141610",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/drawing/engine/drawing-registry.ts": {
+    "mtime": 1797232619.3223872,
+    "ast_hash": "87d4f687c9f342390754e592941d5660",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/drawing/engine/drawing-tools-extended.ts": {
+    "mtime": 1797232619.4007382,
+    "ast_hash": "34bac10b74cc1716f119b59d11bae419",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/drawing/engine/geometry-math.ts": {
+    "mtime": 1795850350.0468273,
+    "ast_hash": "9e27202b3ceae45079ac83f6637ed97e",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/drawing/models/drawing-models.ts": {
+    "mtime": 1796191330.6839733,
+    "ast_hash": "0791bd6e51d3cee3cb8497226b9ad54e",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/drawing/services/drawing-state.service.ts": {
+    "mtime": 1796193894.9072936,
+    "ast_hash": "e94f556a0c09ce0b0a9377f6a7a789db",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/chart-renderer.ts": {
+    "mtime": 1797319081.3530006,
+    "ast_hash": "d13347440fe6e6e2fb4053a055a70400",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/chart-type-transformers.spec.ts": {
+    "mtime": 1795853230.0905323,
+    "ast_hash": "c7dae953e1bf6088dd3f532d1af82786",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/chart-type-transformers.ts": {
+    "mtime": 1795853291.2730062,
+    "ast_hash": "4ec83108dae3574087e0db4f175b2504",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/coordinate-transformer.spec.ts": {
+    "mtime": 1795845743.0619073,
+    "ast_hash": "9447ce8fedf2fffe1bda8bb974863463",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/coordinate-transformer.ts": {
+    "mtime": 1797232619.257272,
+    "ast_hash": "a268cd7b2f2126c99b6164f7ed43998c",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/live-candle-aggregator.spec.ts": {
+    "mtime": 1796020694.4763787,
+    "ast_hash": "3c3ef75e7b6db3c9ccb31fc626207396",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/live-candle-aggregator.ts": {
+    "mtime": 1796282704.2236245,
+    "ast_hash": "d883aad9fa47893506db3d30051d13e0",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/scale-ticks.spec.ts": {
+    "mtime": 1796189571.8664975,
+    "ast_hash": "265b31f23dc998844a06bf4bb07e62d9",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/scale-ticks.ts": {
+    "mtime": 1796286248.3140903,
+    "ast_hash": "6ef201bdd7ba80340253d8cc746f9076",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/indicators/components/custom-indicator-builder.component.ts": {
+    "mtime": 1796971528.034868,
+    "ast_hash": "0e829e9eba2c676e3dfd39c63a017e19",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/indicators/components/indicator-modal.component.ts": {
+    "mtime": 1796287886.8431497,
+    "ast_hash": "bb931960e0a45a3b16c0c0c8833f23a4",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/indicators/components/indicator-settings-modal.component.ts": {
+    "mtime": 1796185997.4385521,
+    "ast_hash": "8adc3f1ad6147dd29a641f42dfffb5ab",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/indicators/engine/formula-engine.ts": {
+    "mtime": 1796185841.3233774,
+    "ast_hash": "ec3b2ce305b37d043eca91164571bcef",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/indicators/engine/indicator-math.ts": {
+    "mtime": 1796185772.804113,
+    "ast_hash": "1bb52b88de5230802730cc005789f3ba",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/indicators/engine/indicator-registry.ts": {
+    "mtime": 1796197828.7794328,
+    "ast_hash": "8fb9927528eb34a73773d4a80f6fe6fe",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/indicators/indicators.spec.ts": {
+    "mtime": 1796194739.7093577,
+    "ast_hash": "ee108155d3dd5b5a396fb62bccdf63ba",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/indicators/models/indicator-models.ts": {
+    "mtime": 1796197820.700284,
+    "ast_hash": "536e83b5f6f664f4fd1123489763daa4",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/indicators/services/indicator-state.service.ts": {
+    "mtime": 1797224569.3165078,
+    "ast_hash": "76f813d5a78c618a969a6901bf211198",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/models/chart-models.ts": {
+    "mtime": 1797319057.4168673,
+    "ast_hash": "a9d908295dd242740c6c3604ecf3b16b",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/models/timeframe-models.spec.ts": {
+    "mtime": 1795849309.9402697,
+    "ast_hash": "8f74a7d1217834f515ccd3a9d0735f4a",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/models/timeframe-models.ts": {
+    "mtime": 1796018321.9291909,
+    "ast_hash": "3341b157f612bdf7c71948493fbf6fee",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/multi-chart/components/layout-selector-modal.component.ts": {
+    "mtime": 1795854102.013222,
+    "ast_hash": "4856d0c6f15c9b211945f6d1cc3abf7b",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/multi-chart/models/multi-chart.models.ts": {
+    "mtime": 1795853988.489654,
+    "ast_hash": "44478abd8b27ae241ee65b629d7b4dfd",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/multi-chart/services/multi-chart-sync-bus.service.ts": {
+    "mtime": 1795853679.165608,
+    "ast_hash": "5c0a97698f322ba2d2efae0c59f436c8",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/multi-chart/services/multi-chart-workspace.service.spec.ts": {
+    "mtime": 1796190634.6046548,
+    "ast_hash": "fb1702881edafac66bfd88f968f03409",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/multi-chart/services/multi-chart-workspace.service.ts": {
+    "mtime": 1796190666.9822247,
+    "ast_hash": "b72e36b145cb98cd429b80c385cea116",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/replay/components/chart-replay-toolbar.component.ts": {
+    "mtime": 1796026414.6323216,
+    "ast_hash": "54884f70031fef997ff7af9b0f0c1de5",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/replay/models/replay.models.ts": {
+    "mtime": 1796015925.3582723,
+    "ast_hash": "abec260e8ffe764ad7aef8bc741edb5b",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/replay/services/replay-state.service.ts": {
+    "mtime": 1796015939.9224014,
+    "ast_hash": "6530b9873d690af9725ba4eb1fa89f79",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/replay/services/replay.spec.ts": {
+    "mtime": 1796015955.4627075,
+    "ast_hash": "4ce87948ace462faa6799e3040ebb22e",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/services/chart-market-data.service.ts": {
+    "mtime": 1797311234.3139527,
+    "ast_hash": "31dcaabfc9c53a34071c409c49c8f82b",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/services/quant-analysis.service.ts": {
+    "mtime": 1796372388.4591148,
+    "ast_hash": "6c059f433570044438512b40428ed5fc",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/execution-center/execution-center.component.ts": {
+    "mtime": 1796368233.639714,
+    "ast_hash": "c5c7deaa61a1ca1fc45d29d722f2e499",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/market-tools/components/economic-calendar-dock.component.ts": {
+    "mtime": 1796017049.9236171,
+    "ast_hash": "85743805db7648263ebf269acc3c4711",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/market-tools/components/market-overview-dock.component.ts": {
+    "mtime": 1796113408.6672912,
+    "ast_hash": "02c6f8ff1a7fb197a33b0c2b8b030297",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/market-tools/services/advanced-market-tools.service.ts": {
+    "mtime": 1796017017.2897215,
+    "ast_hash": "44dd809aa34b98d9906e75c4729d9adb",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/market-tools/services/advanced-market-tools.spec.ts": {
+    "mtime": 1796017101.2783668,
+    "ast_hash": "1446863fcedf360e375c3413682099f6",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ml-lab/ml-lab.component.ts": {
+    "mtime": 1797318951.1560214,
+    "ast_hash": "f75906ba0e06035e8e972bcb293f96d6",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/notes/trading-notes.component.ts": {
+    "mtime": 1796627947.782441,
+    "ast_hash": "f552616c51e1c76af3e7eaaa74c969c2",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/paper-trading/paper-trading.component.ts": {
+    "mtime": 1797313206.974675,
+    "ast_hash": "b9099e04ae0784304d6aba6b2a1deae3",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/saas-portal/saas-portal.component.ts": {
+    "mtime": 1796368507.270475,
+    "ast_hash": "ad2342f29f26fb3ebff560687e240462",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/screener/components/market-screener.component.ts": {
+    "mtime": 1795855588.5635161,
+    "ast_hash": "04e115d9639d6c875c870b1ff0f1e0c0",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/screener/engine/screener-registry.ts": {
+    "mtime": 1795855679.7240639,
+    "ast_hash": "393e3678df6e45c6e80469c5a24c2ccf",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/screener/models/screener.models.ts": {
+    "mtime": 1795855491.532401,
+    "ast_hash": "24bf9f70ccb88408c917ce18fde56130",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/screener/screener.component.ts": {
+    "mtime": 1795845191.721767,
+    "ast_hash": "fe5e5d45ed638f5e30f0a40686e65ab0",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/screener/services/screener-state.service.ts": {
+    "mtime": 1795855550.437888,
+    "ast_hash": "91cd314e539d03259a65f6abb13bd2ee",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/screener/services/screener.spec.ts": {
+    "mtime": 1795855705.233433,
+    "ast_hash": "6246731cb09c16da80499bb48aa9730c",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/settings/settings.component.ts": {
+    "mtime": 1795845191.7882538,
+    "ast_hash": "df4da252f8e0bdafdca9b2126e4846c2",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy-lab/strategy-api.service.ts": {
+    "mtime": 1796980358.448254,
+    "ast_hash": "41f0376e5d78c71443d86df5a08b222d",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy-lab/strategy-lab.component.ts": {
+    "mtime": 1796980619.502499,
+    "ast_hash": "e158d89821adf1ff18449b29f5da4fef",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy/components/strategy-lab.component.ts": {
+    "mtime": 1796016550.5358684,
+    "ast_hash": "79d0caccccde2388eaac21b8020e6aef",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy/engine/backtest.spec.ts": {
+    "mtime": 1796016370.9182432,
+    "ast_hash": "af6fa0a40c3c315bf3fce7fa169c32d7",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy/engine/backtesting-engine.ts": {
+    "mtime": 1796016238.959666,
+    "ast_hash": "73ffa428c409b3a64703a5b93f89ce6a",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy/models/strategy.models.ts": {
+    "mtime": 1796016199.1798773,
+    "ast_hash": "c92edbd5650b05d6414269b37aef36a8",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy/registry/strategy-registry.ts": {
+    "mtime": 1796016256.9683003,
+    "ast_hash": "0034312e93439a339f497d2354d809d0",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy/services/strategy-state.service.ts": {
+    "mtime": 1796016265.8750927,
+    "ast_hash": "e57db3872e82760b04eb1339cb48ea10",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/subscription/components/plan-modal.component.ts": {
+    "mtime": 1796113406.0800128,
+    "ast_hash": "3adeca9c5e21ef691994a6947643f72d",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/subscription/components/user-profile-modal.component.ts": {
+    "mtime": 1796113423.339128,
+    "ast_hash": "cd1554455f3642153529b0ee72520ab3",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/subscription/models/subscription.models.ts": {
+    "mtime": 1796021138.1699011,
+    "ast_hash": "667fc8b5657dc7628315e6b62e0378ab",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/subscription/services/subscription-state.service.ts": {
+    "mtime": 1796273834.872758,
+    "ast_hash": "e764b6b0d84e15d2686765601959873c",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/subscription/services/subscription.spec.ts": {
+    "mtime": 1796273775.441452,
+    "ast_hash": "7601de92147afdd91f3d1be25c4a6b88",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/watchlist/components/symbol-search-modal.component.ts": {
+    "mtime": 1796286657.5020902,
+    "ast_hash": "cd76cfe60d7cbccf85250f72e9048ae6",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/watchlist/models/watchlist.models.ts": {
+    "mtime": 1796185664.4901378,
+    "ast_hash": "9c80ac8d82273d329cee054c62a50070",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/watchlist/services/instrument-search.service.ts": {
+    "mtime": 1796185669.6893635,
+    "ast_hash": "051505e49dd99352db17f9abfadd2c03",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/watchlist/services/symbol-search.spec.ts": {
+    "mtime": 1796186164.0830312,
+    "ast_hash": "cd7a159f38c57999be4adea485a1e529",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/watchlist/services/watchlist-state.service.ts": {
+    "mtime": 1796106280.3811605,
+    "ast_hash": "66446aa92db9c44986798718fdc33fc9",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/watchlist/services/watchlist.spec.ts": {
+    "mtime": 1795855040.0448506,
+    "ast_hash": "b05ce16d8fbbf3064fcf2ed4ae961999",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/layout/bottom-panel.component.ts": {
+    "mtime": 1797318579.68403,
+    "ast_hash": "d4f436a016956294d4a2f7d15427b9fe",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/layout/chart-viewport.component.ts": {
+    "mtime": 1795854141.8267431,
+    "ast_hash": "ddc85c29626c2955860af546389c7ace",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/layout/left-dock.component.ts": {
+    "mtime": 1796273698.7519734,
+    "ast_hash": "64dac9f4160c4a6c8f867b094c65ce1c",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/layout/left-dock.icons.ts": {
+    "mtime": 1796193114.4568696,
+    "ast_hash": "f29bbb21b5136dd3d117681155041dbe",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/layout/left-dock.palette.ts": {
+    "mtime": 1796191605.3533902,
+    "ast_hash": "bbeef5450a560800d3a2422b55edd90f",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/layout/right-dock.component.ts": {
+    "mtime": 1797832952.5158322,
+    "ast_hash": "b7bb1615bc265160e8021df3580709de",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/layout/top-header.component.ts": {
+    "mtime": 1796968810.3737621,
+    "ast_hash": "69c77c1197fa4f47f127c4e2ab72516a",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/layout/workspace-nav.component.ts": {
+    "mtime": 1796372375.4531593,
+    "ast_hash": "52d2c574da15f404bf986ad1e97e3f2a",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/phase9-components.spec.ts": {
+    "mtime": 1797318684.9878323,
+    "ast_hash": "8ea029c0fccbd5d7d3cc29ac77b5fa80",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/shared/components/empty-state.component.ts": {
+    "mtime": 1797318493.0704384,
+    "ast_hash": "47ea4fafc77481be33354079d4f7c3d4",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/shared/components/error-state.component.ts": {
+    "mtime": 1795845172.0550718,
+    "ast_hash": "f701ca707fac2af6ccaf93473e4a8ba1",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/shared/components/loading-state.component.ts": {
+    "mtime": 1795845172.0307972,
+    "ast_hash": "2bf3dd0b59e8e44c5e6f58becea57dda",
+    "semantic_hash": ""
+  },
+  "apps/web/src/main.ts": {
+    "mtime": 1795844673.8690739,
+    "ast_hash": "c986c915181c0d91d6ea1af9fc003131",
+    "semantic_hash": ""
+  },
+  "apps/web/tsconfig.app.json": {
+    "mtime": 1795844662.1945064,
+    "ast_hash": "11fdf0526cebc0881c7f14658660f3ef",
+    "semantic_hash": ""
+  },
+  "apps/web/tsconfig.json": {
+    "mtime": 1795844662.1814682,
+    "ast_hash": "a4c2abbb8380e6ba36fee4922ac640dc",
+    "semantic_hash": ""
+  },
+  "apps/web/tsconfig.spec.json": {
+    "mtime": 1795844903.442318,
+    "ast_hash": "974e459c16f421199e7d85ad91cbe196",
+    "semantic_hash": ""
+  },
+  "infra/postgres/init.sql": {
+    "mtime": 1795844595.7184825,
+    "ast_hash": "bb03bad01f0155c242308814d3bb0c26",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1797222346.0494194,
+    "ast_hash": "a1f843141a93786632a02a43d695db7b",
+    "semantic_hash": ""
+  },
+  "services/ml-service/app/features.py": {
+    "mtime": 1796367577.5148134,
+    "ast_hash": "b46c63577fad09224b64e76f21b6c7d0",
+    "semantic_hash": ""
+  },
+  "services/ml-service/app/main.py": {
+    "mtime": 1797318182.717862,
+    "ast_hash": "482bb62fd25ab241ae5ad0298979f655",
+    "semantic_hash": ""
+  },
+  "services/ml-service/app/training.py": {
+    "mtime": 1796372235.9296274,
+    "ast_hash": "c8a9554ae15f63e9eec87c3c5058cefa",
+    "semantic_hash": ""
+  },
+  "services/ml-service/tests/test_ml_service.py": {
+    "mtime": 1796372242.9937973,
+    "ast_hash": "cd33a600211f4ee12217b46d9e8e940b",
+    "semantic_hash": ""
+  },
+  "tests/load/phase9-k6.js": {
+    "mtime": 1796372719.3147905,
+    "ast_hash": "881da1642db9b96605251c73f9b6f940",
+    "semantic_hash": ""
+  },
+  ".agents/rules/graphify.md": {
+    "mtime": 1796880396.6311948,
+    "ast_hash": "a0e4d192b9e2e17256124dbfc8e24e6a",
+    "semantic_hash": ""
+  },
+  ".agents/workflows/graphify.md": {
+    "mtime": 1796880396.6311948,
+    "ast_hash": "a831cf3669f1e6ab85d8a80ebe655f99",
+    "semantic_hash": ""
+  },
+  ".github/workflows/ci-cd.yml": {
+    "mtime": 1797402204.1281297,
+    "ast_hash": "aec9caa40d018bbc8ad9280e4d5df791",
+    "semantic_hash": ""
+  },
+  "DESIGN.md": {
+    "mtime": 1797319136.382904,
+    "ast_hash": "97cb948f2cbff4b4aec24945680ed61b",
+    "semantic_hash": ""
+  },
+  "apps/server/data/dev-mailbox.txt": {
+    "mtime": 1796375753.6716704,
+    "ast_hash": "6f531ebac4265902852257a2b929c0cd",
+    "semantic_hash": ""
+  },
+  "apps/web/src/index.html": {
+    "mtime": 1797224596.8059542,
+    "ast_hash": "156cf21d6a035635ec7fd5c4d92e264e",
+    "semantic_hash": ""
+  },
+  "docker-compose.yml": {
+    "mtime": 1797230836.0885649,
+    "ast_hash": "9f3084896ac9c28a722c2edad961e9ce",
+    "semantic_hash": ""
+  },
+  "services/ml-service/requirements.txt": {
+    "mtime": 1796372233.2716203,
+    "ast_hash": "cb185293b2958fe9abf359ba116f6cd4",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/analysis/orderflow-engine.service.ts": {
+    "mtime": 1796881729.8356218,
+    "ast_hash": "1c4bbd7eda757c17050ac7d00d1e6d22",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/orderflow.router.ts": {
+    "mtime": 1796885281.2960353,
+    "ast_hash": "0d013feefcd8eb63c9a68583ca9b8cb6",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/vendor/aggressor.js": {
+    "mtime": 1796881551.0367012,
+    "ast_hash": "bfa5a039b84064d837c84dbf13b072d6",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/vendor/defaults.js": {
+    "mtime": 1796881550.3669832,
+    "ast_hash": "d757fec55b39e802c7f62cd70bde8a47",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/vendor/flow.js": {
+    "mtime": 1796881551.4089606,
+    "ast_hash": "54c07adcc55621558d4994c62073c81b",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/vendor/orderblock-ranking.js": {
+    "mtime": 1796881552.204378,
+    "ast_hash": "288e2a0bccefe3bfd4132ba2631f13d8",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/vendor/orderblocks.js": {
+    "mtime": 1796881551.8221102,
+    "ast_hash": "18c5757911e324e3747b6a901043f063",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/vendor/sample-fixture.js": {
+    "mtime": 1796881549.9896014,
+    "ast_hash": "ba849820336f20eff3768698d00316a4",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/vendor/signals.js": {
+    "mtime": 1796881552.9704714,
+    "ast_hash": "d0de0d7023ec0c10e5ee8ca9f930e915",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/orderflow/orderblock-scanner.component.ts": {
+    "mtime": 1796969231.2576752,
+    "ast_hash": "a1aa8a7290f2e00f3441f31132cfece1",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/orderflow-scanner.service.ts": {
+    "mtime": 1796892491.9884841,
+    "ast_hash": "ad289debfc1bed8f6c5612b7227cf66b",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/orderflow-scanner.spec.ts": {
+    "mtime": 1796885512.58501,
+    "ast_hash": "610d78de2cb91411acb63bc19e8ddbec",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/orderflow/orderflow.types.ts": {
+    "mtime": 1796892491.9037044,
+    "ast_hash": "c8d6ab712c250a0faa960a0fce977659",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/orderflow/instrument-matrix.component.ts": {
+    "mtime": 1796885876.1390247,
+    "ast_hash": "14d88d929b1b3db39ebcd83c6415d8d7",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/orderflow/market-flow-map.component.ts": {
+    "mtime": 1796885323.273268,
+    "ast_hash": "f74033892c0f11cfd538e28514d1f750",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/orderflow/setup-card.component.ts": {
+    "mtime": 1796885876.4742641,
+    "ast_hash": "c71e8aa932a9cab2f4033c81276d979c",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/breakout/breakout-scanner.service.ts": {
+    "mtime": 1797314135.9890785,
+    "ast_hash": "b80b5d56c29cae845877e8c6c769d022",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/breakout/breakout-scanner.spec.ts": {
+    "mtime": 1796892558.8007226,
+    "ast_hash": "a823c190def72f6cb9f7db2086bb251a",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/breakout/breakout.router.ts": {
+    "mtime": 1796965474.612521,
+    "ast_hash": "dcc912a6b305edf5e4cfe2c85518e884",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/breakout/breakout.types.ts": {
+    "mtime": 1797314170.0634913,
+    "ast_hash": "2676a53827e812e02693a86aab4d0459",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/breakout/breakout-terminal.component.ts": {
+    "mtime": 1796968427.0948887,
+    "ast_hash": "d098ac0abc54321da9fb9d62e90204f9",
+    "semantic_hash": ""
+  },
+  "services/ml-service/app/timemachine.py": {
+    "mtime": 1797315019.6291437,
+    "ast_hash": "c7a09d568d1c478c7d94cce3235aa102",
+    "semantic_hash": ""
+  },
+  "services/ml-service/tests/test_timemachine.py": {
+    "mtime": 1796890626.2983937,
+    "ast_hash": "133acb7bba884fb4139f766e0a7044ab",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/breakout/breakout-strategies.ts": {
+    "mtime": 1797314170.186803,
+    "ast_hash": "92452adf7cee9055c2df55f2d2b8ff0e",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/breakout/breakout-strategy-guide.ts": {
+    "mtime": 1796892541.1441154,
+    "ast_hash": "a4cd595b1d725d8c4fce8ad76f93a019",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/breakout/breakout-backtest.service.ts": {
+    "mtime": 1796965804.0337293,
+    "ast_hash": "e7d7d242d9b8c0f5769742e9ce983f59",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/breakout/breakout-backtest.spec.ts": {
+    "mtime": 1796965723.978005,
+    "ast_hash": "7f6746d3f6c3b765bd740ab32c64147b",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/breakout/breakout-chart.component.ts": {
+    "mtime": 1796978583.3518023,
+    "ast_hash": "79fdcd612765409da1f26772a74edf2e",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/breakout/breakout-models.ts": {
+    "mtime": 1796965753.928066,
+    "ast_hash": "ade70afc36c5c5c8e6f2f49cd0593f3d",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/breakout/breakout-terminal.component.spec.ts": {
+    "mtime": 1796968437.4484222,
+    "ast_hash": "a34bfedc7fd0783d916b277b9a8a6cfc",
+    "semantic_hash": ""
+  },
+  "data/xauusd-1m-bars.json": {
+    "mtime": 1797833089.85496,
+    "ast_hash": "eb90c5ddf0ce598218c208ac19452854",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/breakout/breakout-terminal.component.html": {
+    "mtime": 1796969231.2012646,
+    "ast_hash": "f08627731bfc8ed835a1de4fd12b27ed",
+    "semantic_hash": ""
+  },
+  "data/dev-mailbox.txt": {
+    "mtime": 1797231638.6014423,
+    "ast_hash": "2bc169c5fc5428d1a001d6117a723213",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/overview/market-overview.component.ts": {
+    "mtime": 1796968384.6292427,
+    "ast_hash": "a280e8d72e262285d9cfea4d8f8dd4ef",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/overview/overview-shell.component.ts": {
+    "mtime": 1797228666.4305696,
+    "ast_hash": "f401c99f139c7fe8f8d881a1c7058b7a",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/indicators/engine/pine-script-compiler.ts": {
+    "mtime": 1796971345.780327,
+    "ast_hash": "ecc00d50f8ff35949724395a9a2629c8",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/data-capability.service.ts": {
+    "mtime": 1796979995.4412272,
+    "ast_hash": "7f51ed3d2e00075d1321582891278e52",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/deterministic-fixtures.service.ts": {
+    "mtime": 1796980285.1223886,
+    "ast_hash": "8d6ad2aacbb3b43d2eac672f452dbc7b",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/optimization-v2.service.ts": {
+    "mtime": 1796979839.3066475,
+    "ast_hash": "8ecca1737f95bf3952a635e75e500189",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/options-lifecycle-engine.service.ts": {
+    "mtime": 1796980243.3487065,
+    "ast_hash": "d7a6b26f77319cf03fae6a8dae1758c3",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/pairs-grid-engine.service.ts": {
+    "mtime": 1796979804.5333016,
+    "ast_hash": "f563e961de5bc246f8ec4d91e7009e00",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/persistence-v2.service.ts": {
+    "mtime": 1796979995.3222592,
+    "ast_hash": "ba6ff2ba4a347b6d4a6926124994c6fe",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/shared-accounting.service.ts": {
+    "mtime": 1796979671.4413378,
+    "ast_hash": "152af45d3727a93c54c13cca6644c408",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/single-instrument-strategies.service.ts": {
+    "mtime": 1796979995.5596168,
+    "ast_hash": "d4e0f5e8064f952c24882075482dc7a4",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/strategies-v2.router.ts": {
+    "mtime": 1796980045.9342132,
+    "ast_hash": "5d7942c08fb4c91415801ac4072f99a9",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/strategies-v2.spec.ts": {
+    "mtime": 1796980197.1516185,
+    "ast_hash": "edefd517501acc391d32bf0d2bdf2643",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/strategy-catalog-v2.service.ts": {
+    "mtime": 1796979671.364411,
+    "ast_hash": "98cb6d1fbedbdea8423a543bc5519f27",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/strategies-v2/strategy-v2.types.ts": {
+    "mtime": 1796979609.8177667,
+    "ast_hash": "a17013c1dc80e073f660a821048ad7d6",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy-lab/strategy-lab.component.spec.ts": {
+    "mtime": 1796980442.0801265,
+    "ast_hash": "a86829d45acfaeeac7d0df59bd19983a",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy-lab/strategy-v2.models.ts": {
+    "mtime": 1796980326.0575323,
+    "ast_hash": "3d82060a64aeacdc73b0b4eca94cad4d",
+    "semantic_hash": ""
+  },
+  "e2e/strategies-v2.spec.ts": {
+    "mtime": 1797224641.62574,
+    "ast_hash": "69b281955c13470a2709bc6416baa237",
+    "semantic_hash": ""
+  },
+  "playwright.config.ts": {
+    "mtime": 1797229736.7929199,
+    "ast_hash": "e49dc87454ed5a7dbb14bf962decaefa",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/strategy-lab/strategy-lab.component.html": {
+    "mtime": 1796980422.208954,
+    "ast_hash": "4eaa86aff4f8f00a4c83cf4db521961a",
+    "semantic_hash": ""
+  },
+  "apps/server/src/migrations/ascentai.migration.ts": {
+    "mtime": 1797227956.127103,
+    "ast_hash": "ce0e0aabd5e9b73b20fcdc39d6eb672e",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/providers/ai-provider.interface.ts": {
+    "mtime": 1797227886.6285975,
+    "ast_hash": "43a4fcb95c25114d5f2f87dc40b4679e",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/providers/ai-response-validator.ts": {
+    "mtime": 1797315103.1514862,
+    "ast_hash": "e038529711c81ef226d8855037f1dfaa",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/providers/ollama-health.service.ts": {
+    "mtime": 1797227886.673539,
+    "ast_hash": "f64bdb85c313cd836b9db1447e4c3779",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/providers/ollama.provider.ts": {
+    "mtime": 1797227886.803532,
+    "ast_hash": "82356bb7e99710759d6552e3ac61b32d",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ai/providers/ollama.types.ts": {
+    "mtime": 1797227886.5765827,
+    "ast_hash": "d1d02a1e4baf5a6f987fabe87f5905fc",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/agent-memory.service.ts": {
+    "mtime": 1797228014.606856,
+    "ast_hash": "8eceb0d524a493b4050fc9e6f07c3779",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/agent-orchestrator.service.ts": {
+    "mtime": 1797311656.2463932,
+    "ast_hash": "d605325dbd99a1eeeeb8dd9ae8b9536b",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/agent-persistence.service.ts": {
+    "mtime": 1797229574.1667309,
+    "ast_hash": "7b931bf1cd3bea4cc46ade9a34217d18",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/agent-registry.service.ts": {
+    "mtime": 1797228014.6821015,
+    "ast_hash": "b77eb6c8c7a934491708a96140d305ac",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/ascent-ai.router.ts": {
+    "mtime": 1797403594.5050175,
+    "ast_hash": "f0523f8afacb77aedb1f0461022a6005",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/ascent-ai.spec.ts": {
+    "mtime": 1797314465.5284336,
+    "ast_hash": "5000f35d95fd43aa21340ebbc91d7623",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/ascent-ai.types.ts": {
+    "mtime": 1797318331.9972067,
+    "ast_hash": "66c1f535a016e28c0793c97b86e87ca5",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/learning-pipeline.service.ts": {
+    "mtime": 1797403672.4255552,
+    "ast_hash": "6be348a1a2b74d5cd2b00731f11606f8",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/strategy-improvement.service.ts": {
+    "mtime": 1797318210.8441353,
+    "ast_hash": "080bdfb1aae4e50fce2fd14c8f19ade4",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/tools/agent-tool-registry.ts": {
+    "mtime": 1797228246.7186468,
+    "ast_hash": "f9d2a38dbc184fa1ed51c1d8529933cf",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/tools/market-analysis.tools.ts": {
+    "mtime": 1797314087.527664,
+    "ast_hash": "0485f8cfd0cba6d15a093602e7c69738",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/tools/strategy-risk-learning.tools.ts": {
+    "mtime": 1797228246.5808074,
+    "ast_hash": "60ecb84f5c34b9e73a4f8732fb07ad71",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ascent-ai/ascent-ai-api.service.ts": {
+    "mtime": 1797399353.7864358,
+    "ast_hash": "b5dd2930e82a970860a64f6349763d4c",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ascent-ai/ascent-ai-workspace.component.spec.ts": {
+    "mtime": 1797228691.241324,
+    "ast_hash": "e91b74614f8aaaf14e8c339727b2584f",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ascent-ai/ascent-ai-workspace.component.ts": {
+    "mtime": 1797399399.5179336,
+    "ast_hash": "7ade8b62a4ecb27959ba7769421a6aea",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ascent-ai/ascent-ai.models.ts": {
+    "mtime": 1797318332.1280901,
+    "ast_hash": "d2ee4b881dcc219b8790ed171f2a3088",
+    "semantic_hash": ""
+  },
+  "e2e/ascent-ai.spec.ts": {
+    "mtime": 1797318658.2503285,
+    "ast_hash": "3525c620d77d021bd3a5718855dbf06b",
+    "semantic_hash": ""
+  },
+  "services/ml-service/app/ascent_ai/__init__.py": {
+    "mtime": 1797228062.8962018,
+    "ast_hash": "4e579f7856ec587fb6d8f015f8f044c1",
+    "semantic_hash": ""
+  },
+  "services/ml-service/app/ascent_ai/feature_schema.py": {
+    "mtime": 1797314373.765789,
+    "ast_hash": "b0035e9341ef5fa820ff966cf499c097",
+    "semantic_hash": ""
+  },
+  "services/ml-service/app/ascent_ai/labeling_datasets.py": {
+    "mtime": 1797314409.1459153,
+    "ast_hash": "ca045f534193ff49247159cf222aeba2",
+    "semantic_hash": ""
+  },
+  "services/ml-service/app/ascent_ai/models_engine.py": {
+    "mtime": 1797318331.783079,
+    "ast_hash": "d13e545044fbc368ad47881d2a149656",
+    "semantic_hash": ""
+  },
+  "services/ml-service/app/ascent_ai/router.py": {
+    "mtime": 1797318182.780299,
+    "ast_hash": "ba67d2d9127e93e720ae208ef9689722",
+    "semantic_hash": ""
+  },
+  "services/ml-service/tests/test_ascent_ai.py": {
+    "mtime": 1797228081.9880054,
+    "ast_hash": "7d9a974a8a4a1c0066e0534a6232908a",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ascent-ai/ascent-ai-workspace.component.html": {
+    "mtime": 1797399399.6655016,
+    "ast_hash": "e073a00e76658ee35f5b55228bf05c59",
+    "semantic_hash": ""
+  },
+  "e2e/local-no-login.spec.ts": {
+    "mtime": 1797231117.962983,
+    "ast_hash": "2cf5599d4c93e9b26bc1e2514bab0deb",
+    "semantic_hash": ""
+  },
+  "docs/analysis/ascentview-ai-ml-inventory.json": {
+    "mtime": 1797309219.9954622,
+    "ast_hash": "ce585c82c32be832d900beb144626632",
+    "semantic_hash": ""
+  },
+  "docs/ARCHITECTURE.md": {
+    "mtime": 1797232839.9737837,
+    "ast_hash": "997c06ea3748bbbf401ce99560bf31b4",
+    "semantic_hash": ""
+  },
+  "docs/ASCENTVIEW_AI_ML_SCREENING_INTELLIGENCE_ANALYSIS.md": {
+    "mtime": 1797309304.7262425,
+    "ast_hash": "69e3fdf2391093bf980af59a26df73db",
+    "semantic_hash": ""
+  },
+  "docs/ML_AND_AI.md": {
+    "mtime": 1797232840.032851,
+    "ast_hash": "271d18dcd1de49dab356de70bef66f21",
+    "semantic_hash": ""
+  },
+  "docs/OPERATIONS_AND_DEV.md": {
+    "mtime": 1797232840.1190603,
+    "ast_hash": "1f9562fc6f03c87a9fdc801040863481",
+    "semantic_hash": ""
+  },
+  "docs/README.md": {
+    "mtime": 1797232839.9160838,
+    "ast_hash": "24c6732dcf5075318b50e63ff00e40a2",
+    "semantic_hash": ""
+  },
+  "docs/analysis/performance-benchmark-evidence.md": {
+    "mtime": 1797309246.150298,
+    "ast_hash": "dd56ae52df5135d0fa33dabab2929423",
+    "semantic_hash": ""
+  },
+  "docs/analysis/screening-case-studies.md": {
+    "mtime": 1797309246.026417,
+    "ast_hash": "a56668cdebbb65f48245f3cf5293c95e",
+    "semantic_hash": ""
+  },
+  "apps/server/src/migrations/paper-trading-v2.migration.ts": {
+    "mtime": 1797310997.1416283,
+    "ast_hash": "3f23fe98c5f0770cba865b7fd742e5b5",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/risk-paper/paper-engine-v2.spec.ts": {
+    "mtime": 1797311629.6317372,
+    "ast_hash": "498422250a2ce2a024c55fd2a108283c",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/risk-paper/paper-math.service.ts": {
+    "mtime": 1797310946.210521,
+    "ast_hash": "e4fa9a98ed5ae4b340f5c929ae9ebdba",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/risk-paper/paper-persistence.service.ts": {
+    "mtime": 1797311023.769413,
+    "ast_hash": "a11ade2cadb73ff5ed9b0c85db473022",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/paper-chart-overlays.ts": {
+    "mtime": 1797313207.0605116,
+    "ast_hash": "eff4523d97b9953a9461e98f59491f9e",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/paper-trading/components/paper-order-ticket.component.ts": {
+    "mtime": 1797312941.071487,
+    "ast_hash": "01ddf6d5aee61c76eb31e12ab3c42791",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/paper-trading/services/paper-trading-state.service.ts": {
+    "mtime": 1797313185.6140778,
+    "ast_hash": "5b20b870a06cc8c42eda86cbbbb2cee6",
+    "semantic_hash": ""
+  },
+  "docs/paper-trading-implementation-report.md": {
+    "mtime": 1797312125.912813,
+    "ast_hash": "a5727c33a9da8fb9169539260018a76b",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/paper-trading/components/paper-position-edit.component.ts": {
+    "mtime": 1797313185.691916,
+    "ast_hash": "67b9e803081cb09345a729705cebae21",
+    "semantic_hash": ""
+  },
+  "apps/server/src/migrations/advisor-v1.migration.ts": {
+    "mtime": 1797314301.9531727,
+    "ast_hash": "5d4f3706e117d916ed32dcd686c08b81",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/analysis/phase0-causality.spec.ts": {
+    "mtime": 1797314189.4222374,
+    "ast_hash": "43c41444ecdf57ab6f4be49a48140a89",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/advisor.types.ts": {
+    "mtime": 1797318210.2495773,
+    "ast_hash": "ac0494dd9aeec0cac13d9b3797997025",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/candle-reason.service.ts": {
+    "mtime": 1797318210.4678082,
+    "ast_hash": "ac5f964c21a36cd63eaaa0f7d9154876",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/phase2to6-advisor.spec.ts": {
+    "mtime": 1797318230.875851,
+    "ast_hash": "7f30948fce3cd2435a88397556ff3f7f",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/scenario-engine.service.ts": {
+    "mtime": 1797318210.3606374,
+    "ast_hash": "6e88dcacd6feaa3722619dfd9ce70268",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/trade-thesis.service.ts": {
+    "mtime": 1797318210.5890667,
+    "ast_hash": "93ced1534dc787fa66a374462db01e22",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/validation-replay.service.ts": {
+    "mtime": 1797318210.692204,
+    "ast_hash": "617963286a1f40ee291f02a30063a203",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/market-history-store.service.ts": {
+    "mtime": 1797314333.9311702,
+    "ast_hash": "941c1ec713ba888a3fe9bf5b2ce17da0",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ascent-ai/components/ai-lens-panel.component.ts": {
+    "mtime": 1797318220.3473234,
+    "ast_hash": "8b8129f6abac0392220da631a0aaf893",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ascent-ai/services/ai-advisor-state.service.ts": {
+    "mtime": 1797318220.1480894,
+    "ast_hash": "1c3458925a945b7c6e12fadb73b33a2a",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/ai-lens-overlays.ts": {
+    "mtime": 1797315411.4156818,
+    "ast_hash": "89880605b989375ac4fb7a59cc0e043c",
+    "semantic_hash": ""
+  },
+  "services/ml-service/tests/test_phase1_ml.py": {
+    "mtime": 1797314445.5792384,
+    "ast_hash": "0ef940636544e0bfb552641cbf147cbd",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ascent-ai/ai-advisor.spec.ts": {
+    "mtime": 1797318630.276191,
+    "ast_hash": "2d7bf4c63c63a48c8c0d92a204305b18",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ml-lab/components/ml-model-detail.component.ts": {
+    "mtime": 1797318551.8540826,
+    "ast_hash": "c126fd31b2d0f3d6bba029feb193404b",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ml-lab/components/ml-monitoring.component.ts": {
+    "mtime": 1797318552.078279,
+    "ast_hash": "1784c78946af2c7e999134dce9c276cd",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ml-lab/components/ml-train-predict.component.ts": {
+    "mtime": 1797318551.9842336,
+    "ast_hash": "edbe15626b78979195effecd5c95bd84",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ml-lab/ml-lab.component.spec.ts": {
+    "mtime": 1797318630.0627503,
+    "ast_hash": "869b684967581820f9f0450de6fdafd6",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/ml-lab/services/ml-lab-state.service.ts": {
+    "mtime": 1797318551.7504249,
+    "ast_hash": "b1890dedb2a816e959b711b2ec2329f9",
+    "semantic_hash": ""
+  },
+  "services/ml-service/tests/test_auth.py": {
+    "mtime": 1797318193.2753735,
+    "ast_hash": "f9515c3c19c1314fb2d2362f4b135110",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/pixel-snap.spec.ts": {
+    "mtime": 1797319136.4793296,
+    "ast_hash": "4d455f597929fcb1f3ab634650fda472",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/chart/engine/pixel-snap.ts": {
+    "mtime": 1797319057.3004675,
+    "ast_hash": "a04983c9c6041b94e1d62ba3e37f94df",
+    "semantic_hash": ""
+  },
+  "apps/server/src/migrations/trading-brain.migration.ts": {
+    "mtime": 1797322980.1353748,
+    "ast_hash": "6a6e0e32d965d0b31bde0c2d68c88ee1",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/regime-intelligence.service.ts": {
+    "mtime": 1797394928.8425705,
+    "ast_hash": "c7a77b330cf1e18042a06e0b1e64b210",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/screening-pipeline.service.ts": {
+    "mtime": 1797394928.995139,
+    "ast_hash": "1aa99dddb6a550c08dc153d1c7a4ffcb",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/strategy-compiler.service.ts": {
+    "mtime": 1797394928.7355132,
+    "ast_hash": "cf92bb2665d39ac59cd4acebdb9eb7fa",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/trading-brain-upgrade.spec.ts": {
+    "mtime": 1797395061.2864356,
+    "ast_hash": "7852615e40bb2e5472e87958d903680a",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/ascent-ai/vault-ingestion.service.ts": {
+    "mtime": 1797323053.775109,
+    "ast_hash": "7e45c213c5c3bbe0120f49b37f91c0aa",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/01-existing-ai-ml-audit.md": {
+    "mtime": 1797322980.0214722,
+    "ast_hash": "041d16cce1eb403c4c046e1864d4c412",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/02-system-architecture.md": {
+    "mtime": 1797394997.8084033,
+    "ast_hash": "9edc4dd6d94c2b6e2fbf037ba3f38530",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/03-knowledge-vault-integration.md": {
+    "mtime": 1797394998.036462,
+    "ast_hash": "cc916be5f01dca72b27e9fc06d059de5",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/04-feature-engineering.md": {
+    "mtime": 1797394998.1743407,
+    "ast_hash": "fd985f3c60b4f9b4d6670ee3210dde6d",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/05-strategy-specifications.md": {
+    "mtime": 1797394998.3072176,
+    "ast_hash": "dca34aae783b74087b91bd8aec14cf07",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/06-ml-models-and-training.md": {
+    "mtime": 1797394998.4166677,
+    "ast_hash": "12b5703656c817a732c5afaf7a3516db",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/07-backtesting-and-validation.md": {
+    "mtime": 1797394998.5230072,
+    "ast_hash": "f30defee53cf24949e65639cc2ee623f",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/08-paper-trading-integration.md": {
+    "mtime": 1797395015.9905858,
+    "ast_hash": "5e4911ea0443346a28f2e90986a4a569",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/09-self-learning-architecture.md": {
+    "mtime": 1797395016.245775,
+    "ast_hash": "92091e658912c5886d43890f3c0bf2e5",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/10-database-and-api.md": {
+    "mtime": 1797395016.35551,
+    "ast_hash": "e303b9eb3312efc0b1d83fa23a432f55",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/11-performance-benchmarks.md": {
+    "mtime": 1797395016.4732747,
+    "ast_hash": "497e965b8695595c73dde1eca697eb75",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/12-test-results.md": {
+    "mtime": 1797395016.6016953,
+    "ast_hash": "71132d60578ddafe0a4cd9fb4985a4a8",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/13-deployment-and-operations.md": {
+    "mtime": 1797395016.7062385,
+    "ast_hash": "b1a989925be06ade9e7d8cb84bce855c",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/14-frontend-integration.md": {
+    "mtime": 1797399517.0749874,
+    "ast_hash": "4c4154b5648a5a58a2656ae8bd56f133",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/15-secure-vault-upload.md": {
+    "mtime": 1797399654.699827,
+    "ast_hash": "704df53110eb309dbca2831e6ca8367f",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/16-ai-ml-functional-audit.md": {
+    "mtime": 1797399517.3119087,
+    "ast_hash": "6d25a6382fbfd54de20078424e54c8ab",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/17-end-to-end-trading-lifecycle.md": {
+    "mtime": 1797399517.4604015,
+    "ast_hash": "dfaa164b466f8d44762397790df0a252",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/18-model-learning-verification.md": {
+    "mtime": 1797399517.5662873,
+    "ast_hash": "a3f7f68d7cd0245f442734a74eef40a8",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/19-final-performance-report.md": {
+    "mtime": 1797399517.6549232,
+    "ast_hash": "316b7cb008691a8e09051fe8c55d75b6",
+    "semantic_hash": ""
+  },
+  "docs/trading-brain/20-production-readiness-report.md": {
+    "mtime": 1797399517.77186,
+    "ast_hash": "c9ed301dab148e714e9755a66600d4d0",
+    "semantic_hash": ""
+  },
+  "apps/server/src/migrations/nse-mcp-market-data.migration.ts": {
+    "mtime": 1797399949.825178,
+    "ast_hash": "a1fa9c2ed3322c17879597ae170289d7",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/nse-backfill.service.ts": {
+    "mtime": 1797399977.5105798,
+    "ast_hash": "5935cc89b978f4e913eb1bb9fb11b27a",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/nse-mcp-client.service.ts": {
+    "mtime": 1797400293.9066541,
+    "ast_hash": "1c91ff04ae96da5cee90b8352ad525d4",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/nse-mcp-migration.spec.ts": {
+    "mtime": 1797400271.9482214,
+    "ast_hash": "cda3b19d0d7be6c7cc95dff1968b281f",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-mcp-tools-live.json": {
+    "mtime": 1797400685.1044574,
+    "ast_hash": "a89063f0f36adf6d3a064193e8e8a417",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-overview-live.json": {
+    "mtime": 1797400884.247208,
+    "ast_hash": "1fd4f2d0f34636550df1ced92b31883c",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-verified-coverage.json": {
+    "mtime": 1797400954.743082,
+    "ast_hash": "ed8086c73d16450fe7cf962c54fa7b63",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-data-ingestion-report.md": {
+    "mtime": 1797401085.0036047,
+    "ast_hash": "83e181bfdfa4b17f69889076f045c0d6",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-historical-data-coverage.md": {
+    "mtime": 1797401067.5014873,
+    "ast_hash": "4af79e541675534f637a2f70ed4cef67",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-instrument-coverage-audit.md": {
+    "mtime": 1797401067.455613,
+    "ast_hash": "6037ad351a4e0a0ab4535de4142578c0",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-licensing-and-limitations.md": {
+    "mtime": 1797401085.1372123,
+    "ast_hash": "614f500e824dac3b9548130db2319a05",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-mcp-tool-inventory.md": {
+    "mtime": 1797401067.3971064,
+    "ast_hash": "323c38514d5a06b0e5ef8face59f5520",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-migration-test-results.md": {
+    "mtime": 1797401085.1820629,
+    "ast_hash": "7fea42e10796a1f540fcb78185abac7a",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-ml-dataset-report.md": {
+    "mtime": 1797401085.0457895,
+    "ast_hash": "a753d0690a462d6e81a31992b94342fa",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-performance-benchmarks.md": {
+    "mtime": 1797401085.093693,
+    "ast_hash": "2a27df81785dd56ea7c85c314508c527",
+    "semantic_hash": ""
+  },
+  "docs/market-data/provider-routing-architecture.md": {
+    "mtime": 1797401067.5872314,
+    "ast_hash": "325feaed29177be257e31669d2c9ffaf",
+    "semantic_hash": ""
+  },
+  "docs/market-data/yahoo-vs-nse-comparison.md": {
+    "mtime": 1797401067.547759,
+    "ast_hash": "6cd2eea2ae9fab2656e65d915e4a1905",
+    "semantic_hash": ""
+  },
+  "apps/server/src/migrations/global-instrument-registry.migration.ts": {
+    "mtime": 1797401766.7260752,
+    "ast_hash": "715ccfc3d3d450285461e93e81077cce",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/global-exchange-adapters.service.ts": {
+    "mtime": 1797401802.6929774,
+    "ast_hash": "939753fac273540ceaae5af71eb1b538",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/global-registry.service.ts": {
+    "mtime": 1797401929.8989997,
+    "ast_hash": "b38e42a1fee1d347037711383b66056c",
+    "semantic_hash": ""
+  },
+  "apps/server/src/modules/market/global-registry.spec.ts": {
+    "mtime": 1797401854.7032142,
+    "ast_hash": "1201feb4dd7c063fac9922c4b1a67b05",
+    "semantic_hash": ""
+  },
+  "docs/market-data/global-overview-live.json": {
+    "mtime": 1797402105.9416604,
+    "ast_hash": "bcd7f6f8219dcd434774b21761a27d5d",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797401486.407389,
+    "ast_hash": "d548e9fe6410e8b8f52fcc6bfefda7f4",
+    "semantic_hash": ""
+  },
+  "docs/market-data/global-instrument-architecture.md": {
+    "mtime": 1797402130.383291,
+    "ast_hash": "5e638a35da1353cdee47138b43897fb1",
+    "semantic_hash": ""
+  },
+  "docs/market-data/nse-coverage-reconciliation.md": {
+    "mtime": 1797402130.4796126,
+    "ast_hash": "280cfcadd6088b5f6bef08bee6a8c322",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/trading-brain/chart-pattern-detector.ts": {
+    "mtime": 1797832849.4416049,
+    "ast_hash": "c80bc38f653cca1e623715a8b5744d35",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/trading-brain/components/trading-brain-dock.component.ts": {
+    "mtime": 1797832951.96921,
+    "ast_hash": "4f11ae1480900235722d3d6ae35120eb",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/trading-brain/services/trading-brain-state.service.ts": {
+    "mtime": 1797832885.4501936,
+    "ast_hash": "43df6e741c788c13ab0509ca13df94da",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/trading-brain/trading-brain-engine.ts": {
+    "mtime": 1797832849.9569151,
+    "ast_hash": "5f835442517afa58c54d2f73087ccf06",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/trading-brain/trading-brain-overlays.ts": {
+    "mtime": 1797832885.7679763,
+    "ast_hash": "84ef43ac5ec8ef692239663fbbbaeb65",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/trading-brain/trading-brain.models.ts": {
+    "mtime": 1797832849.2366471,
+    "ast_hash": "e851df5a7cc12020ee402d0c49cd20da",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/features/trading-brain/trading-brain.spec.ts": {
+    "mtime": 1797832968.5022883,
+    "ast_hash": "579f19d94466c80389fe25ee3050c501",
+    "semantic_hash": ""
+  },
+  "data/custom-indicators.json": {
+    "mtime": 1797584636.9310043,
+    "ast_hash": "d3d5d71c91953515343b18b455ac0e44",
+    "semantic_hash": ""
+  },
+  "docs/ml-lab/final-readiness-report.md": {
+    "mtime": 1797403617.5041668,
+    "ast_hash": "3643370b019d2a8e61ebe0e58fd53c25",
+    "semantic_hash": ""
+  },
+  "docs/ml-lab/historical-dataset-integration.md": {
+    "mtime": 1797403617.153694,
+    "ast_hash": "6313838c5d0286245ac2b71a52aef608",
+    "semantic_hash": ""
+  },
+  "docs/ml-lab/root-cause-audit.md": {
+    "mtime": 1797403617.096033,
+    "ast_hash": "a202125d3152a9ca2099b2b544a0ad66",
+    "semantic_hash": ""
+  },
+  "docs/ml-lab/six-model-family-architecture.md": {
+    "mtime": 1797403617.3783064,
+    "ast_hash": "3d5f6330e2d58dcca97455fc189029c5",
+    "semantic_hash": ""
+  }
+}

@@ -16,6 +16,7 @@ import {
   isDevMode
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ICandle, ChartSettings, DEFAULT_CHART_SETTINGS, ChartInteractionConfig, DEFAULT_CHART_INTERACTION, ViewportTransform, ScaleMode, ChartType } from '../models/chart-models';
 import { getThemeDefinition } from '../../../core/state/theme.registry';
 import { ChartRenderer } from '../engine/chart-renderer';
@@ -24,6 +25,9 @@ import { ChartMarketDataService, DataFreshnessState } from '../services/chart-ma
 import { QuantAnalysisService } from '../services/quant-analysis.service';
 import { AiAdvisorStateService } from '../../ascent-ai/services/ai-advisor-state.service';
 import { renderAiLensOverlays } from '../engine/ai-lens-overlays';
+import { renderLuxAlgoSmcOverlays } from '../indicators/engine/luxalgo-smc-engine';
+import { TradingBrainStateService } from '../../trading-brain/services/trading-brain-state.service';
+import { renderTradingBrainOverlays } from '../../trading-brain/trading-brain-overlays';
 import { XauusdDiagnosticPanelComponent } from './xauusd-diagnostic-panel.component';
 import { WorkstationStateService, Timeframe } from '../../../core/state/workstation.state';
 import { ChartSettingsModalComponent } from './chart-settings-modal.component';
@@ -37,7 +41,12 @@ import { IndicatorModalComponent } from '../indicators/components/indicator-moda
 import { IndicatorSettingsModalComponent } from '../indicators/components/indicator-settings-modal.component';
 import { IndicatorRegistry } from '../indicators/engine/indicator-registry';
 import { PaperTradingStateService } from '../../paper-trading/services/paper-trading-state.service';
-import { IPaperDragState, IPaperOverlayHitRegion, renderPaperChartOverlays } from '../engine/paper-chart-overlays';
+import {
+  IPaperDragState,
+  IPaperOverlayHitRegion,
+  renderPaperChartOverlays,
+  renderPaperPriceAxisBadges
+} from '../engine/paper-chart-overlays';
 import { ChartFloatingNavComponent } from './chart-floating-nav.component';
 import { ChartTypeTransformers } from '../engine/chart-type-transformers';
 import { ILogicalPoint, IDrawing } from '../drawing/models/drawing-models';
@@ -54,6 +63,7 @@ import { Subscription } from 'rxjs';
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     ChartSettingsModalComponent,
     ChartContextMenuComponent,
     DrawingToolbarFloatingComponent,
@@ -332,6 +342,52 @@ import { Subscription } from 'rxjs';
         </app-chart-context-menu>
       }
 
+      <!-- Inline TradingView-style Order Size Popover (when clicking qty on chart preview pill) -->
+      @if (qtyPopover(); as pop) {
+        @if (paperState.chartOrderPreview(); as prev) {
+          <div
+            class="tv-qty-pop"
+            [style.left.px]="pop.x"
+            [style.top.px]="pop.y"
+            (pointerdown)="$event.stopPropagation()"
+            (click)="$event.stopPropagation()">
+            <div class="tv-qty-head">
+              <span>Order size</span>
+              <button type="button" class="tv-qty-x" (click)="qtyPopover.set(null)" aria-label="Close Order Size">✕</button>
+            </div>
+            <div class="tv-qty-label">Lots / Units</div>
+            <div class="tv-qty-row">
+              <button type="button" class="tv-qty-step" (click)="stepPreviewQty(-1)">−</button>
+              <input
+                type="number"
+                class="tv-qty-input"
+                step="any"
+                [min]="paperState.activeInstrumentSpec()?.minQuantity ?? 0.01"
+                [ngModel]="prev.quantity"
+                (ngModelChange)="setPreviewQty($event)"
+                (keydown.enter)="qtyPopover.set(null)"
+                aria-label="Order quantity" />
+              <button type="button" class="tv-qty-step" (click)="stepPreviewQty(1)">+</button>
+            </div>
+            <div class="tv-qty-meta">
+              <div><span>Margin</span><strong>\${{ getPreviewMarginUsd(prev) | number:'1.2-2' }} USD</strong></div>
+              <div><span>% balance</span><strong>{{ getPreviewMarginPct(prev) | number:'1.2-2' }}%</strong></div>
+            </div>
+            <div class="tv-qty-types">
+              @for (ot of ['MARKET', 'LIMIT', 'STOP']; track ot) {
+                <button
+                  type="button"
+                  class="tv-qty-type-btn"
+                  [class.active]="prev.orderType === ot"
+                  (click)="setPreviewOrderType(ot)">
+                  {{ ot === 'MARKET' ? 'Market' : ot === 'LIMIT' ? 'Limit' : 'Stop' }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      }
+
       <!-- Chart Settings Modal -->
       @if (showSettingsModal()) {
         <app-chart-settings-modal
@@ -374,6 +430,35 @@ import { Subscription } from 'rxjs';
     </div>
   `,
   styles: [`
+    .tv-qty-pop {
+      position: absolute;
+      z-index: 60;
+      width: 224px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--bg-primary, #ffffff);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle, #e2e8f0);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+      color: var(--text-primary, #0f172a);
+      font-size: 12px;
+    }
+    .tv-qty-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 13px; margin-bottom: 8px; color: var(--text-primary, #0f172a); }
+    .tv-qty-x { background: transparent; border: none; color: var(--text-muted, #64748b); cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 4px; transition: color 150ms ease, background 150ms ease; }
+    .tv-qty-x:hover { color: var(--text-primary, #0f172a); background: var(--bg-secondary, rgba(148, 163, 184, 0.14)); }
+    .tv-qty-label { font-size: 11px; font-weight: 600; color: var(--text-muted, #64748b); margin-bottom: 4px; }
+    .tv-qty-row { display: flex; align-items: center; gap: 5px; margin-bottom: 10px; }
+    .tv-qty-step { width: 28px; height: 30px; border-radius: 6px; border: 1px solid var(--border-subtle, #cbd5e1); background: var(--bg-secondary, #f8fafc); color: var(--text-primary, #0f172a); font-size: 15px; font-weight: 700; cursor: pointer; transition: border-color 150ms ease, color 150ms ease; }
+    .tv-qty-step:hover { border-color: var(--accent-brand, #d1a450); color: var(--accent-brand, #b58428); }
+    .tv-qty-input { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border-radius: 6px; border: 1.5px solid #2563eb; background: var(--bg-primary, #ffffff); color: var(--text-primary, #0f172a); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; outline: none; }
+    .tv-qty-meta { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 6px; background: var(--bg-secondary, #f8fafc); border: 1px solid var(--border-subtle, #e2e8f0); margin-bottom: 8px; font-size: 11px; }
+    .tv-qty-meta > div { display: flex; align-items: center; justify-content: space-between; }
+    .tv-qty-meta span { color: var(--text-muted, #64748b); }
+    .tv-qty-meta strong { font-variant-numeric: tabular-nums; color: var(--text-primary, #0f172a); }
+    .tv-qty-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .tv-qty-type-btn { padding: 5px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 600; border: 1px solid var(--border-subtle, #cbd5e1); background: var(--bg-secondary, transparent); color: var(--text-muted, #64748b); cursor: pointer; transition: all 150ms ease; }
+    .tv-qty-type-btn:hover { color: var(--text-primary, #0f172a); border-color: var(--accent-brand, #d1a450); }
+    .tv-qty-type-btn.active { background: var(--accent-brand, #d1a450); border-color: var(--accent-brand, #d1a450); color: #111; font-weight: 700; }
     :host {
       flex: 1;
       min-width: 0;
@@ -737,6 +822,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   readonly quantService = inject(QuantAnalysisService);
   readonly paperState = inject(PaperTradingStateService);
   readonly aiAdvisor = inject(AiAdvisorStateService);
+  readonly tradingBrain = inject(TradingBrainStateService);
 
   // Pane & Layout Identification Inputs
   readonly paneId = input<string>('pane-0');
@@ -794,8 +880,10 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   public readonly editingIndicatorId = signal<string | null>(null);
   public readonly contextMenuPos = signal<{ x: number; y: number } | null>(null);
   public readonly contextMenuPrice = signal<number>(0);
+  public readonly qtyPopover = signal<{ x: number; y: number } | null>(null);
   private paperHitRegions: IPaperOverlayHitRegion[] = [];
   private activePaperDrag: IPaperDragState | null = null;
+  private hoveredPaperId: string | null = null;
   public readonly floatingToolbarPos = signal<{ x: number; y: number }>({ x: 100, y: 100 });
 
   private renderer!: ChartRenderer;
@@ -887,6 +975,21 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
       this.paperState.openPositions();
       this.paperState.pendingOrders();
       this.paperState.chartOrderPreview();
+      this.scheduleSeriesRedraw();
+    });
+
+    // Feed live active-pane candles into Trading Brain & redraw when overlays change
+    effect(() => {
+      const c = this.candles();
+      if (this.isActivePane() && c.length > 0) {
+        const sym = this.symbolOverride() || this.state.activeSymbol();
+        const tf = this.timeframeOverride() || this.state.activeTimeframe();
+        untracked(() => this.tradingBrain.syncLiveCandles(sym, tf, c));
+      }
+    });
+
+    effect(() => {
+      this.tradingBrain.overlayRevision();
       this.scheduleSeriesRedraw();
     });
 
@@ -1455,6 +1558,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
       // Redraw scales to update the countdown timer badge on the price axis
       if (this.renderer && this.candles().length > 0) {
         this.renderer.renderScales(this.candles(), cd.formatted);
+        this.drawPaperAxisBadges();
       }
     }, 1000);
   }
@@ -1511,6 +1615,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
     this.renderer.renderBackground();
     this.renderActiveSeriesAndDrawings(items);
     this.renderer.renderScales(this.candles(), this.barCountdown());
+    this.drawPaperAxisBadges();
   }
 
   public redrawSeriesOnly(): void {
@@ -1522,13 +1627,58 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
     this.renderer.updateViewport(this.transform, this.settings, totalSubHeight);
     this.renderActiveSeriesAndDrawings(items);
     this.renderer.renderScales(this.candles(), this.barCountdown());
+    this.drawPaperAxisBadges();
+  }
+
+  private drawPaperAxisBadges(): void {
+    if (!this.renderer || !(this.renderer as any).transformer) return;
+    const seriesCtx = this.seriesCanvasRef.nativeElement.getContext('2d')!;
+    const transformer = (this.renderer as any).transformer;
+    const sym = this.symbolOverride() || this.state.activeSymbol();
+    const prec = this.paperState.currentSymbolQuote().precision;
+    renderPaperPriceAxisBadges(
+      seriesCtx,
+      transformer,
+      this.transform.width,
+      this.transform.height,
+      sym,
+      this.paperState.openPositions(),
+      this.paperState.pendingOrders(),
+      this.paperState.chartOrderPreview(),
+      this.activePaperDrag,
+      prec,
+      this.settings.rightPriceScaleWidth
+    );
   }
 
   private renderActiveSeriesAndDrawings(subPaneItems?: ReturnType<ChartContainerComponent['getSubPaneMetrics']>['items']): void {
     this.renderer.renderSeries(this.candles());
 
-    // Render Indicator Overlays (SMA, EMA, Bollinger Bands, VWAP)
-    this.renderer.renderIndicatorOverlays(this.indicatorState.overlays(), this.candles());
+    // Render Indicator Overlays (SMA, EMA, Bollinger Bands, VWAP, custom formula plots)
+    const isLuxSmc = (ind: any) =>
+      ind.customDefinition?.engineType === 'luxalgo-smc' ||
+      /Smart Money Concepts.*LuxAlgo|LuxAlgo.*Smart Money/i.test(ind.customDefinition?.name || ind.name || '');
+
+    const formulaOverlays = this.indicatorState.overlays().filter(ind => !isLuxSmc(ind));
+    this.renderer.renderIndicatorOverlays(formulaOverlays, this.candles());
+
+    // Render Pine Script LuxAlgo Smart Money Concepts native overlays
+    const smcInstances = this.indicatorState.overlays().filter(ind => ind.visible && isLuxSmc(ind));
+    if (smcInstances.length > 0 && this.renderer && (this.renderer as any).transformer) {
+      const seriesCtx = this.seriesCanvasRef.nativeElement.getContext('2d')!;
+      const transformer = (this.renderer as any).transformer;
+      for (const smc of smcInstances) {
+        renderLuxAlgoSmcOverlays(
+          seriesCtx,
+          transformer,
+          this.transform.width,
+          this.transform.height,
+          this.candles(),
+          smc.inputs || {},
+          this.state.isDarkTheme()
+        );
+      }
+    }
 
     // Render Non-Overlay Sub-Pane Indicators (MACD, RSI, Stochastic, ATR, OBV, etc.)
     const items = subPaneItems ?? this.getSubPaneMetrics().items;
@@ -1594,7 +1744,9 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
         this.paperState.pendingOrders(),
         this.paperState.chartOrderPreview(),
         this.activePaperDrag,
-        prec
+        prec,
+        this.settings.rightPriceScaleWidth,
+        this.hoveredPaperId
       );
     }
 
@@ -1629,6 +1781,37 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
         this.aiAdvisor.draftThesis(),
         this.aiAdvisor.thesisAssessment()
       );
+    }
+
+    // Render Trading Brain Overlays (1D/2D Main & Sub S/R, User-Added Chart Patterns, Entry/SL/TP1/TP2/Trailing SL)
+    if (this.isActivePane() && this.renderer && (this.renderer as any).transformer) {
+      const hasAnyTbOverlay =
+        this.tradingBrain.showSrZones() ||
+        this.tradingBrain.showIctOverlays() ||
+        this.tradingBrain.addedPatterns().length > 0 ||
+        (this.tradingBrain.showTradePlanOnChart() && this.tradingBrain.activeTradePlan() !== null);
+      if (hasAnyTbOverlay) {
+        const seriesCtx = this.seriesCanvasRef.nativeElement.getContext('2d')!;
+        const transformer = (this.renderer as any).transformer;
+        renderTradingBrainOverlays(
+          seriesCtx,
+          transformer,
+          this.transform.width,
+          this.transform.height,
+          this.candles().length,
+          {
+            analysis: this.tradingBrain.analysis(),
+            addedPatterns: this.tradingBrain.addedPatterns(),
+            showSrZones: this.tradingBrain.showSrZones(),
+            showMainSr: this.tradingBrain.showMainSr(),
+            showSubSr: this.tradingBrain.showSubSr(),
+            showIctOverlays: this.tradingBrain.showIctOverlays(),
+            activeTradePlan: this.tradingBrain.activeTradePlan(),
+            showTradePlanOnChart: this.tradingBrain.showTradePlanOnChart(),
+            isDark: this.state.isDarkTheme(),
+          }
+        );
+      }
     }
   }
 
@@ -2056,23 +2239,61 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
 
   onQuickTradeClick(direction: 'LONG' | 'SHORT'): void {
     const q = this.paperState.currentSymbolQuote();
-    const px = direction === 'LONG' ? q.ask : q.bid;
-    if (this.paperState.oneClickTrading() && px > 0) {
-      const qty = this.paperState.ticketQuantity() || this.paperState.activeInstrumentSpec()?.minQuantity || 1;
-      this.paperState
-        .submitOrder({
-          instrument: q.symbol,
-          direction,
-          orderType: 'MARKET',
-          entryPrice: px,
-          sizingMode: 'FIXED_QTY',
-          fixedQuantity: qty,
-          leverage: this.paperState.ticketLeverage() || 10
-        })
-        .subscribe();
-    } else {
-      this.paperState.openOrderTicket(direction, 'MARKET', px);
-    }
+    const fallbackClose = this.candles().length > 0 ? this.candles()[this.candles().length - 1].close : 0;
+    const px = (direction === 'LONG' ? q.ask : q.bid) || fallbackClose;
+    if (px <= 0) return;
+    // Show inline on-chart preview so user can adjust qty, type (Market/Limit/Stop), SL & TP
+    // and explicitly click Buy/Sell on the chart pill to proceed.
+    this.paperState.createChartOrderPreview(direction, 'MARKET', px);
+    this.qtyPopover.set(null);
+  }
+
+  public setPreviewQty(val: any): void {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) return;
+    const spec = this.paperState.activeInstrumentSpec();
+    const min = spec?.minQuantity ?? 0.01;
+    const prec = spec?.quantityPrecision ?? 2;
+    const next = Number(Math.max(min, num).toFixed(prec));
+    this.paperState.ticketQuantity.set(next);
+    this.paperState.updateChartOrderPreview({ quantity: next });
+    this.scheduleSeriesRedraw();
+  }
+
+  public stepPreviewQty(dir: -1 | 1): void {
+    const prev = this.paperState.chartOrderPreview();
+    if (!prev) return;
+    const spec = this.paperState.activeInstrumentSpec();
+    const step = spec?.quantityStep ?? 0.01;
+    const next = Number(prev.quantity) + dir * step;
+    this.setPreviewQty(next);
+  }
+
+  public setPreviewOrderType(nextType: string): void {
+    const prev = this.paperState.chartOrderPreview();
+    if (!prev) return;
+    const orderType = (nextType === 'LIMIT' || nextType === 'STOP' ? nextType : 'MARKET') as 'MARKET' | 'LIMIT' | 'STOP';
+    this.paperState.updateChartOrderPreview({
+      orderType,
+      limitPrice: orderType === 'LIMIT' ? prev.price : undefined,
+      stopPrice: orderType === 'STOP' ? prev.price : undefined
+    });
+    this.scheduleSeriesRedraw();
+  }
+
+  public getPreviewMarginUsd(prev: any): number {
+    const spec = this.paperState.activeInstrumentSpec();
+    const mult = spec?.contractSize ?? (String(prev.symbol).toUpperCase().includes('XAUUSD') ? 100 : 1);
+    const fx = spec?.fxRateToAccount ?? 1;
+    const lev = Math.max(1, Number(prev.leverage || spec?.defaultLeverage || 50));
+    const notional = Number(prev.price || 0) * Number(prev.quantity || 0) * mult * fx;
+    return notional / lev;
+  }
+
+  public getPreviewMarginPct(prev: any): number {
+    const bal = Number(this.paperState.account()?.balance || 100000);
+    if (bal <= 0) return 0;
+    return (this.getPreviewMarginUsd(prev) / bal) * 100;
   }
 
   // --- Pointer, Axis, Multi-Touch & Hand-Tool Interaction Engine ---
@@ -2226,9 +2447,16 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
       return;
     }
 
-    // 0. Paper Trading Overlays Hit-Test (Close, Cancel, Confirm Preview, or Drag SL/TP/Order)
+    // 0. Paper Trading Overlays Hit-Test (Close, Cancel, Confirm Preview, Remove/Add/Drag SL/TP/Order)
+    // Ignore hover-only bounding boxes (*_BODY) so they never swallow clicks or drags on child buttons/chips.
     if (x <= this.transform.width && y <= this.transform.height && this.paperHitRegions.length > 0) {
-      const hit = this.paperHitRegions.find(r => x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2);
+      const hit = this.paperHitRegions.find(
+        r =>
+          r.kind !== 'POS_BODY' &&
+          r.kind !== 'ORD_BODY' &&
+          r.kind !== 'PREVIEW_BODY' &&
+          x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2
+      );
       if (hit) {
         if (hit.kind === 'POS_EDIT') {
           const pos = this.paperState.openPositions().find((p: any) => p.id === hit.id);
@@ -2239,19 +2467,87 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
           this.paperState.closePosition(hit.id).subscribe();
           return;
         }
+        if (hit.kind === 'POS_REMOVE_SL') {
+          this.paperState.modifyPosition(hit.id, { stopLoss: 0 }).subscribe();
+          return;
+        }
+        if (hit.kind === 'POS_REMOVE_TP') {
+          this.paperState.modifyPosition(hit.id, { takeProfit: 0 }).subscribe();
+          return;
+        }
         if (hit.kind === 'ORD_CANCEL') {
           this.paperState.cancelOrder(hit.id).subscribe();
           return;
         }
+        if (hit.kind === 'PREVIEW_QTY') {
+          const popX = Math.max(12, Math.min(this.transform.width - 230, hit.x1 - 80));
+          const popY = Math.max(12, Math.min(this.transform.height - 195, hit.y2 + 8));
+          const cur = this.qtyPopover();
+          this.qtyPopover.set(cur ? null : { x: popX, y: popY });
+          return;
+        }
+        if (hit.kind === 'PREVIEW_TYPE') {
+          const prev = this.paperState.chartOrderPreview();
+          if (prev) {
+            const next = prev.orderType === 'MARKET' ? 'LIMIT' : prev.orderType === 'LIMIT' ? 'STOP' : 'MARKET';
+            this.setPreviewOrderType(next);
+          }
+          return;
+        }
         if (hit.kind === 'PREVIEW_CONFIRM') {
+          this.qtyPopover.set(null);
           this.paperState.confirmChartOrderPreview();
           return;
         }
         if (hit.kind === 'PREVIEW_CANCEL') {
+          this.qtyPopover.set(null);
           this.paperState.cancelChartOrderPreview();
           return;
         }
-        if (hit.kind === 'POS_SL' || hit.kind === 'POS_TP' || hit.kind === 'ORD_PRICE' || hit.kind === 'PREVIEW_PRICE') {
+        if (hit.kind === 'PREVIEW_REMOVE_SL') {
+          this.paperState.updateChartOrderPreview({ stopLoss: 0 });
+          this.paperState.ticketUseSl.set(false);
+          this.scheduleSeriesRedraw();
+          return;
+        }
+        if (hit.kind === 'PREVIEW_REMOVE_TP') {
+          this.paperState.updateChartOrderPreview({ takeProfit: 0 });
+          this.paperState.ticketUseTp.set(false);
+          this.scheduleSeriesRedraw();
+          return;
+        }
+        if (hit.kind === 'POS_ADD_SL' || hit.kind === 'POS_ADD_TP') {
+          const dragKind = hit.kind === 'POS_ADD_SL' ? 'POS_SL' : 'POS_TP';
+          this.activePaperDrag = {
+            kind: dragKind,
+            id: hit.id,
+            proposedPrice: hit.originalPrice ?? 0,
+            originalPrice: 0
+          };
+          this.activeDragPointerId = pointerId;
+          this.overlayCursor.set('ns-resize');
+          return;
+        }
+        if (hit.kind === 'PREVIEW_ADD_SL' || hit.kind === 'PREVIEW_ADD_TP') {
+          const dragKind = hit.kind === 'PREVIEW_ADD_SL' ? 'PREVIEW_SL' : 'PREVIEW_TP';
+          this.activePaperDrag = {
+            kind: dragKind,
+            id: hit.id,
+            proposedPrice: hit.originalPrice ?? 0,
+            originalPrice: 0
+          };
+          this.activeDragPointerId = pointerId;
+          this.overlayCursor.set('ns-resize');
+          return;
+        }
+        if (
+          hit.kind === 'POS_SL' ||
+          hit.kind === 'POS_TP' ||
+          hit.kind === 'ORD_PRICE' ||
+          hit.kind === 'PREVIEW_PRICE' ||
+          hit.kind === 'PREVIEW_SL' ||
+          hit.kind === 'PREVIEW_TP'
+        ) {
           this.activePaperDrag = {
             kind: hit.kind,
             id: hit.id,
@@ -2545,6 +2841,10 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
           this.activePaperDrag.proposedPrice = snapped;
           if (this.activePaperDrag.kind === 'PREVIEW_PRICE') {
             this.paperState.updateChartOrderPreview({ price: snapped, stopPrice: snapped, limitPrice: snapped });
+          } else if (this.activePaperDrag.kind === 'PREVIEW_SL') {
+            this.paperState.updateChartOrderPreview({ stopLoss: snapped });
+          } else if (this.activePaperDrag.kind === 'PREVIEW_TP') {
+            this.paperState.updateChartOrderPreview({ takeProfit: snapped });
           }
           this.scheduleSeriesRedraw();
         }
@@ -2654,6 +2954,36 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
         this.broadcastVisibleRange();
         this.loadOlderCandlesIfNeeded();
       }
+    }
+
+    // Hover tracking for paper trading pills (reveals [SL] / [TP] chips when not yet set)
+    if (!this.activePaperDrag && !this.draggingDrawingId && this.paperHitRegions.length > 0 && x <= this.transform.width && y <= this.transform.height) {
+      const hoverHit = this.paperHitRegions.find(r =>
+        (r.kind === 'POS_BODY' ||
+          r.kind === 'POS_ADD_SL' ||
+          r.kind === 'POS_ADD_TP' ||
+          r.kind === 'PREVIEW_BODY' ||
+          r.kind === 'PREVIEW_ADD_SL' ||
+          r.kind === 'PREVIEW_ADD_TP' ||
+          r.kind === 'PREVIEW_CONFIRM' ||
+          r.kind === 'PREVIEW_CANCEL' ||
+          r.kind === 'PREVIEW_PRICE' ||
+          r.kind === 'ORD_BODY') &&
+        x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2
+      );
+      const nextHoverId = hoverHit ? hoverHit.id : null;
+      if (nextHoverId !== this.hoveredPaperId) {
+        this.hoveredPaperId = nextHoverId;
+        this.scheduleSeriesRedraw();
+      }
+      if (hoverHit && (hoverHit.kind === 'POS_ADD_SL' || hoverHit.kind === 'POS_ADD_TP' || hoverHit.kind === 'PREVIEW_ADD_SL' || hoverHit.kind === 'PREVIEW_ADD_TP' || hoverHit.kind === 'PREVIEW_PRICE')) {
+        this.overlayCursor.set('ns-resize');
+      } else if (hoverHit && (hoverHit.kind === 'PREVIEW_CONFIRM' || hoverHit.kind === 'PREVIEW_CANCEL' || hoverHit.kind === 'PREVIEW_QTY' || hoverHit.kind === 'PREVIEW_TYPE')) {
+        this.overlayCursor.set('pointer');
+      }
+    } else if (this.hoveredPaperId !== null && !this.activePaperDrag) {
+      this.hoveredPaperId = null;
+      this.scheduleSeriesRedraw();
     }
 
     // C. Inspect candle for legend only when hovered index changes (avoids Angular CD churn)

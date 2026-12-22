@@ -36,15 +36,36 @@ import { IndicatorStateService } from '../services/indicator-state.service';
             @if (inputDefs.length === 0) {
               <div class="empty-note">This indicator has no configurable input parameters.</div>
             } @else {
-              @for (inp of inputDefs; track inp.id) {
+              @for (inp of inputDefs; track inp.id; let idx = $index) {
+                @if (inp.group && (idx === 0 || inputDefs[idx - 1].group !== inp.group)) {
+                  <div class="input-group-header">{{ inp.group }}</div>
+                }
                 <div class="form-row">
-                  <label [for]="'inp-' + inp.id">{{ inp.label }}</label>
-                  @if (inp.type === 'select' && inp.options) {
+                  <label [for]="'inp-' + inp.id" [title]="inp.tooltip || ''">{{ inp.label }}</label>
+                  @if (inp.type === 'bool') {
+                    <input
+                      [id]="'inp-' + inp.id"
+                      type="checkbox"
+                      class="chk-input"
+                      [(ngModel)]="draftInputs[inp.id]">
+                  } @else if (inp.type === 'color') {
+                    <input
+                      [id]="'inp-' + inp.id"
+                      type="color"
+                      class="color-input"
+                      [(ngModel)]="draftInputs[inp.id]">
+                  } @else if (inp.type === 'select' && inp.options) {
                     <select [id]="'inp-' + inp.id" [(ngModel)]="draftInputs[inp.id]">
                       @for (opt of inp.options; track opt.value) {
-                        <option [value]="opt.value">{{ opt.label }}</option>
+                        <option [ngValue]="opt.value">{{ opt.label }}</option>
                       }
                     </select>
+                  } @else if (inp.type === 'string') {
+                    <input
+                      [id]="'inp-' + inp.id"
+                      type="text"
+                      [(ngModel)]="draftInputs[inp.id]"
+                      placeholder="(chart)">
                   } @else {
                     <input
                       [id]="'inp-' + inp.id"
@@ -226,6 +247,19 @@ import { IndicatorStateService } from '../services/indicator-state.service';
       }
     }
     .levels-row { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+    .input-group-header {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent-primary);
+    }
+    .input-group-header:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+    .chk-input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent-primary); }
+    .color-input { width: 34px; height: 24px; border: 1px solid var(--border-primary); border-radius: 4px; background: transparent; padding: 0; cursor: pointer; }
     .style-row {
       display: flex;
       align-items: center;
@@ -357,11 +391,14 @@ export class IndicatorSettingsModalComponent implements OnInit {
       this.inputDefs = inst.customDefinition.inputs.map(inp => ({
         id: inp.id,
         label: inp.label,
-        type: 'number',
+        type: inp.type || (typeof inp.defaultValue === 'boolean' ? 'bool' : typeof inp.defaultValue === 'string' ? (inp.defaultValue.startsWith('#') ? 'color' : (inp.options?.length ? 'select' : 'string')) : 'number'),
         default: inp.defaultValue,
+        options: inp.options,
         min: inp.min,
         max: inp.max,
         step: inp.step,
+        group: inp.group,
+        tooltip: inp.tooltip,
       }));
       this.styleDefs = inst.customDefinition.plots.map(p => ({
         id: p.id,

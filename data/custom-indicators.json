@@ -1,0 +1,632 @@
+[
+  {
+    "id": "cust_1797841115020_tddyg",
+    "version": 1,
+    "userId": "bfc95e30-5aa2-4b3b-ac29-2745ab45cfa1",
+    "creatorType": "user",
+    "creatorName": "AscentView Admin",
+    "name": "Smart Money Concepts [LuxAlgo]",
+    "shortName": "LuxAlgo - Smart Money Concepts",
+    "description": "LuxAlgo Smart Money Concepts (52 inputs)",
+    "category": "custom",
+    "isOverlay": true,
+    "visibility": "PRIVATE",
+    "approvalStatus": "DRAFT",
+    "supportedTimeframes": [
+      "1m",
+      "5m",
+      "15m",
+      "1h",
+      "4h",
+      "D"
+    ],
+    "supportedAssetClasses": [
+      "stock",
+      "forex",
+      "crypto"
+    ],
+    "inputs": [
+      {
+        "id": "modeInput",
+        "label": "Mode",
+        "type": "select",
+        "defaultValue": "Historical",
+        "options": [
+          {
+            "label": "Historical",
+            "value": "Historical"
+          },
+          {
+            "label": "Present",
+            "value": "Present"
+          }
+        ],
+        "group": "Smart Money Concepts"
+      },
+      {
+        "id": "styleInput",
+        "label": "Style",
+        "type": "select",
+        "defaultValue": "Colored",
+        "options": [
+          {
+            "label": "Colored",
+            "value": "Colored"
+          },
+          {
+            "label": "Monochrome",
+            "value": "Monochrome"
+          }
+        ],
+        "group": "Smart Money Concepts"
+      },
+      {
+        "id": "showTrendInput",
+        "label": "Color Candles",
+        "type": "bool",
+        "defaultValue": false,
+        "group": "Smart Money Concepts"
+      },
+      {
+        "id": "showInternalsInput",
+        "label": "Show Internal Structure",
+        "type": "bool",
+        "defaultValue": true,
+        "group": "Real Time Internal Structure"
+      },
+      {
+        "id": "showInternalBullInput",
+        "label": "Bullish Structure",
+        "type": "select",
+        "defaultValue": "All",
+        "options": [
+          {
+            "label": "All",
+            "value": "All"
+          },
+          {
+            "label": "BOS",
+            "value": "BOS"
+          },
+          {
+            "label": "CHoCH",
+            "value": "CHoCH"
+          }
+        ],
+        "group": "Real Time Internal Structure"
+      },
+      {
+        "id": "internalBullColorInput",
+        "label": "Internal Bull Color",
+        "type": "color",
+        "defaultValue": "#089981",
+        "group": "Real Time Internal Structure"
+      },
+      {
+        "id": "showInternalBearInput",
+        "label": "Bearish Structure",
+        "type": "select",
+        "defaultValue": "All",
+        "options": [
+          {
+            "label": "All",
+            "value": "All"
+          },
+          {
+            "label": "BOS",
+            "value": "BOS"
+          },
+          {
+            "label": "CHoCH",
+            "value": "CHoCH"
+          }
+        ],
+        "group": "Real Time Internal Structure"
+      },
+      {
+        "id": "internalBearColorInput",
+        "label": "Internal Bear Color",
+        "type": "color",
+        "defaultValue": "#F23645",
+        "group": "Real Time Internal Structure"
+      },
+      {
+        "id": "internalFilterConfluenceInput",
+        "label": "Confluence Filter",
+        "type": "bool",
+        "defaultValue": false,
+        "group": "Real Time Internal Structure"
+      },
+      {
+        "id": "internalStructureSize",
+        "label": "Internal Label Size",
+        "type": "select",
+        "defaultValue": "tiny",
+        "options": [
+          {
+            "label": "tiny",
+            "value": "tiny"
+          },
+          {
+            "label": "small",
+            "value": "small"
+          },
+          {
+            "label": "normal",
+            "value": "normal"
+          }
+        ],
+        "group": "Real Time Internal Structure"
+      },
+      {
+        "id": "showStructureInput",
+        "label": "Show Swing Structure",
+        "type": "bool",
+        "defaultValue": true,
+        "group": "Real Time Swing Structure"
+      },
+      {
+        "id": "showSwingBullInput",
+        "label": "Bullish Structure",
+        "type": "select",
+        "defaultValue": "All",
+        "options": [
+          {
+            "label": "All",
+            "value": "All"
+          },
+          {
+            "label": "BOS",
+            "value": "BOS"
+          },
+          {
+            "label": "CHoCH",
+            "value": "CHoCH"
+          }
+        ],
+        "group": "Real Time Swing Structure"
+      },
+      {
+        "id": "swingBullColorInput",
+        "label": "Swing Bull Color",
+        "type": "color",
+        "defaultValue": "#089981",
+        "group": "Real Time Swing Structure"
+      },
+      {
+        "id": "showSwingBearInput",
+        "label": "Bearish Structure",
+        "type": "select",
+        "defaultValue": "All",
+        "options": [
+          {
+            "label": "All",
+            "value": "All"
+          },
+          {
+            "label": "BOS",
+            "value": "BOS"
+          },
+          {
+            "label": "CHoCH",
+            "value": "CHoCH"
+          }
+        ],
+        "group": "Real Time Swing Structure"
+      },
+      {
+        "id": "swingBearColorInput",
+        "label": "Swing Bear Color",
+        "type": "color",
+        "defaultValue": "#F23645",
+        "group": "Real Time Swing Structure"
+      },
+      {
+        "id": "swingStructureSize",
+        "label": "Swing Label Size",
+        "type": "select",
+        "defaultValue": "small",
+        "options": [
+          {
+            "label": "tiny",
+            "value": "tiny"
+          },
+          {
+            "label": "small",
+            "value": "small"
+          },
+          {
+            "label": "normal",
+            "value": "normal"
+          }
+        ],
+        "group": "Real Time Swing Structure"
+      },
+      {
+        "id": "showSwingsInput",
+        "label": "Show Swings Points",
+        "type": "bool",
+        "defaultValue": false,
+        "group": "Real Time Swing Structure"
+      },
+      {
+        "id": "swingsLengthInput",
+        "label": "Swings Length",
+        "type": "number",
+        "defaultValue": 50,
+        "min": 10,
+        "group": "Real Time Swing Structure"
+      },
+      {
+        "id": "showHighLowSwingsInput",
+        "label": "Show Strong/Weak High/Low",
+        "type": "bool",
+        "defaultValue": true,
+        "group": "Real Time Swing Structure"
+      },
+      {
+        "id": "showInternalOrderBlocksInput",
+        "label": "Internal Order Blocks",
+        "type": "bool",
+        "defaultValue": true,
+        "group": "Order Blocks"
+      },
+      {
+        "id": "internalOrderBlocksSizeInput",
+        "label": "Internal Order Blocks Size",
+        "type": "number",
+        "defaultValue": 5,
+        "min": 1,
+        "max": 20,
+        "group": "Order Blocks"
+      },
+      {
+        "id": "showSwingOrderBlocksInput",
+        "label": "Swing Order Blocks",
+        "type": "bool",
+        "defaultValue": false,
+        "group": "Order Blocks"
+      },
+      {
+        "id": "swingOrderBlocksSizeInput",
+        "label": "Swing Order Blocks Size",
+        "type": "number",
+        "defaultValue": 5,
+        "min": 1,
+        "max": 20,
+        "group": "Order Blocks"
+      },
+      {
+        "id": "orderBlockFilterInput",
+        "label": "Order Block Filter",
+        "type": "select",
+        "defaultValue": "Atr",
+        "options": [
+          {
+            "label": "Atr",
+            "value": "Atr"
+          },
+          {
+            "label": "Cumulative Mean Range",
+            "value": "Cumulative Mean Range"
+          }
+        ],
+        "group": "Order Blocks"
+      },
+      {
+        "id": "orderBlockMitigationInput",
+        "label": "Order Block Mitigation",
+        "type": "select",
+        "defaultValue": "High/Low",
+        "options": [
+          {
+            "label": "Close",
+            "value": "Close"
+          },
+          {
+            "label": "High/Low",
+            "value": "High/Low"
+          }
+        ],
+        "group": "Order Blocks"
+      },
+      {
+        "id": "internalBullishOrderBlockColor",
+        "label": "Internal Bullish OB",
+        "type": "color",
+        "defaultValue": "#3179f5",
+        "group": "Order Blocks"
+      },
+      {
+        "id": "internalBearishOrderBlockColor",
+        "label": "Internal Bearish OB",
+        "type": "color",
+        "defaultValue": "#f77c80",
+        "group": "Order Blocks"
+      },
+      {
+        "id": "swingBullishOrderBlockColor",
+        "label": "Bullish OB",
+        "type": "color",
+        "defaultValue": "#1848cc",
+        "group": "Order Blocks"
+      },
+      {
+        "id": "swingBearishOrderBlockColor",
+        "label": "Bearish OB",
+        "type": "color",
+        "defaultValue": "#b22833",
+        "group": "Order Blocks"
+      },
+      {
+        "id": "showEqualHighsLowsInput",
+        "label": "Equal High/Low",
+        "type": "bool",
+        "defaultValue": true,
+        "group": "EQH/EQL"
+      },
+      {
+        "id": "equalHighsLowsLengthInput",
+        "label": "Bars Confirmation",
+        "type": "number",
+        "defaultValue": 3,
+        "min": 1,
+        "group": "EQH/EQL"
+      },
+      {
+        "id": "equalHighsLowsThresholdInput",
+        "label": "Threshold",
+        "type": "number",
+        "defaultValue": 0.1,
+        "min": 0,
+        "max": 0.5,
+        "step": 0.1,
+        "group": "EQH/EQL"
+      },
+      {
+        "id": "equalHighsLowsSizeInput",
+        "label": "Label Size",
+        "type": "select",
+        "defaultValue": "tiny",
+        "options": [
+          {
+            "label": "tiny",
+            "value": "tiny"
+          },
+          {
+            "label": "small",
+            "value": "small"
+          },
+          {
+            "label": "normal",
+            "value": "normal"
+          }
+        ],
+        "group": "EQH/EQL"
+      },
+      {
+        "id": "showFairValueGapsInput",
+        "label": "Fair Value Gaps",
+        "type": "bool",
+        "defaultValue": false,
+        "group": "Fair Value Gaps"
+      },
+      {
+        "id": "fairValueGapsThresholdInput",
+        "label": "Auto Threshold",
+        "type": "bool",
+        "defaultValue": true,
+        "group": "Fair Value Gaps"
+      },
+      {
+        "id": "fairValueGapsTimeframeInput",
+        "label": "Timeframe",
+        "type": "string",
+        "defaultValue": "",
+        "group": "Fair Value Gaps"
+      },
+      {
+        "id": "fairValueGapsBullColorInput",
+        "label": "Bullish FVG",
+        "type": "color",
+        "defaultValue": "#00ff68",
+        "group": "Fair Value Gaps"
+      },
+      {
+        "id": "fairValueGapsBearColorInput",
+        "label": "Bearish FVG",
+        "type": "color",
+        "defaultValue": "#ff0008",
+        "group": "Fair Value Gaps"
+      },
+      {
+        "id": "fairValueGapsExtendInput",
+        "label": "Extend FVG",
+        "type": "number",
+        "defaultValue": 1,
+        "min": 0,
+        "group": "Fair Value Gaps"
+      },
+      {
+        "id": "showDailyLevelsInput",
+        "label": "Daily",
+        "type": "bool",
+        "defaultValue": false,
+        "group": "Highs & Lows MTF"
+      },
+      {
+        "id": "dailyLevelsStyleInput",
+        "label": "Daily Levels Style",
+        "type": "select",
+        "defaultValue": "⎯⎯⎯",
+        "options": [
+          {
+            "label": "⎯⎯⎯",
+            "value": "⎯⎯⎯"
+          },
+          {
+            "label": "----",
+            "value": "----"
+          },
+          {
+            "label": "····",
+            "value": "····"
+          }
+        ],
+        "group": "Highs & Lows MTF"
+      },
+      {
+        "id": "dailyLevelsColorInput",
+        "label": "Daily Levels Color",
+        "type": "color",
+        "defaultValue": "#2157f3",
+        "group": "Highs & Lows MTF"
+      },
+      {
+        "id": "showWeeklyLevelsInput",
+        "label": "Weekly",
+        "type": "bool",
+        "defaultValue": false,
+        "group": "Highs & Lows MTF"
+      },
+      {
+        "id": "weeklyLevelsStyleInput",
+        "label": "Weekly Levels Style",
+        "type": "select",
+        "defaultValue": "⎯⎯⎯",
+        "options": [
+          {
+            "label": "⎯⎯⎯",
+            "value": "⎯⎯⎯"
+          },
+          {
+            "label": "----",
+            "value": "----"
+          },
+          {
+            "label": "····",
+            "value": "····"
+          }
+        ],
+        "group": "Highs & Lows MTF"
+      },
+      {
+        "id": "weeklyLevelsColorInput",
+        "label": "Weekly Levels Color",
+        "type": "color",
+        "defaultValue": "#2157f3",
+        "group": "Highs & Lows MTF"
+      },
+      {
+        "id": "showMonthlyLevelsInput",
+        "label": "Monthly",
+        "type": "bool",
+        "defaultValue": false,
+        "group": "Highs & Lows MTF"
+      },
+      {
+        "id": "monthlyLevelsStyleInput",
+        "label": "Monthly Levels Style",
+        "type": "select",
+        "defaultValue": "⎯⎯⎯",
+        "options": [
+          {
+            "label": "⎯⎯⎯",
+            "value": "⎯⎯⎯"
+          },
+          {
+            "label": "----",
+            "value": "----"
+          },
+          {
+            "label": "····",
+            "value": "····"
+          }
+        ],
+        "group": "Highs & Lows MTF"
+      },
+      {
+        "id": "monthlyLevelsColorInput",
+        "label": "Monthly Levels Color",
+        "type": "color",
+        "defaultValue": "#2157f3",
+        "group": "Highs & Lows MTF"
+      },
+      {
+        "id": "showPremiumDiscountZonesInput",
+        "label": "Premium/Discount Zones",
+        "type": "bool",
+        "defaultValue": false,
+        "group": "Premium & Discount Zones"
+      },
+      {
+        "id": "premiumZoneColorInput",
+        "label": "Premium Zone",
+        "type": "color",
+        "defaultValue": "#F23645",
+        "group": "Premium & Discount Zones"
+      },
+      {
+        "id": "equilibriumZoneColorInput",
+        "label": "Equilibrium Zone",
+        "type": "color",
+        "defaultValue": "#878b94",
+        "group": "Premium & Discount Zones"
+      },
+      {
+        "id": "discountZoneColorInput",
+        "label": "Discount Zone",
+        "type": "color",
+        "defaultValue": "#089981",
+        "group": "Premium & Discount Zones"
+      }
+    ],
+    "plots": [
+      {
+        "id": "internal_structure",
+        "label": "Internal BOS / CHoCH",
+        "formula": "close",
+        "color": "#089981",
+        "lineWidth": 1,
+        "plotType": "line"
+      },
+      {
+        "id": "swing_structure",
+        "label": "Swing BOS / CHoCH",
+        "formula": "close",
+        "color": "#F23645",
+        "lineWidth": 1,
+        "plotType": "line"
+      },
+      {
+        "id": "order_blocks",
+        "label": "Order Blocks",
+        "formula": "close",
+        "color": "#3179f5",
+        "lineWidth": 1,
+        "plotType": "line"
+      },
+      {
+        "id": "fvg",
+        "label": "Fair Value Gaps",
+        "formula": "close",
+        "color": "#00ff68",
+        "lineWidth": 1,
+        "plotType": "line"
+      }
+    ],
+    "referenceLevels": [],
+    "engineType": "luxalgo-smc",
+    "pineScript": "// This work is licensed under a Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) https://creativecommons.org/licenses/by-nc-sa/4.0/\n// © LuxAlgo\n\n//@version=5\nindicator('Smart Money Concepts [LuxAlgo]', 'LuxAlgo - Smart Money Concepts', overlay = true, max_labels_count = 500, max_lines_count = 500, max_boxes_count = 500)\nBULLISH_LEG                     = 1\nBEARISH_LEG                     = 0\nBULLISH                         = +1\nBEARISH                         = -1\nGREEN                           = #089981\nRED                             = #F23645\nBLUE                            = #2157f3\nGRAY                            = #878b94\nMONO_BULLISH                    = #b2b5be\nMONO_BEARISH                    = #5d606b\nHISTORICAL                      = 'Historical'\nPRESENT                         = 'Present'\nCOLORED                         = 'Colored'\nMONOCHROME                      = 'Monochrome'\nALL                             = 'All'\nBOS                             = 'BOS'\nCHOCH                           = 'CHoCH'\nTINY                            = size.tiny\nSMALL                           = size.small\nNORMAL                          = size.normal\nATR                             = 'Atr'\nRANGE                           = 'Cumulative Mean Range'\nCLOSE                           = 'Close'\nHIGHLOW                         = 'High/Low'\nSOLID                           = '⎯⎯⎯'\nDASHED                          = '----'\nDOTTED                          = '····'\nSMART_GROUP                     = 'Smart Money Concepts'\nINTERNAL_GROUP                  = 'Real Time Internal Structure'\nSWING_GROUP                     = 'Real Time Swing Structure'\nBLOCKS_GROUP                    = 'Order Blocks'\nEQUAL_GROUP                     = 'EQH/EQL'\nGAPS_GROUP                      = 'Fair Value Gaps'\nLEVELS_GROUP                    = 'Highs & Lows MTF'\nZONES_GROUP                     = 'Premium & Discount Zones'\nmodeInput                       = input.string( HISTORICAL, 'Mode',                     group = SMART_GROUP,    options = [HISTORICAL, PRESENT])\nstyleInput                      = input.string( COLORED,    'Style',                    group = SMART_GROUP,    options = [COLORED, MONOCHROME])\nshowTrendInput                  = input(        false,      'Color Candles',            group = SMART_GROUP)\nshowInternalsInput              = input(        true,       'Show Internal Structure',  group = INTERNAL_GROUP)\nshowInternalBullInput           = input.string( ALL,        'Bullish Structure',        group = INTERNAL_GROUP, inline = 'ibull', options = [ALL,BOS,CHOCH])\ninternalBullColorInput          = input(        GREEN,      '',                         group = INTERNAL_GROUP, inline = 'ibull')\nshowInternalBearInput           = input.string( ALL,        'Bearish Structure' ,       group = INTERNAL_GROUP, inline = 'ibear', options = [ALL,BOS,CHOCH])\ninternalBearColorInput          = input(        RED,        '',                         group = INTERNAL_GROUP, inline = 'ibear')\ninternalFilterConfluenceInput   = input(        false,      'Confluence Filter',        group = INTERNAL_GROUP)\ninternalStructureSize           = input.string( TINY,       'Internal Label Size',      group = INTERNAL_GROUP, options = [TINY,SMALL,NORMAL])\nshowStructureInput              = input(        true,       'Show Swing Structure',     group = SWING_GROUP)\nshowSwingBullInput              = input.string( ALL,        'Bullish Structure',        group = SWING_GROUP,    inline = 'bull',    options = [ALL,BOS,CHOCH])\nswingBullColorInput             = input(        GREEN,      '',                         group = SWING_GROUP,    inline = 'bull')\nshowSwingBearInput              = input.string( ALL,        'Bearish Structure',        group = SWING_GROUP,    inline = 'bear',    options = [ALL,BOS,CHOCH])\nswingBearColorInput             = input(        RED,        '',                         group = SWING_GROUP,    inline = 'bear')\nswingStructureSize              = input.string( SMALL,      'Swing Label Size',         group = SWING_GROUP,    options = [TINY,SMALL,NORMAL])\nshowSwingsInput                 = input(        false,      'Show Swings Points',       group = SWING_GROUP,    inline = 'swings')\nswingsLengthInput               = input.int(    50,         '',                         group = SWING_GROUP,    minval = 10,                inline = 'swings')\nshowHighLowSwingsInput          = input(        true,       'Show Strong/Weak High/Low',group = SWING_GROUP)\nshowInternalOrderBlocksInput    = input(        true,       'Internal Order Blocks' ,   group = BLOCKS_GROUP,   inline = 'iob')\ninternalOrderBlocksSizeInput    = input.int(    5,          '',                         group = BLOCKS_GROUP,   minval = 1, maxval = 20,    inline = 'iob')\nshowSwingOrderBlocksInput       = input(        false,      'Swing Order Blocks',       group = BLOCKS_GROUP,   inline = 'ob')\nswingOrderBlocksSizeInput       = input.int(    5,          '',                         group = BLOCKS_GROUP,   minval = 1, maxval = 20,    inline = 'ob')\norderBlockFilterInput           = input.string( 'Atr',      'Order Block Filter',       group = BLOCKS_GROUP,   options = [ATR, RANGE])\norderBlockMitigationInput       = input.string( HIGHLOW,    'Order Block Mitigation',   group = BLOCKS_GROUP,   options = [CLOSE,HIGHLOW])\ninternalBullishOrderBlockColor  = input.color(color.new(#3179f5, 80), 'Internal Bullish OB',    group = BLOCKS_GROUP)\ninternalBearishOrderBlockColor  = input.color(color.new(#f77c80, 80), 'Internal Bearish OB',    group = BLOCKS_GROUP)\nswingBullishOrderBlockColor     = input.color(color.new(#1848cc, 80), 'Bullish OB',             group = BLOCKS_GROUP)\nswingBearishOrderBlockColor     = input.color(color.new(#b22833, 80), 'Bearish OB',             group = BLOCKS_GROUP)\nshowEqualHighsLowsInput         = input(        true,       'Equal High/Low',           group = EQUAL_GROUP)\nequalHighsLowsLengthInput       = input.int(    3,          'Bars Confirmation',        group = EQUAL_GROUP,    minval = 1)\nequalHighsLowsThresholdInput    = input.float(  0.1,        'Threshold',                group = EQUAL_GROUP,    minval = 0, maxval = 0.5, step = 0.1)\nequalHighsLowsSizeInput         = input.string( TINY,       'Label Size',               group = EQUAL_GROUP,    options = [TINY,SMALL,NORMAL])\nshowFairValueGapsInput          = input(        false,      'Fair Value Gaps',          group = GAPS_GROUP)\nfairValueGapsThresholdInput     = input(        true,       'Auto Threshold',           group = GAPS_GROUP)\nfairValueGapsTimeframeInput     = input.timeframe('',       'Timeframe',                group = GAPS_GROUP)\nfairValueGapsBullColorInput     = input.color(color.new(#00ff68, 70), 'Bullish FVG',    group = GAPS_GROUP)\nfairValueGapsBearColorInput     = input.color(color.new(#ff0008, 70), 'Bearish FVG',    group = GAPS_GROUP)\nfairValueGapsExtendInput        = input.int(    1,          'Extend FVG',               group = GAPS_GROUP,     minval = 0)\nshowDailyLevelsInput            = input(        false,      'Daily',                    group = LEVELS_GROUP,   inline = 'daily')\ndailyLevelsStyleInput           = input.string( SOLID,      '',                         group = LEVELS_GROUP,   inline = 'daily',   options = [SOLID,DASHED,DOTTED])\ndailyLevelsColorInput           = input(        BLUE,       '',                         group = LEVELS_GROUP,   inline = 'daily')\nshowWeeklyLevelsInput           = input(        false,      'Weekly',                   group = LEVELS_GROUP,   inline = 'weekly')\nweeklyLevelsStyleInput          = input.string( SOLID,      '',                         group = LEVELS_GROUP,   inline = 'weekly',  options = [SOLID,DASHED,DOTTED])\nweeklyLevelsColorInput          = input(        BLUE,       '',                         group = LEVELS_GROUP,   inline = 'weekly')\nshowMonthlyLevelsInput          = input(        false,      'Monthly',                  group = LEVELS_GROUP,   inline = 'monthly')\nmonthlyLevelsStyleInput         = input.string( SOLID,      '',                         group = LEVELS_GROUP,   inline = 'monthly', options = [SOLID,DASHED,DOTTED])\nmonthlyLevelsColorInput         = input(        BLUE,       '',                         group = LEVELS_GROUP,   inline = 'monthly')\nshowPremiumDiscountZonesInput   = input(        false,      'Premium/Discount Zones',   group = ZONES_GROUP)\npremiumZoneColorInput           = input.color(  RED,        'Premium Zone',             group = ZONES_GROUP)\nequilibriumZoneColorInput       = input.color(  GRAY,       'Equilibrium Zone',         group = ZONES_GROUP)\ndiscountZoneColorInput          = input.color(  GREEN,      'Discount Zone',            group = ZONES_GROUP)\ngetCurrentStructure(int size,bool equalHighLow = false, bool internal = false) => 0\ndisplayStructure(bool internal = false) => 0\nstoreOrdeBlock(int bias) => 0\ndrawFairValueGaps() => 0\ndrawPremiumDiscountZones() => 0",
+    "usageCount": 0,
+    "approvalHistory": [],
+    "versionHistory": [
+      {
+        "version": 1,
+        "updatedAt": 1797841115078
+      }
+    ],
+    "createdAt": 1797841115078,
+    "updatedAt": 1797841115078
+  }
+]

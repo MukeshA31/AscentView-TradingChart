@@ -1,7 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
 import { WorkstationStateService } from '../core/state/workstation.state';
 import { DrawingStateService } from '../features/chart/drawing/services/drawing-state.service';
 import { WatchlistStateService } from '../features/watchlist/services/watchlist-state.service';
@@ -12,6 +11,7 @@ import { AlertModalComponent } from '../features/alerts/components/alert-modal.c
 import { MarketOverviewDockComponent } from '../features/market-tools/components/market-overview-dock.component';
 import { EconomicCalendarDockComponent } from '../features/market-tools/components/economic-calendar-dock.component';
 import { AIAssistantDockComponent } from '../features/ai-assistant/components/ai-assistant-dock.component';
+import { TradingBrainDockComponent } from '../features/trading-brain/components/trading-brain-dock.component';
 import { IAlertConfig } from '../features/alerts/models/alert.models';
 import { WatchlistSortField } from '../features/watchlist/models/watchlist.models';
 
@@ -25,7 +25,8 @@ import { WatchlistSortField } from '../features/watchlist/models/watchlist.model
     AlertModalComponent,
     MarketOverviewDockComponent,
     EconomicCalendarDockComponent,
-    AIAssistantDockComponent
+    AIAssistantDockComponent,
+    TradingBrainDockComponent
   ],
   template: `
     <aside class="right-dock">
@@ -60,19 +61,6 @@ import { WatchlistSortField } from '../features/watchlist/models/watchlist.model
           @if (alertState.activeCount() > 0) {
             <span class="count-badge">{{ alertState.activeCount() }}</span>
           }
-        </button>
-
-        <!-- Order Flow / Order Blocks -->
-        <button
-          class="nav-btn"
-          [class.active]="showOrderFlow()"
-          (click)="toggleOrderFlowPanel()"
-          title="Order Flow & Order Block Ranking">
-          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="7" height="6" rx="1"/>
-            <rect x="14" y="14" width="7" height="6" rx="1"/>
-            <path d="M10 7h4v10"/>
-          </svg>
         </button>
 
         <!-- Market Overview -->
@@ -113,17 +101,16 @@ import { WatchlistSortField } from '../features/watchlist/models/watchlist.model
           </svg>
         </button>
 
-        <!-- News -->
-        <button 
-          class="nav-btn" 
-          [class.active]="state.activeDockTab() === 'news'"
-          (click)="state.toggleDockTab('news')"
-          title="Market News & Feed">
+        <!-- Trading Brain Patterns, 1D/2D S/R & Trailing SL -->
+        <button
+          class="nav-btn"
+          [class.active]="state.activeDockTab() === 'trading-brain'"
+          (click)="state.toggleDockTab('trading-brain')"
+          title="Trading Brain: Chart Patterns, 1D/2D S/R & Trailing SL">
           <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
-            <path d="M18 14h-8"/>
-            <path d="M15 18h-5"/>
-            <path d="M10 6h8v4h-8V6Z"/>
+            <path d="M3 17l5-5 4 4 6-7 3 3"/>
+            <line x1="3" y1="6" x2="21" y2="6" stroke-dasharray="2 2"/>
+            <line x1="3" y1="20" x2="21" y2="20" stroke-dasharray="2 2"/>
           </svg>
         </button>
 
@@ -392,35 +379,14 @@ import { WatchlistSortField } from '../features/watchlist/models/watchlist.model
                   </div>
                 }
               </div>
-            } @else if (showOrderFlow()) {
-              <div class="of-panel" style="padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <strong style="font-size:12px;">Order Flow &amp; OB Ranking</strong>
-                  <button type="button" (click)="loadOrderFlowRankings()" style="font-size:11px; padding:2px 8px; cursor:pointer;">Refresh</button>
-                </div>
-                @for (r of orderFlowRankings(); track r.symbol) {
-                  <button
-                    type="button"
-                    (click)="selectOrderFlowSymbol(r.symbol)"
-                    style="text-align:left; padding:6px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:inherit; cursor:pointer;">
-                    <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600;">
-                      <span>#{{ r.rank }} {{ r.symbol }}</span>
-                      <span>{{ r.bias }} ({{ r.score }})</span>
-                    </div>
-                    <div style="font-size:10px; opacity:0.8; margin-top:2px;">
-                      VWAP: {{ r.metrics.vwap }} · POC: {{ r.metrics.poc }} · Buy: {{ r.metrics.buyPct }}% · CVD: {{ r.metrics.cvd }}
-                    </div>
-                  </button>
-                } @empty {
-                  <div style="font-size:11px; opacity:0.7;">Click Refresh to load order-flow rankings.</div>
-                }
-              </div>
             } @else if (activeTab === 'overview') {
               <app-market-overview-dock></app-market-overview-dock>
             } @else if (activeTab === 'calendar') {
               <app-economic-calendar-dock></app-economic-calendar-dock>
             } @else if (activeTab === 'ai-assistant') {
               <app-ai-assistant-dock></app-ai-assistant-dock>
+            } @else if (activeTab === 'trading-brain') {
+              <app-trading-brain-dock></app-trading-brain-dock>
             } @else {
               <div class="placeholder">
                 <span>{{ activeTab | titlecase }} Panel Active</span>
@@ -1000,38 +966,9 @@ export class RightDockComponent {
   readonly watchlist = inject(WatchlistStateService);
   readonly searchService = inject(InstrumentSearchService);
   readonly alertState = inject(AlertStateService);
-  private readonly http = inject(HttpClient, { optional: true });
-
   readonly showSymbolSearch = signal<boolean>(false);
   readonly showAlertModal = signal<boolean>(false);
   readonly selectedAlertForEdit = signal<IAlertConfig | null>(null);
-  readonly showOrderFlow = signal<boolean>(false);
-  readonly orderFlowRankings = signal<any[]>([]);
-
-  toggleOrderFlowPanel(): void {
-    const next = !this.showOrderFlow();
-    this.showOrderFlow.set(next);
-    if (next) {
-      if (!this.state.activeDockTab()) this.state.toggleDockTab('overview');
-      this.loadOrderFlowRankings();
-    }
-  }
-
-  loadOrderFlowRankings(): void {
-    if (!this.http) return;
-    this.http.get<any>('/api/orderflow/ranking').subscribe({
-      next: res => {
-        if (res?.ok && Array.isArray(res.rankings)) {
-          this.orderFlowRankings.set(res.rankings);
-        }
-      },
-      error: () => {}
-    });
-  }
-
-  selectOrderFlowSymbol(symbol: string): void {
-    this.state.setSymbol(symbol);
-  }
 
   activeMarketQuote() {
     const sym = this.state.activeSymbol();

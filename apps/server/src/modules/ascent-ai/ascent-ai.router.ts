@@ -20,7 +20,9 @@ import {
   rejectCandidateModel,
   rollbackModelVersion,
   runCandidateTrainingJob,
-  runRemotePrediction
+  runRemotePrediction,
+  getWarehouseDatasetReadiness,
+  maturePendingLearningEvents
 } from './learning-pipeline.service';
 import { getCandlesWithLiveFallback } from '../market/market.service';
 import { computeIndicatorSnapshot } from '../analysis/quant-indicators.service';
@@ -351,6 +353,18 @@ ascentAiRouter.get('/decisions/:id', (req: AuthenticatedRequest, res: Response) 
 ascentAiRouter.get('/learning/status', (req: AuthenticatedRequest, res: Response) => {
   const { tenantId } = actorOf(req);
   res.json({ ok: true, summary: buildLearningSummaryReport(tenantId) });
+});
+
+ascentAiRouter.get('/ml/readiness', async (req: AuthenticatedRequest, res: Response) => {
+  const tf = typeof req.query.timeframe === 'string' ? req.query.timeframe : '1D';
+  const readiness = await getWarehouseDatasetReadiness(tf);
+  res.json({ ok: true, readiness });
+});
+
+ascentAiRouter.post('/learning/mature', async (req: AuthenticatedRequest, res: Response) => {
+  const { tenantId } = actorOf(req);
+  const result = await maturePendingLearningEvents(tenantId);
+  res.json({ ok: true, ...result });
 });
 
 ascentAiRouter.get('/learning/events', (req: AuthenticatedRequest, res: Response) => {

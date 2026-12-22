@@ -209,7 +209,8 @@ export class PaperTradingStateService {
       leverage: lev
     };
     this.chartOrderPreview.set(preview);
-    this.openOrderTicket(direction, orderType, price);
+    // Keep chart clean: inline on-chart preview lets users drag entry/TP/SL and click Buy/Sell directly
+    // without jumping into the right-hand Order Ticket panel.
   }
 
   updateChartOrderPreview(patch: Partial<ChartOrderPreview>): void {

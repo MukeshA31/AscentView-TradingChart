@@ -382,7 +382,7 @@ export const PaperPersistence = {
       userId: r.user_id ?? 'local-admin',
       label: r.label,
       currency: r.currency ?? 'USD',
-      nettingModel: 'NETTING',
+      nettingModel: 'HEDGING',
       startingCapital: Number(r.starting_capital),
       balance: Number(r.balance),
       equity: Number(r.equity),
