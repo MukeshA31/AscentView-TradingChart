@@ -595,8 +595,8 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/app.routes.ts": {
-    "mtime": 1797228666.3723037,
-    "ast_hash": "786d2be0fa99e5422d153a309d24ead0",
+    "mtime": 1797929543.0397136,
+    "ast_hash": "2770c81788bc75dff318f0ab26418c27",
     "semantic_hash": ""
   },
   "apps/web/src/app/core/auth/auth-state.service.ts": {
@@ -1125,8 +1125,8 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/layout/bottom-panel.component.ts": {
-    "mtime": 1797318579.68403,
-    "ast_hash": "d4f436a016956294d4a2f7d15427b9fe",
+    "mtime": 1797929545.1492455,
+    "ast_hash": "6a186d68aca1efa6369ce9c08e06f723",
     "semantic_hash": ""
   },
   "apps/web/src/app/layout/chart-viewport.component.ts": {
@@ -1155,8 +1155,8 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/layout/top-header.component.ts": {
-    "mtime": 1796968810.3737621,
-    "ast_hash": "69c77c1197fa4f47f127c4e2ab72516a",
+    "mtime": 1797929544.1500762,
+    "ast_hash": "8d647a13ed2967aaf0642e3409fbe240",
     "semantic_hash": ""
   },
   "apps/web/src/app/layout/workspace-nav.component.ts": {
@@ -1430,8 +1430,8 @@
     "semantic_hash": ""
   },
   "data/xauusd-1m-bars.json": {
-    "mtime": 1797924886.6452005,
-    "ast_hash": "c47f6e4e74633ba9c85a45f9d501399f",
+    "mtime": 1797929697.1175148,
+    "ast_hash": "71bf11551d85b858b5a040575c0d3959",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/breakout/breakout-terminal.component.html": {

@@ -117,9 +117,6 @@ export class SubscriptionStateService {
     }
     // Subscriptions removed on dev: all authenticated users have full access.
   }
-    this.upgradePromptReason.set(reason);
-    this.isPlanModalOpen.set(true);
-  }
 
   async upgradePlan(planId: SubscriptionPlanId, billingCycle: BillingCycle = 'monthly'): Promise<boolean> {
     if (!this.authState.isAuthenticated()) {
@@ -206,11 +203,6 @@ export class SubscriptionStateService {
    */
   canAccess(_feature: keyof IPlanLimits, _currentCount?: number): boolean {
     // Subscriptions removed on dev: every logged-in user gets full access.
-    return true;
-  }
-    if (typeof val === 'number' && currentCount !== undefined) {
-      return currentCount < val;
-    }
     return true;
   }
 }
