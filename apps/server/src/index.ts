@@ -5,7 +5,6 @@ import { initializePersistence as initPg } from './modules/persistence/pg-reposi
 import { DomainPersistence as DP } from './modules/persistence/domain-persistence.service';
 import { initializeAuthFromPostgres } from './modules/auth/auth.store';
 import { hydrateSignalsFromPostgres } from './modules/strategies/signal-manager.service';
-import { hydrateAscentAiFromPostgres } from './modules/ascent-ai/agent-persistence.service';
 import { hydratePaperTradingFromDb } from './modules/risk-paper/paper-trading.service';
 
 async function bootstrap() {
@@ -17,11 +16,9 @@ async function bootstrap() {
       const sigCount = await hydrateSignalsFromPostgres();
       const tenantData = await DP.hydrateTenantsFromDb();
       const paperAcctCount = await hydratePaperTradingFromDb();
-      const mlModels = await DP.hydrateMlModelsFromDb();
       const execOrders = await DP.hydrateExecutionOrdersFromDb();
-      const aiCounts = await hydrateAscentAiFromPostgres();
       console.log(
-        `[Bootstrap] Hydrated PG state: users=${authCounts.users}, sessions=${authCounts.sessions}, signals=${sigCount}, tenants=${tenantData.orgs.length}, paperAccounts=${paperAcctCount}, mlModels=${mlModels.length}, execOrders=${execOrders.length}, ascentAiModels=${aiCounts.models}, learningEvents=${aiCounts.learningEvents}`
+        `[Bootstrap] Hydrated PG state: users=${authCounts.users}, sessions=${authCounts.sessions}, signals=${sigCount}, tenants=${tenantData.orgs.length}, paperAccounts=${paperAcctCount}, execOrders=${execOrders.length}`
       );
     } catch (err: any) {
       console.error('[Bootstrap] Critical PostgreSQL initialization failed:', err?.message ?? err);

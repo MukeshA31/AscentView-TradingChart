@@ -7,7 +7,6 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { config } from './config';
 import { checkDatabaseHealth } from './modules/persistence/pg-repository.service';
 import { pingRedis } from './modules/distributed/redis-distributed.service';
-import { MlServiceHttpClient } from './modules/ml/ml-client.service';
 import { marketRouter } from './modules/market/market.router';
 import { indicatorsRouter } from './modules/indicators/indicators.router';
 import { ensureLiveSymbol, stepMarketTicks, refreshLiveQuotesBatch, pollAndEmitXauUsdTick } from './modules/market/market.service';
@@ -18,14 +17,11 @@ import { adminRouter } from './modules/admin/admin.router';
 import { analysisRouter } from './modules/analysis/analysis.router';
 import { strategiesRouter } from './modules/strategies/strategies.router';
 import { strategiesV2Router } from './modules/strategies-v2/strategies-v2.router';
-import { aiRouter } from './modules/ai/ai.router';
-import { ascentAiRouter } from './modules/ascent-ai/ascent-ai.router';
 import { riskPaperRouter } from './modules/risk-paper/risk-paper.router';
 import { getRiskDashboardSnapshot, onPaperEvent, processPaperQuoteTick } from './modules/risk-paper/paper-trading.service';
 import { notesRouter } from './modules/notes/notes.router';
 import { orderflowRouter } from './modules/orderflow/orderflow.router';
 import { breakoutRouter } from './modules/breakout/breakout.router';
-import { mlRouter } from './modules/ml/ml.router';
 import { executionRouter } from './modules/execution/execution.router';
 import { saasRouter } from './modules/saas/saas.router';
 import { ensureAdminAccount } from './modules/auth/admin-seed.service';
@@ -87,13 +83,11 @@ export function createApp(): { app: express.Application; server: http.Server; ws
       config.nodeEnv === 'test' ? Promise.resolve({ connected: false, latencyMs: 0, error: 'skipped-in-test' }) : checkDatabaseHealth(),
       config.nodeEnv === 'test' ? Promise.resolve({ connected: false, latencyMs: 0, error: 'skipped-in-test' }) : pingRedis()
     ]);
-    const mlClient = new MlServiceHttpClient();
     res.status(200).json({
       status: 'ready',
       wsReady: true,
       postgres: dbHealth,
-      redis: redisHealth,
-      mlServiceConfigured: mlClient.isConfigured()
+      redis: redisHealth
     });
   });
 
@@ -103,14 +97,11 @@ export function createApp(): { app: express.Application; server: http.Server; ws
   app.use(`${config.apiPrefix}/analysis`, analysisRouter);
   app.use(`${config.apiPrefix}/strategies/v2`, strategiesV2Router);
   app.use(`${config.apiPrefix}/strategies`, strategiesRouter);
-  app.use(`${config.apiPrefix}/ai`, aiRouter);
-  app.use(`${config.apiPrefix}/ascent-ai`, ascentAiRouter);
   app.use(`${config.apiPrefix}/paper`, riskPaperRouter);
   app.use(`${config.apiPrefix}/notes`, notesRouter);
   app.use(`${config.apiPrefix}/orderflow`, orderflowRouter);
   app.use(`${config.apiPrefix}/breakouts`, breakoutRouter);
   app.use('/api/orderflow', orderflowRouter);
-  app.use(`${config.apiPrefix}/ml`, mlRouter);
   app.use(`${config.apiPrefix}/execution`, executionRouter);
   app.use(`${config.apiPrefix}/saas`, saasRouter);
   app.use(`${config.apiPrefix}/market`, marketRouter);
