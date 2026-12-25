@@ -21,7 +21,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly authState = inject(AuthStateService);
   private readonly sync = inject(SessionSyncService);
-  private readonly apiBase = 'http://localhost:4000/api/v1/auth';
+  private readonly apiBase = '/api/v1/auth';
 
   private refreshInFlight: Promise<AuthSuccessPayload | null> | null = null;
 

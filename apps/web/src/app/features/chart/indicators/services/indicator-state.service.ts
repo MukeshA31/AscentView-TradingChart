@@ -23,7 +23,7 @@ const CUSTOM_IND_KEY = 'ascentview_custom_indicators_v1';
 export class IndicatorStateService {
   private readonly http = inject(HttpClient, { optional: true });
   private readonly authState = inject(AuthStateService, { optional: true });
-  private readonly apiBase = 'http://localhost:4000/api/v1/indicators';
+  private readonly apiBase = '/api/v1/indicators';
 
   readonly activePaneId = signal<string>('pane-0');
   private readonly allIndicators = signal<IIndicatorInstance[]>([]);

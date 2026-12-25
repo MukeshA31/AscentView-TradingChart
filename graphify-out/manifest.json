@@ -1,7 +1,7 @@
 {
   "apps/server/data/auth-store.json": {
-    "mtime": 1796372448.1895554,
-    "ast_hash": "0c5d42b01494e3cf1a542cd91abcbc25",
+    "mtime": 1798002508.731207,
+    "ast_hash": "dc02b5329a489e62209aa8aa8da447c2",
     "semantic_hash": ""
   },
   "apps/server/data/custom-indicators.json": {
@@ -25,8 +25,8 @@
     "semantic_hash": ""
   },
   "apps/server/src/app.ts": {
-    "mtime": 1797311142.1571815,
-    "ast_hash": "42b7f53226804d22e203aafcde09f835",
+    "mtime": 1798002503.3934827,
+    "ast_hash": "6ebe3d873eaa3e4ba1921508b141cd1e",
     "semantic_hash": ""
   },
   "apps/server/src/config.ts": {
@@ -40,8 +40,8 @@
     "semantic_hash": ""
   },
   "apps/server/src/index.ts": {
-    "mtime": 1797311114.395455,
-    "ast_hash": "734b0f1832ea54383bc17d0950a7f5c7",
+    "mtime": 1798002503.6802325,
+    "ast_hash": "6b37881dd8a574ab87384e33d652d1a4",
     "semantic_hash": ""
   },
   "apps/server/src/middleware/auth.middleware.ts": {
@@ -1085,8 +1085,8 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/features/subscription/services/subscription-state.service.ts": {
-    "mtime": 1797929828.6666894,
-    "ast_hash": "7a10ecce4991e647a7ecb6055fb84f0e",
+    "mtime": 1797929939.9104702,
+    "ast_hash": "bb495ac1183a5e6cd2742f445136ec6b",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/subscription/services/subscription.spec.ts": {
@@ -1270,8 +1270,8 @@
     "semantic_hash": ""
   },
   "docker-compose.yml": {
-    "mtime": 1797230836.0885649,
-    "ast_hash": "9f3084896ac9c28a722c2edad961e9ce",
+    "mtime": 1797930330.8993607,
+    "ast_hash": "b0908ad8f3a2af77b5c54c44ef815816",
     "semantic_hash": ""
   },
   "services/ml-service/requirements.txt": {
@@ -1430,8 +1430,8 @@
     "semantic_hash": ""
   },
   "data/xauusd-1m-bars.json": {
-    "mtime": 1797929877.4886339,
-    "ast_hash": "1a1b2064afdaa567f06164f789a579b8",
+    "mtime": 1798002589.9117615,
+    "ast_hash": "a41c4c95a9f0a399242ae34e59c361f9",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/breakout/breakout-terminal.component.html": {
@@ -1440,8 +1440,8 @@
     "semantic_hash": ""
   },
   "data/dev-mailbox.txt": {
-    "mtime": 1797231638.6014423,
-    "ast_hash": "2bc169c5fc5428d1a001d6117a723213",
+    "mtime": 1797930176.7596695,
+    "ast_hash": "ed20cee7d6618fd856fcbc5937d3f8c4",
     "semantic_hash": ""
   },
   "apps/web/src/app/features/overview/market-overview.component.ts": {
@@ -2217,6 +2217,16 @@
   "apps/web/src/app/features/chart/indicators/luxalgo-smc.spec.ts": {
     "mtime": 1797840095.147547,
     "ast_hash": "c4f63de590905391a00af094fd6da9c5",
+    "semantic_hash": ""
+  },
+  "apps/web/vercel.json": {
+    "mtime": 1797951208.713271,
+    "ast_hash": "e4b1d9e0d65a2172775fee4c067f82ec",
+    "semantic_hash": ""
+  },
+  "render.yaml": {
+    "mtime": 1797955162.3344343,
+    "ast_hash": "8f78e82c6ae75532a9bec7223e3efb94",
     "semantic_hash": ""
   }
 }

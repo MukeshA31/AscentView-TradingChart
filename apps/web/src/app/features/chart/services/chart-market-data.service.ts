@@ -220,12 +220,12 @@ export class ChartMarketDataService {
   }
 
   public getLiveQuotes(): Observable<ILiveMarketQuote[]> {
-    return this.http.get<ILiveMarketQuote[]>('http://localhost:4000/api/v1/market/quotes');
+    return this.http.get<ILiveMarketQuote[]>('/api/v1/market/quotes');
   }
 
   public getDiagnostics(symbol: string, timeframe: string = '5m'): Observable<XauUsdDiagnosticsResponse> {
     return this.http.get<XauUsdDiagnosticsResponse>(
-      `http://localhost:4000/api/v1/market/diagnostics?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}`
+      `/api/v1/market/diagnostics?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}`
     );
   }
 
@@ -235,7 +235,7 @@ export class ChartMarketDataService {
     count: number = 300,
     before?: number
   ): Observable<CandleResponse> {
-    let url = `http://localhost:4000/api/v1/market/candles?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&count=${count}`;
+    let url = `/api/v1/market/candles?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&count=${count}`;
     if (before !== undefined && Number.isFinite(before)) {
       url += `&before=${Math.floor(before)}`;
     }
@@ -346,7 +346,10 @@ export class ChartMarketDataService {
     try {
       this.wsConnectionState.set('CONNECTING');
       const token = this.authState.accessToken();
-      const wsUrl = token ? `ws://localhost:4000?token=${encodeURIComponent(token)}` : 'ws://localhost:4000';
+      const wsProto = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsHost = typeof window !== 'undefined' ? window.location.host : 'localhost:4000';
+      const wsBase = `${wsProto}//${wsHost}/ws`;
+      const wsUrl = token ? `${wsBase}?token=${encodeURIComponent(token)}` : wsBase;
       const isReconnect = this.reconnectionCount() > 0 || this.reconnectAttempts > 0;
       this.socket = new WebSocket(wsUrl);
 

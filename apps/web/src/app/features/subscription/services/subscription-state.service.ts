@@ -91,7 +91,7 @@ export class SubscriptionStateService {
 
   refreshUserSession(): void {
     if (!this.authState.accessToken()) return;
-    this.http.get<{ user: IUserProfile; entitlements: IPlanLimits }>('http://localhost:4000/api/v1/auth/me').subscribe({
+    this.http.get<{ user: IUserProfile; entitlements: IPlanLimits }>('/api/v1/auth/me').subscribe({
       next: (res) => {
         if (res?.user) this.currentUser.set(res.user);
         if (res?.entitlements) this.currentLimits.set(res.entitlements);
@@ -101,7 +101,7 @@ export class SubscriptionStateService {
   }
 
   fetchPlans(): void {
-    this.http.get<ISubscriptionPlan[]>('http://localhost:4000/api/v1/auth/plans').subscribe({
+    this.http.get<ISubscriptionPlan[]>('/api/v1/auth/plans').subscribe({
       next: (plans) => {
         if (Array.isArray(plans)) {
           this.plans.set(plans);
@@ -131,14 +131,14 @@ export class SubscriptionStateService {
     try {
       const init = await firstValueFrom(
         this.http.post<{ transactionId: string; checkoutSignature: string }>(
-          'http://localhost:4000/api/v1/auth/billing/initiate',
+          '/api/v1/auth/billing/initiate',
           { planId, billingCycle, provider: 'razorpay' }
         )
       );
 
       const verified = await firstValueFrom(
         this.http.post<{ user: IUserProfile; entitlements: IPlanLimits }>(
-          'http://localhost:4000/api/v1/auth/billing/verify',
+          '/api/v1/auth/billing/verify',
           { transactionId: init.transactionId, signature: init.checkoutSignature }
         )
       );
@@ -161,7 +161,7 @@ export class SubscriptionStateService {
     try {
       const res = await firstValueFrom(
         this.http.post<{ user: IUserProfile; entitlements: IPlanLimits }>(
-          'http://localhost:4000/api/v1/auth/billing/cancel',
+          '/api/v1/auth/billing/cancel',
           { immediate }
         )
       );
@@ -184,7 +184,7 @@ export class SubscriptionStateService {
 
     try {
       await firstValueFrom(
-        this.http.put('http://localhost:4000/api/v1/auth/preferences', updated)
+        this.http.put('/api/v1/auth/preferences', updated)
       );
       return true;
     } catch {

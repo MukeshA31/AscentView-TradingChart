@@ -12,7 +12,7 @@ const FAVORITE_SYMBOLS_KEY = 'ascentview_favorite_symbols_v1';
 })
 export class InstrumentSearchService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:4000/api/v1/market';
+  private readonly baseUrl = '/api/v1/market';
   private readonly searchCache = new Map<string, InstrumentSearchResponse>();
 
   readonly recentSearches = signal<string[]>([]);

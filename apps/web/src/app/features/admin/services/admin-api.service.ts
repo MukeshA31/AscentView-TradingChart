@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-const API_BASE = 'http://localhost:4000/api/v1/admin';
+const API_BASE = '/api/v1/admin';
 
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
@@ -90,7 +90,7 @@ export class AdminApiService {
 
   getPublicIndicators(q: string = '', category: string = 'all', sort: string = 'recent'): Observable<any[]> {
     return this.http.get<any[]>(
-      `http://localhost:4000/api/v1/indicators/public?q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}&sort=${encodeURIComponent(sort)}`
+      `/api/v1/indicators/public?q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}&sort=${encodeURIComponent(sort)}`
     );
   }
 

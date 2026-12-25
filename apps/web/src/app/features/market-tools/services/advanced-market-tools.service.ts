@@ -59,13 +59,13 @@ export class AdvancedMarketToolsService {
   private readonly http = inject(HttpClient);
 
   getMarketOverview(): Observable<IMarketOverview> {
-    return this.http.get<IMarketOverview>('http://localhost:4000/api/v1/market/overview');
+    return this.http.get<IMarketOverview>('/api/v1/market/overview');
   }
 
   getEconomicCalendar(country?: string): Observable<IEconomicCalendarEvent[]> {
     const url = country && country !== 'ALL'
-      ? `http://localhost:4000/api/v1/market/economic-calendar?country=${encodeURIComponent(country)}`
-      : 'http://localhost:4000/api/v1/market/economic-calendar';
+      ? `/api/v1/market/economic-calendar?country=${encodeURIComponent(country)}`
+      : '/api/v1/market/economic-calendar';
     return this.http.get<IEconomicCalendarEvent[]>(url);
   }
 }
