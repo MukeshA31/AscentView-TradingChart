@@ -130,14 +130,31 @@ const STANDALONE_PREFIXES = ['/admin', '/overview', '/ai-agent', '/orderflow', '
     .workstation-shell {
       width: 100vw;
       height: 100vh;
+      height: 100svh;
+      height: 100dvh;
       max-width: 100vw;
       max-height: 100vh;
+      max-height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       overflow-x: hidden;
       background-color: var(--bg-primary);
       position: relative;
+    }
+    @media (max-width: 768px) {
+      .workstation-shell {
+        position: fixed;
+        inset: 0;
+        height: 100%;
+        max-height: 100%;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+    }
+    @media (max-width: 1024px) {
+      app-bottom-panel {
+        display: none !important;
+      }
     }
     .workstation-body {
       flex: 1;
@@ -147,7 +164,6 @@ const STANDALONE_PREFIXES = ['/admin', '/overview', '/ai-agent', '/orderflow', '
       display: flex;
       overflow: hidden;
       overflow-x: hidden;
-      position: relative;
     }
     .toast-container {
       position: fixed;

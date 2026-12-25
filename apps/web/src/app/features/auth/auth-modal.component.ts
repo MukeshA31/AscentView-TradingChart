@@ -496,12 +496,35 @@ export class AuthModalComponent implements OnDestroy {
     }
   }
 
+  private googleInitialized = false;
+
   async promptGoogleToken(): Promise<void> {
     const g = (window as any)?.google?.accounts?.id;
-    if (g) {
-      g.prompt();
+    if (!g) {
+      this.errorMsg.set('Google Sign-In script is still loading. Please try again.');
       return;
     }
-    this.errorMsg.set('Google Sign-In requires GOOGLE_CLIENT_ID and Google Identity Services script.');
+    if (!this.googleInitialized) {
+      g.initialize({
+        client_id: '435359086432-idototj2fo1sr6hqiebf4lq0gb6jn3td.apps.googleusercontent.com',
+        callback: async (response: { credential?: string }) => {
+          if (!response?.credential) {
+            this.errorMsg.set('Google Sign-In did not return a credential.');
+            return;
+          }
+          this.loading.set(true);
+          this.errorMsg.set('');
+          try {
+            await this.authService.googleLogin(response.credential);
+          } catch (err: any) {
+            this.errorMsg.set(err?.error?.error?.message || 'Google Sign-In failed.');
+          } finally {
+            this.loading.set(false);
+          }
+        },
+      });
+      this.googleInitialized = true;
+    }
+    g.prompt();
   }
 }

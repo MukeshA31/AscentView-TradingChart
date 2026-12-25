@@ -93,7 +93,7 @@ import { Subscription } from 'rxjs';
               [class.closed]="!marketOpen() || displayFreshness() === 'DISCONNECTED' || displayFreshness() === 'MARKET_CLOSED' || displayFreshness() === 'NO_PROVIDER_DATA'"
               [title]="marketOpen() ? 'Feed status: ' + displayFreshness() : 'Market is currently closed'">
               <span class="status-dot"></span>
-              {{ displayFreshness() === 'MARKET_CLOSED' ? 'Closed' : displayFreshness() }}
+              <span class="status-text">{{ displayFreshness() === 'MARKET_CLOSED' ? 'Closed' : displayFreshness() }}</span>
             </span>
             @if (barCountdown(); as cd) {
               <span class="countdown-badge" title="Time remaining until active candle close">
@@ -459,6 +459,15 @@ import { Subscription } from 'rxjs';
     .tv-qty-type-btn { padding: 5px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 600; border: 1px solid var(--border-subtle, #cbd5e1); background: var(--bg-secondary, transparent); color: var(--text-muted, #64748b); cursor: pointer; transition: all 150ms ease; }
     .tv-qty-type-btn:hover { color: var(--text-primary, #0f172a); border-color: var(--accent-brand, #d1a450); }
     .tv-qty-type-btn.active { background: var(--accent-brand, #d1a450); border-color: var(--accent-brand, #d1a450); color: #111; font-weight: 700; }
+    @media (max-width: 768px) {
+      .status-text,
+      .countdown-badge,
+      .sym-badge .maximize-btn,
+      .ohlc-values > span:nth-child(n+2) {
+        display: none !important;
+      }
+      .ohlc-legend { max-width: calc(100% - 8px); gap: 4px; }
+    }
     :host {
       flex: 1;
       min-width: 0;
@@ -932,6 +941,9 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   private loadedSymbolTfKey: string | null = null;
   private readonly lastAcceptedProviderTsBySymbol = new Map<string, number>();
   private resizeObserver?: ResizeObserver;
+  private resizeRafId: number | null = null;
+  private visualViewportCleanup?: () => void;
+  private lastScaledSymbol: string = '';
   private dprMediaCleanup?: () => void;
   private lastDpr = 1;
 
@@ -1124,6 +1136,11 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
       this.activeSubscriptionSymbol = null;
     }
     this.resizeObserver?.disconnect();
+    if (this.resizeRafId !== null) {
+      cancelAnimationFrame(this.resizeRafId);
+      this.resizeRafId = null;
+    }
+    this.visualViewportCleanup?.();
     this.dprMediaCleanup?.();
   }
 
@@ -1137,10 +1154,25 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   private setupResizeObserver(): void {
-    this.resizeObserver = new ResizeObserver(() => {
-      this.handleResize();
-    });
+    const scheduleResize = () => {
+      if (this.resizeRafId !== null) return;
+      this.resizeRafId = requestAnimationFrame(() => {
+        this.resizeRafId = null;
+        this.handleResize();
+      });
+    };
+    this.resizeObserver = new ResizeObserver(scheduleResize);
     this.resizeObserver.observe(this.wrapperRef.nativeElement);
+
+    if (typeof window !== 'undefined' && window.visualViewport) {
+      const vv = window.visualViewport;
+      vv.addEventListener('resize', scheduleResize);
+      vv.addEventListener('scroll', scheduleResize);
+      this.visualViewportCleanup = () => {
+        vv.removeEventListener('resize', scheduleResize);
+        vv.removeEventListener('scroll', scheduleResize);
+      };
+    }
   }
 
   private setupDprListener(): void {
@@ -1190,12 +1222,33 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
       ctx.scale(dpr, dpr);
     });
 
+    const curSym = this.symbolOverride() || this.state.activeSymbol();
+    const symbolChanged = curSym !== this.lastScaledSymbol;
+    if (symbolChanged) {
+      this.lastScaledSymbol = curSym;
+      this.settings.autoScale = true;
+    }
+
+    // Dynamically size rightPriceScaleWidth to fit formatted price labels without clipping
+    const list = this.candles();
+    const samplePx = list.length > 0 ? list[list.length - 1].close : this.transform.maxPrice || 100;
+    const prec = this.settings.pricePrecision ?? 2;
+    const sampleLabel = samplePx >= 1000
+      ? samplePx.toLocaleString('en-US', { minimumFractionDigits: prec, maximumFractionDigits: prec })
+      : samplePx.toFixed(prec);
+    const measCtx = this.seriesCanvasRef.nativeElement.getContext('2d');
+    if (measCtx) {
+      measCtx.font = '700 11px "Chivo Mono", monospace';
+      const labelW = Math.ceil(measCtx.measureText(sampleLabel).width) + 20;
+      this.settings.rightPriceScaleWidth = Math.max(56, Math.min(92, labelW));
+    }
+
     this.transform.width = Math.max(10, w - this.settings.rightPriceScaleWidth);
     const { totalSubHeight } = this.getSubPaneMetrics(h);
-    this.transform.height = Math.max(80, h - this.settings.bottomTimeScaleHeight - totalSubHeight);
-    this.transform.scrollOffset = this.clampScrollOffset(this.transform.scrollOffset, this.candles().length);
+    this.transform.height = Math.max(40, h - this.settings.bottomTimeScaleHeight - totalSubHeight);
+    this.transform.scrollOffset = this.clampScrollOffset(this.transform.scrollOffset, list.length);
 
-    this.recalculateAutoscale();
+    this.recalculateAutoscale(symbolChanged);
     this.redrawAll();
   }
 

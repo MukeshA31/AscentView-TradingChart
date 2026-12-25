@@ -1,8 +1,8 @@
 import { ICandle } from './chart-models';
 
 export type StandardTimeframe = 
-  | '1m' | '3m' | '5m' | '15m' | '30m' | '45m'
-  | '1h' | '2h' | '4h'
+  | '1m' | '3m' | '5m' | '10m' | '15m' | '30m' | '45m'
+  | '1h' | '2h' | '3h' | '4h'
   | 'D' | 'W' | 'M';
 
 export interface TimeframeDescriptor {
@@ -16,11 +16,13 @@ export const TIMEFRAMES_CONFIG: TimeframeDescriptor[] = [
   { id: '1m', label: '1m', minutes: 1, category: 'intraday' },
   { id: '3m', label: '3m', minutes: 3, category: 'intraday' },
   { id: '5m', label: '5m', minutes: 5, category: 'intraday' },
+  { id: '10m', label: '10m', minutes: 10, category: 'intraday' },
   { id: '15m', label: '15m', minutes: 15, category: 'intraday' },
   { id: '30m', label: '30m', minutes: 30, category: 'intraday' },
   { id: '45m', label: '45m', minutes: 45, category: 'intraday' },
   { id: '1h', label: '1h', minutes: 60, category: 'intraday' },
   { id: '2h', label: '2h', minutes: 120, category: 'intraday' },
+  { id: '3h', label: '3h', minutes: 180, category: 'intraday' },
   { id: '4h', label: '4h', minutes: 240, category: 'intraday' },
   { id: 'D', label: '1D', minutes: 1440, category: 'daily' },
   { id: 'W', label: '1W', minutes: 10080, category: 'higher' },

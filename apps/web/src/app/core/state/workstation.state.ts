@@ -11,7 +11,7 @@ export interface IInstrument {
   currency: string;
 }
 
-export type Timeframe = '1m' | '5m' | '15m' | '1h' | '4h' | 'D' | 'W';
+export type Timeframe = '1m' | '3m' | '5m' | '10m' | '15m' | '30m' | '1h' | '2h' | '3h' | '4h' | 'D' | 'W';
 export type ChartType = 'candles' | 'ohlc' | 'bars' | 'line' | 'area' | 'baseline' | 'heikin_ashi';
 export type ActiveDockTab = 'watchlist' | 'alerts' | 'overview' | 'calendar' | 'ai-assistant' | 'trading-brain' | 'news' | 'object-tree' | null;
 

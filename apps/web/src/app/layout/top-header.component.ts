@@ -32,8 +32,7 @@ import { OrderBlockScannerComponent } from '../features/orderflow/orderblock-sca
         <span class="brand-name">AscentView</span>
       </div>
 
-      <div class="divider"></div>
-
+      <div class="header-scroll">
       <!-- Symbol Omnibar Trigger -->
       <button class="symbol-btn" (click)="openSymbolSearch()" title="Symbol Search (Ctrl+K)">
         <svg class="search-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -46,16 +45,19 @@ import { OrderBlockScannerComponent } from '../features/orderflow/orderblock-sca
 
       <div class="divider"></div>
 
-      <!-- Timeframe Selector (Tactile Pill Cluster) -->
-      <div class="timeframes pill-cluster">
-        @for (tf of timeframes; track tf) {
-          <button 
-            class="tf-btn pill-item" 
-            [class.active]="state.activeTimeframe() === tf"
-            (click)="selectTimeframe(tf)">
-            {{ tf }}
-          </button>
-        }
+      <!-- Timeframe Dropdown Selector -->
+      <div class="tf-dropdown-wrap">
+        <button
+          #tfTrigger
+          type="button"
+          class="tf-trigger glass-pill-btn"
+          (click)="toggleTfMenu(tfTrigger); $event.stopPropagation()"
+          [attr.aria-expanded]="showTfMenu()"
+          aria-label="Chart interval"
+          title="Chart Interval">
+          <span>{{ state.activeTimeframe() }}</span>
+          <span class="tf-caret" [class.open]="showTfMenu()">▾</span>
+        </button>
       </div>
 
       <div class="divider"></div>
@@ -171,9 +173,55 @@ import { OrderBlockScannerComponent } from '../features/orderflow/orderblock-sca
           </button>
         }
       </div>
+      </div>
     </header>
 
     <!-- Multi-Chart Layout Modal -->
+    @if (showTfMenu()) {
+      <div
+        class="tf-menu"
+        [style.top.px]="tfMenuPos().top"
+        [style.left.px]="tfMenuPos().left"
+        (click)="$event.stopPropagation()"
+        role="dialog"
+        aria-label="Chart interval">
+        <div class="tf-menu-title">Chart interval</div>
+        <input
+          type="text"
+          class="tf-search"
+          [value]="tfSearch()"
+          (input)="tfSearch.set($any($event.target).value); tfError.set(null)"
+          (keydown.enter)="submitTfSearch()"
+          placeholder="Search or add: 5m, 1h, D"
+          aria-label="Search chart interval" />
+        @if (tfError()) {
+          <div class="tf-err">{{ tfError() }}</div>
+        }
+        @if (favoriteTimeframes().length > 0 && !tfSearch().trim()) {
+          <div class="tf-group-lbl">FAVORITES</div>
+          <div class="tf-grid">
+            @for (tf of favoriteTimeframes(); track tf) {
+              <div class="tf-opt-wrap">
+                <button type="button" class="tf-opt" [class.active]="state.activeTimeframe() === tf" (click)="selectTimeframe(tf); showTfMenu.set(false)">{{ tf }}</button>
+                <button type="button" class="tf-star active" (click)="toggleFavoriteTf(tf); $event.stopPropagation()" title="Remove favorite">★</button>
+              </div>
+            }
+          </div>
+        }
+        @for (grp of filteredTfGroups(); track grp.label) {
+          <div class="tf-group-lbl">{{ grp.label }}</div>
+          <div class="tf-grid">
+            @for (tf of grp.items; track tf) {
+              <div class="tf-opt-wrap">
+                <button type="button" class="tf-opt" [class.active]="state.activeTimeframe() === tf" (click)="selectTimeframe(tf); showTfMenu.set(false)">{{ tf }}</button>
+                <button type="button" class="tf-star" [class.active]="favoriteTimeframes().includes(tf)" (click)="toggleFavoriteTf(tf); $event.stopPropagation()" title="Toggle favorite">{{ favoriteTimeframes().includes(tf) ? '★' : '☆' }}</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
     @if (showLayoutModal()) {
       <app-layout-selector-modal (close)="showLayoutModal.set(false)"></app-layout-selector-modal>
     }
@@ -239,6 +287,62 @@ import { OrderBlockScannerComponent } from '../features/orderflow/orderblock-sca
       z-index: 50;
       position: relative;
     }
+    @media (max-width: 768px) {
+      .header {
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 8px;
+        gap: 6px;
+      }
+      .header::-webkit-scrollbar { display: none; }
+      .brand-name { display: none; }
+    }
+    .tf-dropdown-wrap { position: relative; flex-shrink: 0; }
+    .tf-trigger { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .tf-caret { font-size: 10px; opacity: 0.75; transition: transform 150ms ease; display: inline-block; }
+    .tf-caret.open { transform: rotate(180deg); }
+    .tf-menu {
+      position: fixed;
+      z-index: 250;
+      width: 244px;
+      max-width: calc(100vw - 16px);
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-primary, #ffffff);
+      border: 1px solid var(--border-primary, #e2e8f0);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+      color: var(--text-primary, #0f172a);
+    }
+    .tf-search {
+      width: 100%; padding: 5px 8px; margin-bottom: 6px; border-radius: 6px;
+      border: 1px solid var(--border-primary); background: var(--bg-secondary, transparent);
+      color: var(--text-primary); font-size: 11.5px; outline: none;
+    }
+    .tf-search:focus { border-color: var(--accent-brand, #d1a450); }
+    .tf-err { font-size: 10.5px; color: #ef4444; margin-bottom: 4px; }
+    .tf-opt-wrap { display: flex; align-items: center; gap: 2px; }
+    .tf-opt-wrap .tf-opt { flex: 1; }
+    .tf-star { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 11px; padding: 2px; }
+    .tf-star.active { color: var(--accent-brand, #d1a450); }
+    .tf-menu-title { font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    .tf-group-lbl { font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em; color: var(--text-muted); margin: 6px 0 4px; }
+    .tf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .tf-opt { padding: 5px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--border-primary); background: transparent; color: var(--text-primary); cursor: pointer; }
+    .tf-opt:hover { border-color: var(--accent-brand); }
+    .tf-opt.active { background: var(--accent-brand, #d1a450); border-color: var(--accent-brand, #d1a450); color: #111; font-weight: 700; }
+    .brand { flex-shrink: 0; }
+    .header-scroll {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: visible;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .header-scroll::-webkit-scrollbar { display: none; }
     .hdr-svg {
       width: 15px;
       height: 15px;
@@ -584,9 +688,68 @@ export class TopHeaderComponent {
   readonly showSymbolModal = signal<boolean>(false);
   readonly initialSearchQuery = signal<string>('');
   readonly showThemeMenu = signal<boolean>(false);
+  readonly showTfMenu = signal<boolean>(false);
+  readonly tfMenuPos = signal<{ top: number; left: number }>({ top: 50, left: 160 });
+  readonly tfSearch = signal<string>('');
+  readonly tfError = signal<string | null>(null);
+  readonly favoriteTimeframes = signal<Timeframe[]>(this.loadFavTimeframes());
   readonly themeMenuPos = signal<{ top: number; right: number }>({ top: 54, right: 96 });
 
   readonly timeframes: Timeframe[] = ['1m', '5m', '15m', '1h', '4h', 'D', 'W'];
+
+  private loadFavTimeframes(): Timeframe[] {
+    try {
+      const raw = localStorage.getItem('ascentview_fav_timeframes');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter((t): t is Timeframe => ['1m', '5m', '15m', '1h', '4h', 'D', 'W'].includes(t));
+      }
+    } catch {}
+    return [];
+  }
+
+  toggleFavoriteTf(tf: Timeframe): void {
+    const cur = this.favoriteTimeframes();
+    const next = cur.includes(tf) ? cur.filter(t => t !== tf) : [...cur, tf];
+    this.favoriteTimeframes.set(next);
+    try { localStorage.setItem('ascentview_fav_timeframes', JSON.stringify(next)); } catch {}
+  }
+
+  toggleTfMenu(triggerEl: HTMLElement): void {
+    const next = !this.showTfMenu();
+    if (next && typeof window !== 'undefined') {
+      const rect = triggerEl.getBoundingClientRect();
+      const left = Math.max(8, Math.min(window.innerWidth - 252, rect.left));
+      this.tfMenuPos.set({ top: rect.bottom + 6, left });
+      this.tfSearch.set('');
+      this.tfError.set(null);
+    }
+    this.showTfMenu.set(next);
+  }
+
+  filteredTfGroups(): Array<{ label: string; items: Timeframe[] }> {
+    const q = this.tfSearch().trim().toLowerCase();
+    const groups: Array<{ label: string; items: Timeframe[] }> = [
+      { label: 'MINUTES', items: ['1m', '3m', '5m', '10m', '15m', '30m'] },
+      { label: 'HOURS', items: ['1h', '2h', '3h', '4h'] },
+      { label: 'DAYS & WEEKS', items: ['D', 'W'] }
+    ];
+    if (!q) return groups;
+    return groups
+      .map(g => ({ label: g.label, items: g.items.filter(t => t.toLowerCase().includes(q)) }))
+      .filter(g => g.items.length > 0);
+  }
+
+  submitTfSearch(): void {
+    const q = this.tfSearch().trim();
+    const match = this.timeframes.find(t => t.toLowerCase() === q.toLowerCase());
+    if (match) {
+      this.selectTimeframe(match);
+      this.showTfMenu.set(false);
+    } else if (q) {
+      this.tfError.set(`Unsupported interval "${q}". Supported: 1m, 3m, 5m, 10m, 15m, 30m, 1h, 2h, 3h, 4h, D, W`);
+    }
+  }
 
   @HostListener('window:keydown', ['$event'])
   onGlobalKeyDown(event: KeyboardEvent): void {

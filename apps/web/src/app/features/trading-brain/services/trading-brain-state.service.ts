@@ -39,8 +39,8 @@ export class TradingBrainStateService {
   // 1-Day / 2-Day Windowed Main & Sub-Main Support/Resistance Area settings
   readonly showSrZones = signal<boolean>(true);
   readonly srWindowDays = signal<SrWindowDays>(this.loadSrWindow());
-  readonly showMainSr = signal<boolean>(true);
-  readonly showSubSr = signal<boolean>(true);
+  readonly showMainSr = signal<boolean>(false);
+  readonly showSubSr = signal<boolean>(false);
 
   // Optional ICT/SMC overlay toggle (Order Blocks / FVGs / OTE)
   readonly showIctOverlays = signal<boolean>(false);
