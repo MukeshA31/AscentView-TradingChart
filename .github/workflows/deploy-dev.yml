@@ -18,5 +18,8 @@ jobs:
           command_timeout: 30m
           script: |
             cd /ascentview
-            git pull origin dev
+            git fetch origin dev
+            git reset --hard origin/dev
+            mkdir -p /ascentview/secrets
+            [ -f /ascentview/secrets/db_password ] || openssl rand -hex 24 > /ascentview/secrets/db_password
             docker compose up -d --build
