@@ -1,4 +1,5 @@
 import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthStateService } from '../../core/auth/auth-state.service';
@@ -54,14 +55,16 @@ import { SubscriptionStateService } from '../subscription/services/subscription-
               </button>
             </form>
 
-            <div class="divider-or"><span>OR</span></div>
+            @if (googleClientId()) {
+              <div class="divider-or"><span>OR</span></div>
 
-            <button type="button" class="google-btn" [disabled]="loading()" (click)="promptGoogleToken()">
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.6 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"/>
-              </svg>
-              <span>Sign in with Google</span>
-            </button>
+              <button type="button" class="google-btn" [disabled]="loading()" (click)="promptGoogleToken()">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.6 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"/>
+                </svg>
+                <span>Sign in with Google</span>
+              </button>
+            }
 
             <div class="footer-switch">
               New to AscentView?
@@ -106,7 +109,11 @@ import { SubscriptionStateService } from '../subscription/services/subscription-
           @if (mode === 'otp' && authState.otpChallenge(); as ch) {
             <h2>Enter verification code</h2>
             <p class="sub">
-              We sent a 6-digit code to <strong>{{ ch.email }}</strong>.
+              @if (ch.localAdminLogin) {
+                Enter your local administrator code. No email was sent.
+              } @else {
+                We sent a 6-digit code to <strong>{{ ch.email }}</strong>.
+              }
             </p>
 
             <form (ngSubmit)="submitOtp()" class="auth-form">
@@ -126,6 +133,7 @@ import { SubscriptionStateService } from '../subscription/services/subscription-
               <div class="otp-meta">
                 <span>Expires in {{ expiryRemaining() }}s</span>
                 <button
+                  [hidden]="ch.localAdminLogin"
                   type="button"
                   class="link-btn"
                   [disabled]="resendCooldown() > 0 || loading()"
@@ -383,6 +391,7 @@ export class AuthModalComponent implements OnDestroy {
   private timer: any;
 
   constructor() {
+    this.loadGoogleSignIn();
     this.timer = setInterval(() => this.nowTs.set(Date.now()), 1000);
     effect(() => {
       if (this.authState.authModalMode()) {
@@ -496,7 +505,22 @@ export class AuthModalComponent implements OnDestroy {
     }
   }
 
+  readonly googleClientId = signal('');
   private googleInitialized = false;
+  private readonly http = inject(HttpClient);
+
+  private loadGoogleSignIn(): void {
+    this.http.get<{ googleClientId?: string }>('/api/v1/auth/mode').subscribe({
+      next: ({ googleClientId }) => {
+        if (!googleClientId) return;
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.onload = () => this.googleClientId.set(googleClientId);
+        document.head.appendChild(script);
+      },
+      error: () => this.googleClientId.set(''),
+    });
+  }
 
   async promptGoogleToken(): Promise<void> {
     const g = (window as any)?.google?.accounts?.id;
@@ -506,7 +530,7 @@ export class AuthModalComponent implements OnDestroy {
     }
     if (!this.googleInitialized) {
       g.initialize({
-        client_id: '435359086432-idototj2fo1sr6hqiebf4lq0gb6jn3td.apps.googleusercontent.com',
+        client_id: this.googleClientId(),
         callback: async (response: { credential?: string }) => {
           if (!response?.credential) {
             this.errorMsg.set('Google Sign-In did not return a credential.');

@@ -4,8 +4,9 @@ import { expect, test } from '@playwright/test';
 const DEVICE_ID = 'dev_playwright_ascent_ai';
 
 async function authenticateUser(page: any, email?: string, password?: string): Promise<string> {
-  const targetEmail = email || process.env.E2E_ADMIN_EMAIL || 'admin@ascentview.io';
-  const targetPassword = password || process.env.E2E_ADMIN_PASSWORD || 'AscentAdmin@2026!';
+  const targetEmail = email || process.env.E2E_ADMIN_EMAIL;
+  const targetPassword = password || process.env.E2E_ADMIN_PASSWORD;
+  if (!targetEmail || !targetPassword) throw new Error('Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD for the test deployment');
 
   await page.addInitScript((devId: string) => {
     localStorage.setItem('ascentview_device_id_v1', devId);
@@ -18,10 +19,10 @@ async function authenticateUser(page: any, email?: string, password?: string): P
   const loginJson = await loginRes.json();
   if (loginJson.accessToken) return loginJson.accessToken;
 
-  const mailbox = execSync('docker exec ascentview-server cat /app/data/dev-mailbox.txt', { encoding: 'utf8' });
+  const mailbox = execSync('docker exec ascentview-server cat /tmp/ascentview-mail/latest', { encoding: 'utf8' });
   const matches = [...mailbox.matchAll(/sign-in code is (\d{6})/g)];
   const otp = matches[matches.length - 1]?.[1];
-  if (!otp) throw new Error('Failed to extract OTP from dev-mailbox.txt');
+  if (!otp) throw new Error('Failed to extract OTP from the Docker-only inbox');
 
   const verifyRes = await page.request.post('/api/v1/auth/otp/verify', {
     headers: { 'X-Device-Id': DEVICE_ID },

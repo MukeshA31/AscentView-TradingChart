@@ -9,6 +9,7 @@ export type AuthModalMode =
 
 export interface OtpChallenge {
   challengeId: string;
+  localAdminLogin?: boolean;
   email: string;
   purpose: 'registration' | 'login' | 'google_login' | 'password_reset';
   expiresAt: number;

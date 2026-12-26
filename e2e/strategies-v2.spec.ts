@@ -17,8 +17,9 @@ const ALL_10_FAMILIES = [
 const DEVICE_ID = 'dev_playwright_e2e_v2';
 
 async function authenticateBrowserPage(page: any): Promise<string> {
-  const email = process.env.E2E_ADMIN_EMAIL || 'admin@ascentview.io';
-  const password = process.env.E2E_ADMIN_PASSWORD || 'AscentAdmin@2026!';
+  const email = process.env.E2E_ADMIN_EMAIL;
+  const password = process.env.E2E_ADMIN_PASSWORD;
+  if (!email || !password) throw new Error('Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD for the test deployment');
 
   await page.addInitScript((devId: string) => {
     localStorage.setItem('ascentview_device_id_v1', devId);
@@ -33,12 +34,12 @@ async function authenticateBrowserPage(page: any): Promise<string> {
     return loginJson.accessToken;
   }
 
-  // Read OTP from dev-mailbox inside server container
-  const mailbox = execSync('docker exec ascentview-server cat /app/data/dev-mailbox.txt', { encoding: 'utf8' });
+  // Read the OTP from the local test inbox inside the server container
+  const mailbox = execSync('docker exec ascentview-server cat /tmp/ascentview-mail/latest', { encoding: 'utf8' });
   const matches = [...mailbox.matchAll(/sign-in code is (\d{6})/g)];
   const otp = matches[matches.length - 1]?.[1];
   if (!otp) {
-    throw new Error('Could not obtain OTP from /app/data/dev-mailbox.txt');
+    throw new Error('Could not obtain OTP from /tmp/ascentview-mail/latest');
   }
 
   const verifyRes = await page.request.post('/api/v1/auth/otp/verify', {

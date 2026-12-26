@@ -27,6 +27,7 @@ async function bootstrap() {
       }
     }
   } else {
+    if (process.env.PERSISTENCE_MODE === 'postgres') throw new Error('Required PostgreSQL connection failed');
     console.log('[Bootstrap] PostgreSQL offline; running with in-memory fallback.');
   }
 

@@ -25,7 +25,7 @@ test.describe('AscentView Responsive Chart & X-Axis Visibility', () => {
       page.on('pageerror', err => consoleErrors.push(err.message));
 
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('http://localhost:4200/chart', { waitUntil: 'domcontentloaded' });
+      await page.goto('/chart', { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('app-chart-container canvas', { timeout: 15_000 });
       await page.waitForTimeout(600);
 
@@ -56,7 +56,7 @@ test.describe('AscentView Responsive Chart & X-Axis Visibility', () => {
 
   test('Mobile (375x667): Logo stays fixed while header scrolls & Timeframe dropdown works unclipped', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto('http://localhost:4200/chart', { waitUntil: 'domcontentloaded' });
+    await page.goto('/chart', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('app-top-header .brand', { timeout: 15_000 });
 
     const brand = page.locator('app-top-header .brand');

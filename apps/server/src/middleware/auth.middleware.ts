@@ -1,6 +1,4 @@
 import { Request, Response, NextFunction } from 'express';
-import { config } from '../config';
-import { ensureAdminAccount } from '../modules/auth/admin-seed.service';
 import { authStore, DeviceSessionRecord, StoredUser } from '../modules/auth/auth.store';
 import { verifyAccessToken } from '../modules/auth/token.service';
 import { isSessionActive } from '../modules/auth/session.service';
@@ -11,24 +9,9 @@ export interface AuthenticatedRequest extends Request {
   authSession?: DeviceSessionRecord;
 }
 
-export function isLocalNoLoginActive(): boolean {
-  return config.nodeEnv === 'development' && config.auth.localNoLogin && !config.auth.requireLogin;
-}
-
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization || '';
   if (!authHeader.startsWith('Bearer ')) {
-    if (isLocalNoLoginActive()) {
-      const localUser = ensureAdminAccount();
-      if (localUser) {
-        req.authUser = localUser;
-        req.authSession = authStore.deviceSessions.find(
-          s => s.userId === localUser.id && s.status === 'active'
-        );
-        next();
-        return;
-      }
-    }
     res.status(401).json({ error: 'Authentication required', code: 'UNAUTHENTICATED' });
     return;
   }

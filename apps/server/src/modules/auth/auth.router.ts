@@ -25,7 +25,6 @@ import { verifyGoogleIdToken } from './google-auth.service';
 import {
   createAuthenticatedDeviceSession,
   DeviceMetadata,
-  reuseOrCreateLocalDevSession,
   revokeSessionById,
   rotateSessionRefreshToken,
 } from './session.service';
@@ -44,8 +43,7 @@ import {
   verifyPaymentAndActivate,
 } from './payment.service';
 import { config } from '../../config';
-import { ensureAdminAccount } from './admin-seed.service';
-import { AuthenticatedRequest, isLocalNoLoginActive, requireAuth } from '../../middleware/auth.middleware';
+import { AuthenticatedRequest, requireAuth } from '../../middleware/auth.middleware';
 import { rateLimiter } from '../../middleware/rate-limiter';
 
 const router = Router();
@@ -53,6 +51,30 @@ const authRateLimiter = rateLimiter({
   capacity: process.env.NODE_ENV === 'test' ? 500 : 25,
   refillPerSecond: process.env.NODE_ENV === 'test' ? 100 : 1,
 });
+
+function localRequest(req: Request): boolean {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(req.hostname) &&
+    /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(config.corsOrigin);
+}
+
+function emailUnavailable(): boolean {
+  const { smtpHost, smtpUser, smtpPass, localOtpMailbox } = config.auth;
+  return config.nodeEnv === 'production' && !localOtpMailbox &&
+    (!smtpHost.trim() || !smtpUser.trim() || !smtpPass.trim());
+}
+
+// Express 4 does not forward rejected promises from async handlers.
+function emailHandler(handler: (req: Request, res: Response) => Promise<unknown>, checkAfterPassword = false) {
+  return (req: Request, res: Response) => {
+    if (!checkAfterPassword && emailUnavailable()) {
+      res.status(503).json({ error: 'Email authentication is unavailable' });
+      return;
+    }
+    handler(req, res).catch(() => {
+      res.status(503).json({ error: 'Email authentication is unavailable' });
+    });
+  };
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -99,38 +121,12 @@ function extractDeviceMeta(req: Request): DeviceMetadata {
   };
 }
 
-async function issueLocalDevSessionResponse(req: Request, res: Response) {
-  const admin = ensureAdminAccount();
-  if (!admin) {
-    return res.status(403).json({ error: 'Local dev session is disabled in production', code: 'FORBIDDEN' });
-  }
-  const meta = extractDeviceMeta(req);
-  const { session, accessToken, refreshToken, csrfToken } = await reuseOrCreateLocalDevSession(admin, meta);
-  setAuthCookies(res, refreshToken, csrfToken);
-  const profile = buildUserProfile(admin);
-  return res.json({
-    localNoLogin: true,
-    accessToken,
-    csrfToken,
-    session: {
-      id: session.id,
-      deviceId: session.deviceId,
-      deviceName: session.deviceName,
-      browser: session.browser,
-      os: session.os,
-      status: session.status,
-      createdAt: session.createdAt,
-      lastActivityAt: session.lastActivityAt,
-    },
-    ...profile,
-  });
-}
-
 // GET /api/v1/auth/mode (Public runtime auth policy flag)
 router.get('/mode', (_req: Request, res: Response) => {
   return res.json({
-    requireLogin: config.auth.requireLogin,
-    localNoLogin: isLocalNoLoginActive(),
+    requireLogin: true,
+    localNoLogin: false,
+    ...(config.auth.googleClientId && { googleClientId: config.auth.googleClientId }),
   });
 });
 
@@ -140,7 +136,7 @@ router.get('/plans', (_req: Request, res: Response) => {
 });
 
 // POST /api/v1/auth/register
-router.post('/register', authRateLimiter, async (req: Request, res: Response) => {
+router.post('/register', authRateLimiter, emailHandler(async (req: Request, res: Response) => {
   const fullName = String(req.body?.fullName || '').trim();
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
@@ -196,10 +192,10 @@ router.post('/register', authRateLimiter, async (req: Request, res: Response) =>
     resendAvailableAt: challenge.resendAvailableAt,
     message: 'Verification code sent to your email address.',
   });
-});
+}));
 
 // POST /api/v1/auth/login
-router.post('/login', authRateLimiter, async (req: Request, res: Response) => {
+router.post('/login', authRateLimiter, emailHandler(async (req: Request, res: Response) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
 
@@ -216,8 +212,14 @@ router.post('/login', authRateLimiter, async (req: Request, res: Response) => {
     return res.status(403).json({ error: 'Account is suspended' });
   }
 
+  const localAdminLogin = localRequest(req) && user.role === 'admin' && user.emailVerified &&
+    /^\d{6}$/.test(config.auth.localAdminLoginCode);
+  if (!localAdminLogin && emailUnavailable()) {
+    return res.status(503).json({ error: 'Email authentication is unavailable' });
+  }
   const meta = extractDeviceMeta(req);
   const challenge = await issueOtp({
+    localAdminLogin,
     email: user.email,
     purpose: 'login',
     userId: user.id,
@@ -226,14 +228,15 @@ router.post('/login', authRateLimiter, async (req: Request, res: Response) => {
 
   return res.status(202).json({
     otpRequired: true,
+    localAdminLogin,
     purpose: 'login',
     email: user.email,
     challengeId: challenge.challengeId,
     expiresAt: challenge.expiresAt,
     resendAvailableAt: challenge.resendAvailableAt,
-    message: 'Verification code sent to your email address.',
+    message: localAdminLogin ? 'Enter your local administrator code.' : 'Verification code sent to your email address.',
   });
-});
+}, true));
 
 // POST /api/v1/auth/google
 router.post('/google', authRateLimiter, async (req: Request, res: Response) => {
@@ -328,7 +331,7 @@ router.post('/otp/verify', authRateLimiter, async (req: Request, res: Response) 
     return res.status(400).json({ error: 'challengeId and 6-digit otp are required' });
   }
 
-  const check = verifyOtpChallenge(challengeId, otp);
+  const check = verifyOtpChallenge(challengeId, otp, localRequest(req));
   if (!check.ok) {
     return res.status(check.status).json({ error: check.error });
   }
@@ -425,7 +428,7 @@ router.post('/otp/verify', authRateLimiter, async (req: Request, res: Response) 
 });
 
 // POST /api/v1/auth/otp/resend
-router.post('/otp/resend', authRateLimiter, async (req: Request, res: Response) => {
+router.post('/otp/resend', authRateLimiter, emailHandler(async (req: Request, res: Response) => {
   const challengeId = String(req.body?.challengeId || '').trim();
   if (!challengeId) {
     return res.status(400).json({ error: 'challengeId is required' });
@@ -438,10 +441,10 @@ router.post('/otp/resend', authRateLimiter, async (req: Request, res: Response) 
     });
   }
   return res.json(result);
-});
+}));
 
 // POST /api/v1/auth/forgot-password
-router.post('/forgot-password', authRateLimiter, async (req: Request, res: Response) => {
+router.post('/forgot-password', authRateLimiter, emailHandler(async (req: Request, res: Response) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) {
     return res.status(400).json({ error: 'Valid email address is required' });
@@ -449,7 +452,7 @@ router.post('/forgot-password', authRateLimiter, async (req: Request, res: Respo
   const user = authStore.users.find(u => u.email === email);
   let challengeId: string | undefined;
   let expiresAt: number | undefined;
-  if (user) {
+  if (user?.accountStatus === 'active') {
     const issued = await issueOtp({ email: user.email, purpose: 'password_reset', userId: user.id });
     challengeId = issued.challengeId;
     expiresAt = issued.expiresAt;
@@ -460,7 +463,7 @@ router.post('/forgot-password', authRateLimiter, async (req: Request, res: Respo
     challengeId,
     expiresAt,
   });
-});
+}));
 
 // POST /api/v1/auth/reset-password
 router.post('/reset-password', authRateLimiter, (req: Request, res: Response) => {
@@ -503,31 +506,19 @@ router.post('/refresh', async (req: Request, res: Response) => {
   const cookieRefresh = parseCookie(req, REFRESH_COOKIE_NAME);
   const csrfCookie = parseCookie(req, CSRF_COOKIE_NAME);
   const csrfHeader = String(req.headers['x-csrf-token'] || '');
-  const localBypass = isLocalNoLoginActive();
 
-  if (!localBypass && cookieRefresh && csrfCookie && csrfHeader !== csrfCookie) {
+  if (cookieRefresh && csrfCookie && csrfHeader !== csrfCookie) {
     return res.status(403).json({ error: 'CSRF validation failed', code: 'CSRF_INVALID' });
   }
 
   const rawRefresh = cookieRefresh || String(req.body?.refreshToken || '');
   if (!rawRefresh) {
-    if (localBypass) {
-      return issueLocalDevSessionResponse(req, res);
-    }
     return res.status(401).json({ error: 'Refresh token missing', code: 'NO_REFRESH_TOKEN' });
-  }
-
-  // Enforce CSRF check if present even when rawRefresh was supplied
-  if (localBypass && cookieRefresh && csrfCookie && csrfHeader && csrfHeader !== csrfCookie) {
-    return issueLocalDevSessionResponse(req, res);
   }
 
   const rotated = rotateSessionRefreshToken(rawRefresh);
   if (!rotated.ok) {
     clearAuthCookies(res);
-    if (localBypass) {
-      return issueLocalDevSessionResponse(req, res);
-    }
     return res.status(rotated.status).json({ error: rotated.error, code: rotated.code });
   }
 

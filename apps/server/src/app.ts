@@ -24,25 +24,20 @@ import { orderflowRouter } from './modules/orderflow/orderflow.router';
 import { breakoutRouter } from './modules/breakout/breakout.router';
 import { executionRouter } from './modules/execution/execution.router';
 import { saasRouter } from './modules/saas/saas.router';
-import { ensureAdminAccount } from './modules/auth/admin-seed.service';
 import { protectedRouter } from './modules/protected/protected.router';
 import { verifyAccessToken } from './modules/auth/token.service';
-import { isLocalNoLoginActive } from './middleware/auth.middleware';
 import { isSessionActive, onSessionRevoked } from './modules/auth/session.service';
 import { rateLimiter } from './middleware/rate-limiter';
 import { errorHandler } from './middleware/error-handler';
 
 export function createApp(): { app: express.Application; server: http.Server; wss: WebSocketServer; close: () => void } {
-  if (process.env.NODE_ENV !== 'test') {
-    ensureAdminAccount();
-  }
   const app = express();
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server });
 
   // Security & Global Middlewares
   app.use(helmet({ contentSecurityPolicy: false }));
-  app.use(cors({ origin: true, credentials: true }));
+  app.use(cors({ origin: config.corsOrigin, credentials: true }));
   app.use(express.json());
   app.use((req, res, next) => {
     const reqId = String(req.header('x-request-id') || `req_${crypto.randomUUID().slice(0, 12)}`);
@@ -134,7 +129,7 @@ export function createApp(): { app: express.Application; server: http.Server; ws
     for (const client of wss.clients) {
       if (client.readyState === WebSocket.OPEN) {
         const meta = socketSessions.get(client);
-        if ((meta && meta.userId === event.userId) || isLocalNoLoginActive()) {
+        if (meta && meta.userId === event.userId) {
           client.send(msg);
         }
       }
@@ -330,7 +325,7 @@ export function createApp(): { app: express.Application; server: http.Server; ws
         }
         if (data.type === 'SUBSCRIBE_PRIVATE') {
           const meta = socketSessions.get(ws);
-          if ((!meta || !isSessionActive(meta.sessionId)) && !isLocalNoLoginActive()) {
+          if (!meta || !isSessionActive(meta.sessionId)) {
             ws.send(JSON.stringify({ type: 'AUTH_ERROR', error: 'Active authenticated session required' }));
             return;
           }

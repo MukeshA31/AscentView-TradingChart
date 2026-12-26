@@ -8,7 +8,6 @@ import { emailService } from './email.service';
 import { setGoogleVerifierForTest } from './google-auth.service';
 import { computeWebhookSignature } from './payment.service';
 import { resetProtectedResourcesForTest } from '../protected/protected.router';
-import { ensureAdminAccount } from './admin-seed.service';
 import { config } from '../../config';
 
 describe('AscentView Auth, Device Session Security, WebSockets & Subscription Entitlements', () => {
@@ -308,7 +307,7 @@ describe('AscentView Auth, Device Session Security, WebSockets & Subscription En
       s => s.userId === devA.user.id && s.status === 'active'
     );
     expect(activeSessions.length).toBe(1);
-  });
+  }, 30000);
 
   it('enforces Basic, Pro, and Elite entitlements, rejects forged payments/webhooks, and reverts expired subscriptions to Basic', async () => {
     const { accessToken, user } = await signupAndVerify('billing@test.com');
@@ -409,22 +408,25 @@ describe('AscentView Auth, Device Session Security, WebSockets & Subscription En
     expect(stratAfterExpiry.status).toBe(403);
   });
 
-  test('11. Seeded Admin account has role=admin, full Institutional Elite access, and can authenticate via login + OTP', async () => {
-    const admin = ensureAdminAccount();
-    expect(admin).not.toBeNull();
-    expect(admin!.role).toBe('admin');
+  test('11. Admin login requires a random OTP and retains Elite access', async () => {
+    const email = 'owner@example.test';
+    await signupAndVerify(email);
+    const admin = authStore.users.find(u => u.email === email)!;
+    admin.role = 'admin';
+    admin.adminEntitlementOverride = true;
 
     const loginRes = await request(app)
       .post('/api/v1/auth/login')
       .send({
-        email: config.auth.adminEmail,
-        password: config.auth.adminPassword,
+        email,
+        password: 'Password123',
         deviceId: 'admin-dev-1',
       });
     expect(loginRes.status).toBe(202);
     expect(loginRes.body.otpRequired).toBe(true);
 
-    const otp = getLastOtpForTest(config.auth.adminEmail, 'login');
+    const otp = getLastOtpForTest(email, 'login');
+    expect(otp).toMatch(/^[1-9]\d{5}$/);
     expect(otp).toBeTruthy();
 
     const verifyRes = await request(app)
@@ -450,55 +452,45 @@ describe('AscentView Auth, Device Session Security, WebSockets & Subscription En
     expect(aiRes.status).toBe(200);
   });
 
-  test('12. Local no-login mode auto-authenticates only in development and stays locked in production', async () => {
-    const prevNodeEnv = config.nodeEnv;
-    const prevLocalNoLogin = config.auth.localNoLogin;
-    const prevRequireLogin = config.auth.requireLogin;
+  test('Local admin code requires password, role and loopback and cannot reset a password', async () => {
+    const email = 'local-owner@example.test';
+    const previous = config.auth.localAdminLoginCode;
+    config.auth.localAdminLoginCode = '000000';
     try {
-      // 1) Local development mode with LOCAL_NO_LOGIN=true
-      config.nodeEnv = 'development';
-      config.auth.localNoLogin = true;
-      config.auth.requireLogin = false;
-
-      const modeDev = await request(app).get('/api/v1/auth/mode');
-      expect(modeDev.status).toBe(200);
-      expect(modeDev.body).toEqual({ requireLogin: false, localNoLogin: true });
-
-      const autoRefresh = await request(app)
-        .post('/api/v1/auth/refresh')
-        .set('X-Device-Id', 'local-dev-browser')
-        .send({});
-      expect(autoRefresh.status).toBe(200);
-      expect(autoRefresh.body.localNoLogin).toBe(true);
-      expect(autoRefresh.body.user.role).toBe('admin');
-      expect(autoRefresh.body.user.subscription.planId).toBe('elite');
-      expect(autoRefresh.body.accessToken).toBeTruthy();
-
-      const meNoBearer = await request(app).get('/api/v1/auth/me');
-      expect(meNoBearer.status).toBe(200);
-      expect(meNoBearer.body.user.email).toBe(config.auth.adminEmail);
-
-      // Invalid explicit Bearer token still rejected even in local mode
-      const meBadBearer = await request(app)
-        .get('/api/v1/auth/me')
-        .set('Authorization', 'Bearer invalid.jwt.token');
-      expect(meBadBearer.status).toBe(401);
-
-      // 2) Production safety lock: even if localNoLogin=true & requireLogin=false were misconfigured, production stays locked
-      config.nodeEnv = 'production';
-      const modeProd = await request(app).get('/api/v1/auth/mode');
-      expect(modeProd.status).toBe(200);
-      expect(modeProd.body.localNoLogin).toBe(false);
-
-      const prodRefresh = await request(app).post('/api/v1/auth/refresh').send({});
-      expect(prodRefresh.status).toBe(401);
-
-      const prodMe = await request(app).get('/api/v1/auth/me');
-      expect(prodMe.status).toBe(401);
+      await signupAndVerify(email);
+      const login = (host: string, password = 'Password123') =>
+        request(app).post('/api/v1/auth/login').set('Host', host).send({ email, password });
+      await login('localhost').expect(202);
+      expect(getLastOtpForTest(email, 'login')).toMatch(/^[1-9]\d{5}$/);
+      authStore.users[0].role = 'admin';
+      await login('public.example.test').expect(202);
+      expect(getLastOtpForTest(email, 'login')).toMatch(/^[1-9]\d{5}$/);
+      emailService.clearAuditForTest();
+      await login('localhost', 'Incorrect').expect(401);
+      const res = await login('localhost').expect(202);
+      expect(res.body.localAdminLogin).toBe(true);
+      const challengeId = res.body.challengeId;
+      await request(app).post('/api/v1/auth/otp/resend').send({ challengeId }).expect(400);
+      expect(emailService.getSentAuditForTest()).toHaveLength(0);
+      const verify = (host: string) => request(app).post('/api/v1/auth/otp/verify')
+        .set('Host', host).send({ challengeId, otp: '000000', deviceId: 'dev-laptop-a' });
+      await verify('public.example.test').expect(403);
+      await verify('localhost').expect(200);
+      await verify('localhost').expect(400);
+      const reset = await request(app).post('/api/v1/auth/forgot-password').send({ email });
+      expect(getLastOtpForTest(email, 'password_reset')).toMatch(/^[1-9]\d{5}$/);
+      await request(app).post('/api/v1/auth/otp/verify')
+        .send({ challengeId: reset.body.challengeId, otp: '000000' }).expect(400);
     } finally {
-      config.nodeEnv = prevNodeEnv;
-      config.auth.localNoLogin = prevLocalNoLogin;
-      config.auth.requireLogin = prevRequireLogin;
+      config.auth.localAdminLoginCode = previous;
     }
+  }, 45000);
+
+  test('12. Anonymous clients cannot obtain admin sessions', async () => {
+    const mode = await request(app).get('/api/v1/auth/mode');
+    expect(mode.body).toMatchObject({ requireLogin: true, localNoLogin: false });
+    await request(app).post('/api/v1/auth/refresh').send({}).expect(401);
+    await request(app).get('/api/v1/auth/me').expect(401);
+    expect(authStore.users).toHaveLength(0);
   });
 });

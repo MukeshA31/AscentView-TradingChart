@@ -1,5 +1,21 @@
 import dotenv from 'dotenv';
+import { readFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 dotenv.config();
+
+function readSecret(name: string): string {
+  const file = process.env[name + '_FILE'];
+  return file ? readFileSync(file, 'utf8').replace(/\r?\n$/, '') : process.env[name] ?? '';
+}
+
+function secret(name: string, minimum = 32): string {
+  const value = readSecret(name);
+  if (!value && !process.env[name + '_FILE'] && process.env.NODE_ENV !== 'production') {
+    return name === 'DB_PASSWORD' ? '' : randomBytes(32).toString('hex');
+  }
+  if (value.trim().length < minimum) throw new Error(name + ' is missing or too short');
+  return value;
+}
 
 export const config = {
   port: parseInt(process.env.PORT || '4000', 10),
@@ -10,7 +26,7 @@ export const config = {
     host: process.env.DB_HOST || 'localhost',
     port: parseInt(process.env.DB_PORT || '5432', 10),
     user: process.env.DB_USER || 'ascentview_user',
-    password: process.env.DB_PASSWORD || 'ascentview_secure_password',
+    password: secret('DB_PASSWORD', 1),
     name: process.env.DB_NAME || 'ascentview_db',
   },
   redis: {
@@ -18,34 +34,25 @@ export const config = {
     port: parseInt(process.env.REDIS_PORT || '6379', 10),
   },
   auth: {
-    jwtSecret: process.env.JWT_SECRET || 'ascentview-dev-jwt-secret-change-in-prod-32bytes',
+    jwtSecret: secret('JWT_SECRET'),
     jwtIssuer: process.env.JWT_ISSUER || 'ascentview.io',
     jwtAudience: process.env.JWT_AUDIENCE || 'ascentview-web',
     accessTokenTtlSeconds: parseInt(process.env.ACCESS_TOKEN_TTL_SECONDS || '900', 10),
     refreshTokenTtlSeconds: parseInt(process.env.REFRESH_TOKEN_TTL_SECONDS || '604800', 10),
-    otpSecret: process.env.OTP_SECRET || 'ascentview-dev-otp-hmac-secret-32bytes',
+    otpSecret: secret('OTP_SECRET'),
     otpExpirySeconds: parseInt(process.env.OTP_EXPIRY_SECONDS || '300', 10),
     otpResendCooldownSeconds: parseInt(process.env.OTP_RESEND_COOLDOWN_SECONDS || '30', 10),
     otpMaxAttempts: parseInt(process.env.OTP_MAX_ATTEMPTS || '5', 10),
     otpMaxResends: parseInt(process.env.OTP_MAX_RESENDS || '5', 10),
     googleClientId: process.env.GOOGLE_CLIENT_ID || '',
-    paymentWebhookSecret: process.env.PAYMENT_WEBHOOK_SECRET || 'ascentview-dev-webhook-secret',
-    paymentGatewaySecret: process.env.PAYMENT_GATEWAY_SECRET || 'ascentview-dev-gateway-secret',
+    paymentWebhookSecret: secret('PAYMENT_WEBHOOK_SECRET'),
+    paymentGatewaySecret: secret('PAYMENT_GATEWAY_SECRET'),
     smtpHost: process.env.SMTP_HOST || '',
     smtpUser: process.env.SMTP_USER || '',
-    smtpPass: process.env.SMTP_PASS || '',
+    smtpPass: readSecret('SMTP_PASS'),
     emailFrom: process.env.EMAIL_FROM || 'no-reply@ascentview.io',
-    adminEmail: process.env.ADMIN_EMAIL || 'admin@ascentview.io',
-    adminPassword: process.env.ADMIN_PASSWORD || 'AscentAdmin@2026!',
-    // Local development convenience toggle (strictly inactive in production & test).
-    // Set LOCAL_NO_LOGIN=false or NODE_ENV=production before deploying to production.
-    localNoLogin:
-      (process.env.NODE_ENV || 'development') === 'development' &&
-      process.env.LOCAL_NO_LOGIN === 'true',
-    requireLogin: !(
-      (process.env.NODE_ENV || 'development') === 'development' &&
-      process.env.LOCAL_NO_LOGIN === 'true'
-    ),
+    localAdminLoginCode: process.env.LOCAL_ADMIN_LOGIN_CODE || '',
+    localOtpMailbox: process.env.LOCAL_OTP_MAILBOX === 'true' && !process.env.SMTP_HOST && !process.env.SMTP_USER,
   },
   ascentAi: {
     provider: process.env.AI_PROVIDER || 'ollama',

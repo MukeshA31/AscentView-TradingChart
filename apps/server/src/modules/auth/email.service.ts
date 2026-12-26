@@ -28,7 +28,11 @@ class DevConsoleEmailProvider implements IEmailProvider {
     if (process.env.NODE_ENV !== 'test') {
       // Never log OTP codes or secret tokens — only delivery metadata
       console.info(`[EmailService] Dispatched "${msg.kind}" email to ${msg.to.replace(/(.{2}).+(@.+)/, '$1***$2')}`);
-      if (config.nodeEnv === 'development' && !config.auth.smtpHost) {
+      if (config.auth.localOtpMailbox) {
+        const dir = '/tmp/ascentview-mail';
+        fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+        fs.writeFileSync(path.join(dir, 'latest'), msg.text, { mode: 0o600 });
+      } else if (config.nodeEnv === 'development' && !config.auth.smtpHost) {
         try {
           const dataDir = path.resolve(process.cwd(), 'data');
           if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
@@ -60,6 +64,7 @@ class SmtpEmailProvider implements IEmailProvider {
       host: config.auth.smtpHost || 'smtp.gmail.com',
       port,
       secure: port === 465,
+      requireTLS: config.nodeEnv === 'production' && port !== 465,
       auth: {
         user: config.auth.smtpUser,
         pass: config.auth.smtpPass,

@@ -93,46 +93,6 @@ function issueTokensForSession(
   };
 }
 
-/**
- * Used exclusively by local development no-login mode (LOCAL_NO_LOGIN=true).
- * Reuses any existing active session for the user so concurrent local browsers/tabs
- * do not revoke one another while still issuing valid JWT/refresh/CSRF tokens.
- */
-export async function reuseOrCreateLocalDevSession(
-  user: StoredUser,
-  meta: DeviceMetadata
-): Promise<{
-  session: DeviceSessionRecord;
-  accessToken: string;
-  refreshToken: string;
-  csrfToken: string;
-}> {
-  return withUserLock(user.id, async () => {
-    const active = authStore.deviceSessions.find(
-      s => s.userId === user.id && s.status === 'active'
-    );
-    if (active) {
-      return issueTokensForSession(user, active, meta.ipAddress);
-    }
-    const now = Date.now();
-    const session: DeviceSessionRecord = {
-      id: crypto.randomUUID(),
-      userId: user.id,
-      deviceId: meta.deviceId,
-      deviceName: meta.deviceName,
-      browser: meta.browser,
-      os: meta.os,
-      ipAddress: meta.ipAddress,
-      status: 'active',
-      createdAt: now,
-      lastActivityAt: now,
-      lastRefreshAt: now,
-    };
-    authStore.deviceSessions.push(session);
-    return issueTokensForSession(user, session);
-  });
-}
-
 export async function createAuthenticatedDeviceSession(
   user: StoredUser,
   meta: DeviceMetadata

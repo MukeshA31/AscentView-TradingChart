@@ -40,16 +40,50 @@ docs/                 # Architecture, AI/ML audits, and NSE MCP market-data repo
 
 ## Quick Start (Docker Compose)
 
-1. Copy `.env.example` to `.env` and configure database/JWT/service values.
-2. Start the backend stack (`postgres`, `redis`, `ml-service`, `server`, `nginx`):
-   ```bash
-   docker compose up -d --build
-   ```
-3. Run the Angular frontend locally:
-   ```bash
-   npm --prefix apps/web start
-   ```
-4. Open `http://localhost:4200` (or `http://localhost:80` via Nginx).
+Nginx serves the same Docker frontend at http://localhost:4200 and http://localhost. Both ports are restricted to this machine. For remote access, put an HTTPS reverse proxy in front of it and set CORS_ORIGIN to the public origin.
+
+### Installation
+
+1. Copy .env.example to .env if you do not already have one.
+2. Run **node scripts/init-secrets.cjs** from the repository root. It creates missing secret files and preserves existing values. Keep the secrets directory private. Back up the database password separately.
+3. Configure SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_FROM in .env. Save only the SMTP password in secrets/smtp_pass as UTF-8 without a BOM. Use TLS on port 465 or STARTTLS on port 587. Supply actual payment provider signing keys if using an external gateway.
+4. Run **docker compose up -d --build --wait**. For an existing installation with updated server code, use **docker compose build server** followed by **docker compose up -d --no-build --wait**.
+
+Missing SMTP settings disable email authentication by default. For a private local test only, set LOCAL_OTP_MAILBOX=true and leave SMTP_HOST and SMTP_USER empty. The server stores the latest message in container memory. This verifies access to Docker only and does not prove mailbox ownership. Never enable this on a shared or public deployment. Use the command below after requesting a code.
+
+```powershell
+docker compose exec -T server cat /tmp/ascentview-mail/latest
+```
+
+After changing mail settings, recreate the API and Nginx. Keep the same database password across restarts.
+
+```powershell
+docker compose up -d --force-recreate --no-deps --no-build --wait server nginx
+```
+
+### First administrator
+
+Register with your own email and complete OTP verification. Confirm the exact email belongs to the intended administrator. From the repository root, replace the example below with that address.
+
+```powershell
+node scripts/bootstrap-admin.cjs owner@example.com
+```
+
+This stops the API and proxy briefly to reload cached roles, promotes one verified active password account, revokes its sessions and restarts the services. Sign back in with a new OTP. The transaction refuses to run if an administrator already exists. No administrator password is stored by Compose or the script.
+
+### Local administrator login
+
+On a private loopback-only installation, LOCAL_ADMIN_LOGIN_CODE in .env can set a six-digit sign-in code for active, verified administrators. A correct password is still required. Registration, non-admin login and password resets still use email verification. A fixed code provides no independent second factor. Leave this setting empty on shared or remotely accessible deployments. Remove it and recreate the API and Nginx to restore emailed sign-in codes.
+
+### Existing volumes
+
+Changing secrets/db_password alone cannot rotate the password on an initialized PostgreSQL volume. If authentication fails after a revert, restore the matching password file first. Keep the volume intact. To change a lost password, stop Nginx and the server, connect with **docker compose exec postgres psql -U ascentview_user -d ascentview_db** (adjust for custom settings), use the psql password prompt with **\password ascentview_user**, then put the same password in secrets/db_password. Recreate the stack afterwards.
+
+On legacy installations, review the default account and back up the database. With the server stopped, the following one-time command clears that account's password, suspends it, removes privileges and revokes its sessions. Skip this on new installations.
+
+```powershell
+Get-Content infra/postgres/retire-default-admin.sql | docker compose exec -T postgres psql -U ascentview_user -d ascentview_db
+```
 
 ---
 

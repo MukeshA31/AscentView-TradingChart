@@ -34,6 +34,7 @@ export interface IssueOtpParams {
   purpose: OtpPurpose;
   userId?: string;
   pendingRegistrationId?: string;
+  localAdminLogin?: boolean;
   metadata?: OtpRecord['metadata'];
 }
 
@@ -52,8 +53,11 @@ export async function issueOtp(params: IssueOtpParams): Promise<{
     }
   }
 
-  const isAdmin = email === config.auth.adminEmail.trim().toLowerCase();
-  const code = isAdmin ? '000000' : String(crypto.randomInt(100000, 1000000));
+  const localAdminLogin = params.localAdminLogin === true && params.purpose === 'login' &&
+    /^\d{6}$/.test(config.auth.localAdminLoginCode) &&
+    authStore.users.some(user => user.id === params.userId && user.email === email &&
+      user.role === 'admin' && user.emailVerified && user.accountStatus === 'active');
+  const code = localAdminLogin ? config.auth.localAdminLoginCode : String(crypto.randomInt(100000, 1000000));
   const expiresAt = now + config.auth.otpExpirySeconds * 1000;
   const resendAvailableAt = now + config.auth.otpResendCooldownSeconds * 1000;
 
@@ -62,6 +66,7 @@ export async function issueOtp(params: IssueOtpParams): Promise<{
     userId: params.userId,
     pendingRegistrationId: params.pendingRegistrationId,
     email,
+    localAdminLogin,
     otpHash: hashOtp(email, params.purpose, code),
     purpose: params.purpose,
     expiresAt,
@@ -81,7 +86,7 @@ export async function issueOtp(params: IssueOtpParams): Promise<{
     testOtpInbox.set(`${email}:${params.purpose}`, code);
   }
 
-  await emailService.sendTemplate(email, mapPurposeToTemplate(params.purpose), {
+  if (!localAdminLogin) await emailService.sendTemplate(email, mapPurposeToTemplate(params.purpose), {
     otp: code,
     expiryMinutes: Math.max(1, Math.round(config.auth.otpExpirySeconds / 60)),
   });
@@ -98,6 +103,10 @@ export async function resendOtp(challengeId: string): Promise<{
   const existing = authStore.otpRecords.find(r => r.id === challengeId);
   if (!existing || existing.used) {
     return { ok: false, status: 400, error: 'Invalid or already completed verification challenge' };
+  }
+
+  if (existing.localAdminLogin) {
+    return { ok: false, status: 400, error: 'Local administrator codes are not sent by email' };
   }
 
   const now = Date.now();
@@ -117,8 +126,7 @@ export async function resendOtp(challengeId: string): Promise<{
     return { ok: false, status: 429, error: 'Maximum OTP resend attempts exceeded' };
   }
 
-  const isAdmin = existing.email === config.auth.adminEmail.trim().toLowerCase();
-  const code = isAdmin ? '000000' : String(crypto.randomInt(100000, 1000000));
+  const code = String(crypto.randomInt(100000, 1000000));
   existing.otpHash = hashOtp(existing.email, existing.purpose, code);
   existing.expiresAt = now + config.auth.otpExpirySeconds * 1000;
   existing.attempts = 0;
@@ -146,11 +154,16 @@ export async function resendOtp(challengeId: string): Promise<{
 
 export function verifyOtpChallenge(
   challengeId: string,
-  otp: string
+  otp: string,
+  localRequest = false
 ): { ok: true; record: OtpRecord } | { ok: false; status: number; error: string } {
   const rec = authStore.otpRecords.find(r => r.id === challengeId);
   if (!rec) {
     return { ok: false, status: 400, error: 'Invalid verification challenge' };
+  }
+  if (rec.localAdminLogin && (!localRequest || !authStore.users.some(user =>
+      user.id === rec.userId && user.role === 'admin' && user.accountStatus === 'active' && user.emailVerified))) {
+    return { ok: false, status: 403, error: 'Local administrator sign-in unavailable' };
   }
   if (rec.used) {
     return { ok: false, status: 400, error: 'Verification code has already been used' };

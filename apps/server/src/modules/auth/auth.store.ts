@@ -57,6 +57,7 @@ export interface OtpRecord {
   pendingRegistrationId?: string;
   email: string;
   otpHash: string;
+  localAdminLogin?: boolean;
   purpose: OtpPurpose;
   expiresAt: number;
   attempts: number;

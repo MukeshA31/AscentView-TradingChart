@@ -1,4 +1,5 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { AuthStateService } from '../../../core/auth/auth-state.service';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { ChartMarketDataService } from '../../chart/services/chart-market-data.service';
@@ -36,6 +37,7 @@ export interface ChartOrderPreview {
 })
 export class PaperTradingStateService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthStateService);
   private readonly marketData = inject(ChartMarketDataService);
   private readonly workstation = inject(WorkstationStateService);
   private readonly notifications = inject(NotificationService);
@@ -109,7 +111,15 @@ export class PaperTradingStateService {
   });
 
   constructor() {
-    this.loadDashboard();
+    effect(() => {
+      if (this.auth.isAuthenticated()) {
+        untracked(() => this.loadDashboard());
+      } else {
+        this.dashboard.set(null);
+        this.selectedAccountId.set(undefined);
+        this.loading.set(false);
+      }
+    });
 
     // Refresh spec + quote when active chart symbol changes and ticket is open (or on demand)
     effect(() => {
@@ -142,6 +152,7 @@ export class PaperTradingStateService {
   }
 
   loadDashboard(accountId?: string): void {
+    if (!this.auth.isAuthenticated()) return;
     if (accountId !== undefined) this.selectedAccountId.set(accountId);
     this.loading.set(this.dashboard() === null);
     this.loadError.set(null);
