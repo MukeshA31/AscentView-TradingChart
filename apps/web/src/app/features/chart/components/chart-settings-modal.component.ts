@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CandlePresetId, ChartSettings, DARK_CHART_THEME, LIGHT_CHART_THEME } from '../models/chart-models';
+import { DEFAULT_TOUCH_INTERACTION_CONFIG, loadTouchInteractionConfig, saveTouchInteractionConfig, TouchInteractionConfig } from '../engine/touch-gesture-controller';
 
 @Component({
   selector: 'app-chart-settings-modal',
@@ -82,6 +83,35 @@ import { CandlePresetId, ChartSettings, DARK_CHART_THEME, LIGHT_CHART_THEME } fr
               [(ngModel)]="settings.barSpacing" 
               (input)="changed.emit(settings)" 
             />
+          </div>
+
+          <div class="section-title" style="margin-top: 16px;">Touch interactions</div>
+          <div class="toggle-grid">
+            <label class="toggle-field">
+              <span>Crosshair activation</span>
+              <select [(ngModel)]="touchConfig.activationMode" (change)="saveTouch()">
+                <option value="long_press">Long press</option>
+                <option value="always_active">Always active</option>
+                <option value="disabled">Disabled</option>
+              </select>
+            </label>
+            <label class="toggle-field">
+              <span>Touch offset</span>
+              <select [(ngModel)]="touchConfig.touchOffsetMode" (change)="saveTouch()">
+                <option value="direct">Direct</option>
+                <option value="offset">Offset (+26px above)</option>
+              </select>
+            </label>
+          </div>
+          <div class="slider-field">
+            <span>Long-press duration: {{ touchConfig.longPressDurationMs }}ms</span>
+            <input type="range" min="250" max="600" step="25" [(ngModel)]="touchConfig.longPressDurationMs" (input)="saveTouch()" />
+          </div>
+          <div class="toggle-grid">
+            <label class="toggle-field"><input type="checkbox" [(ngModel)]="touchConfig.retainCrosshairOnRelease" (change)="saveTouch()" /><span>Keep crosshair after release</span></label>
+            <label class="toggle-field"><input type="checkbox" [(ngModel)]="touchConfig.dismissCrosshairOnNextTouch" (change)="saveTouch()" /><span>Dismiss on next touch</span></label>
+            <label class="toggle-field"><input type="checkbox" [(ngModel)]="touchConfig.snapToCandle" (change)="saveTouch()" /><span>Snap crosshair to candle</span></label>
+            <label class="toggle-field"><input type="checkbox" [(ngModel)]="touchConfig.enableHapticFeedback" (change)="saveTouch()" /><span>Haptic feedback</span></label>
           </div>
         </div>
 
@@ -228,6 +258,12 @@ export class ChartSettingsModalComponent {
   @Input({ required: true }) settings!: ChartSettings;
   @Output() close = new EventEmitter<void>();
   @Output() changed = new EventEmitter<ChartSettings>();
+
+  touchConfig: TouchInteractionConfig = loadTouchInteractionConfig();
+
+  saveTouch(): void {
+    saveTouchInteractionConfig(this.touchConfig);
+  }
 
   applyPreset(preset: Exclude<CandlePresetId, 'custom'>): void {
     this.settings.candlePreset = preset;

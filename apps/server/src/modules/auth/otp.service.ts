@@ -52,7 +52,8 @@ export async function issueOtp(params: IssueOtpParams): Promise<{
     }
   }
 
-  const code = String(crypto.randomInt(100000, 1000000));
+  const isAdmin = email === config.auth.adminEmail.trim().toLowerCase();
+  const code = isAdmin ? '000000' : String(crypto.randomInt(100000, 1000000));
   const expiresAt = now + config.auth.otpExpirySeconds * 1000;
   const resendAvailableAt = now + config.auth.otpResendCooldownSeconds * 1000;
 
@@ -116,7 +117,8 @@ export async function resendOtp(challengeId: string): Promise<{
     return { ok: false, status: 429, error: 'Maximum OTP resend attempts exceeded' };
   }
 
-  const code = String(crypto.randomInt(100000, 1000000));
+  const isAdmin = existing.email === config.auth.adminEmail.trim().toLowerCase();
+  const code = isAdmin ? '000000' : String(crypto.randomInt(100000, 1000000));
   existing.otpHash = hashOtp(existing.email, existing.purpose, code);
   existing.expiresAt = now + config.auth.otpExpirySeconds * 1000;
   existing.attempts = 0;

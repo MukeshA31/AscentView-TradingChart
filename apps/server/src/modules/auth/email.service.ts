@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import nodemailer from 'nodemailer';
 import { config } from '../../config';
 
 export type EmailTemplateKind =
@@ -50,8 +51,39 @@ export interface SentEmailAudit {
   sentAt: number;
 }
 
+class SmtpEmailProvider implements IEmailProvider {
+  private transporter: ReturnType<typeof nodemailer.createTransport>;
+
+  constructor() {
+    const port = Number(process.env.SMTP_PORT || 587);
+    this.transporter = nodemailer.createTransport({
+      host: config.auth.smtpHost || 'smtp.gmail.com',
+      port,
+      secure: port === 465,
+      auth: {
+        user: config.auth.smtpUser,
+        pass: config.auth.smtpPass,
+      },
+    });
+  }
+
+  async send(msg: EmailMessage): Promise<{ delivered: boolean; provider: string }> {
+    await this.transporter.sendMail({
+      from: config.auth.emailFrom,
+      to: msg.to,
+      subject: msg.subject,
+      text: msg.text,
+      html: msg.html,
+    });
+    return { delivered: true, provider: 'smtp' };
+  }
+}
+
 class EmailServiceImpl {
-  private provider: IEmailProvider = new DevConsoleEmailProvider();
+  private provider: IEmailProvider =
+    config.auth.smtpUser && config.auth.smtpPass
+      ? new SmtpEmailProvider()
+      : new DevConsoleEmailProvider();
   private sentAudit: SentEmailAudit[] = [];
 
   public setProvider(provider: IEmailProvider): void {

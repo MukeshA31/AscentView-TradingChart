@@ -12,6 +12,7 @@ import { ensureAdminAccount } from './admin-seed.service';
 import { config } from '../../config';
 
 describe('AscentView Auth, Device Session Security, WebSockets & Subscription Entitlements', () => {
+  jest.setTimeout(15000);
   const { app, server, close } = createApp();
   let port = 0;
 
@@ -159,7 +160,7 @@ describe('AscentView Auth, Device Session Security, WebSockets & Subscription En
     expect(me.status).toBe(200);
   });
 
-  it('supports Google OAuth with backend token verification, safe account linking, and mandatory email OTP', async () => {
+  it('supports Google OAuth without OTP, plus Forgot Password to create a password on the same account', async () => {
     setGoogleVerifierForTest(async () => ({
       sub: 'google-sub-12345',
       email: 'googleuser@ascentview.io',
@@ -173,17 +174,43 @@ describe('AscentView Auth, Device Session Security, WebSockets & Subscription En
       .post('/api/v1/auth/google')
       .set('X-Device-Id', 'dev-google-1')
       .send({ idToken: 'valid-mock-google-id-token' });
-    expect(gRes.status).toBe(202);
-    expect(gRes.body.otpRequired).toBe(true);
-    expect(gRes.body.accessToken).toBeUndefined();
+    expect(gRes.status).toBe(200);
+    expect(gRes.body.status).toBe('AUTHENTICATED');
+    expect(gRes.body.accessToken).toBeTruthy();
+    const originalUserId = gRes.body.user.id;
+    expect(authStore.users.filter(u => u.email === 'googleuser@ascentview.io').length).toBe(1);
 
-    const otp = getLastOtpForTest('googleuser@ascentview.io', 'google_login')!;
-    const ver = await request(app)
+    // Forgot Password on Google-only account -> OTP -> Reset/Create Password
+    const fpRes = await request(app)
+      .post('/api/v1/auth/forgot-password')
+      .send({ email: 'googleuser@ascentview.io' });
+    expect(fpRes.status).toBe(200);
+    const resetOtp = getLastOtpForTest('googleuser@ascentview.io', 'password_reset')!;
+    const otpVer = await request(app)
       .post('/api/v1/auth/otp/verify')
-      .set('X-Device-Id', 'dev-google-1')
-      .send({ challengeId: gRes.body.challengeId, otp });
-    expect(ver.status).toBe(200);
-    expect(ver.body.user.subscription.planId).toBe('free');
+      .send({ challengeId: fpRes.body.challengeId, otp: resetOtp });
+    expect(otpVer.status).toBe(200);
+    expect(otpVer.body.resetToken).toBeTruthy();
+
+    const rstRes = await request(app)
+      .post('/api/v1/auth/reset-password')
+      .send({ resetToken: otpVer.body.resetToken, newPassword: 'NewStrongPassword1!', confirmPassword: 'NewStrongPassword1!' });
+    expect(rstRes.status).toBe(200);
+
+    // Login with email + new password -> requires OTP -> resolves to same userId
+    const pwLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .set('X-Device-Id', 'dev-pw-1')
+      .send({ email: 'googleuser@ascentview.io', password: 'NewStrongPassword1!' });
+    expect(pwLogin.status).toBe(202);
+    expect(pwLogin.body.otpRequired).toBe(true);
+    const loginOtp = getLastOtpForTest('googleuser@ascentview.io', 'login')!;
+    const loginVer = await request(app)
+      .post('/api/v1/auth/otp/verify')
+      .set('X-Device-Id', 'dev-pw-1')
+      .send({ challengeId: pwLogin.body.challengeId, otp: loginOtp });
+    expect(loginVer.status).toBe(200);
+    expect(loginVer.body.user.id).toBe(originalUserId);
     expect(authStore.users.filter(u => u.email === 'googleuser@ascentview.io').length).toBe(1);
   });
 

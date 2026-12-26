@@ -20,6 +20,7 @@ import { FormsModule } from '@angular/forms';
 import { ICandle, ChartSettings, DEFAULT_CHART_SETTINGS, ChartInteractionConfig, DEFAULT_CHART_INTERACTION, ViewportTransform, ScaleMode, ChartType } from '../models/chart-models';
 import { getThemeDefinition } from '../../../core/state/theme.registry';
 import { ChartRenderer } from '../engine/chart-renderer';
+import { TouchGestureController, TouchInteractionMode, TouchPoint } from '../engine/touch-gesture-controller';
 import { computeCanvasBackingSize } from '../engine/pixel-snap';
 import { ChartMarketDataService, DataFreshnessState } from '../services/chart-market-data.service';
 import { QuantAnalysisService } from '../services/quant-analysis.service';
@@ -911,6 +912,23 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   private isPriceScaleDragging = false;
   private isTimeScaleDragging = false;
   private activeDragPointerId: number | null = null;
+  readonly touchMode = signal<TouchInteractionMode>('IDLE');
+  readonly touchController = new TouchGestureController({
+    onModeChange: (mode) => this.touchMode.set(mode),
+    onActivateCrosshair: (pt) => this.updateTouchCrosshair(pt),
+    onMoveCrosshair: (pt) => this.updateTouchCrosshair(pt),
+    onDismissCrosshair: () => this.clearCrosshairDisplay(),
+    onBeginPan: (pt) => {
+      this.isDragging = true;
+      this.isPanDragging.set(true);
+      this.dragStartX = pt.x;
+      this.dragStartY = pt.y;
+      this.dragStartOffset = this.transform.scrollOffset;
+      this.dragStartMinPrice = this.transform.minPrice;
+      this.dragStartMaxPrice = this.transform.maxPrice;
+      this.overlayCursor.set('grabbing');
+    },
+  });
   private activePointers = new Map<number, { x: number; y: number }>();
   private pinchStartDist = 0;
   private pinchStartBarSpacing = DEFAULT_CHART_SETTINGS.barSpacing;
@@ -1117,6 +1135,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   ngOnDestroy(): void {
+    this.touchController.destroy();
     if (this.countdownTimer) {
       clearInterval(this.countdownTimer);
       this.countdownTimer = undefined;
@@ -2492,6 +2511,9 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
 
     // Multi-touch Pinch Zoom detection (2 simultaneous touch pointers)
     if (this.activePointers.size === 2) {
+      if (event.pointerType === 'touch') {
+        this.touchController.onSecondTouchDown();
+      }
       const pts = Array.from(this.activePointers.values());
       this.pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       this.pinchStartBarSpacing = this.settings.barSpacing;
@@ -2780,6 +2802,12 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
       this.drawingState.selectDrawing(null);
       this.redrawSeriesOnly();
 
+      if (event.pointerType === 'touch') {
+        this.activeDragPointerId = pointerId;
+        this.touchController.onSingleTouchDown(pointerId, { x, y });
+        return;
+      }
+
       this.isDragging = true;
       this.activeDragPointerId = pointerId;
       this.dragStartX = x;
@@ -2823,6 +2851,14 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
         this.loadOlderCandlesIfNeeded();
       }
       return;
+    }
+
+    // Touch Gesture State Machine (prevents simultaneous pan + crosshair on mobile/tablet)
+    if (event.pointerType === 'touch' && !this.isPriceScaleDragging && !this.isTimeScaleDragging && !this.draggingDrawingId && !this.activePaperDrag) {
+      const touchAction = this.touchController.onTouchMove(pointerId, { x, y });
+      if (touchAction === 'NONE' || touchAction === 'CROSSHAIR') {
+        return;
+      }
     }
 
     // Update hover axis & drawing grab/handle cursor hints when idle
@@ -3039,31 +3075,32 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
       this.scheduleSeriesRedraw();
     }
 
-    // C. Inspect candle for legend only when hovered index changes (avoids Angular CD churn)
-    const list = this.candles();
-    if (list.length > 0 && x <= this.transform.width && y <= this.transform.height) {
-      const fromRightPixels = this.transform.width - x;
-      const barsFromRight = Math.round(fromRightPixels / Math.max(1, this.settings.barSpacing) - this.transform.scrollOffset);
-      const hoveredIdx = Math.max(0, Math.min(list.length - 1, list.length - 1 - barsFromRight));
-      if (hoveredIdx !== this.lastHoveredIdx) {
-        this.lastHoveredIdx = hoveredIdx;
-        this.inspectedCandle.set(list[hoveredIdx]);
+    // C. Inspect candle & D. Render crosshair (mouse/pen only; touch crosshair is driven by TouchGestureController)
+    if (event.pointerType !== 'touch') {
+      const list = this.candles();
+      if (list.length > 0 && x <= this.transform.width && y <= this.transform.height) {
+        const fromRightPixels = this.transform.width - x;
+        const barsFromRight = Math.round(fromRightPixels / Math.max(1, this.settings.barSpacing) - this.transform.scrollOffset);
+        const hoveredIdx = Math.max(0, Math.min(list.length - 1, list.length - 1 - barsFromRight));
+        if (hoveredIdx !== this.lastHoveredIdx) {
+          this.lastHoveredIdx = hoveredIdx;
+          this.inspectedCandle.set(list[hoveredIdx]);
+        }
       }
-    }
 
-    // D. Render crosshair on overlay canvas
-    if (this.renderer) {
-      this.renderer.renderCrosshair(x, y, this.candles());
+      if (this.renderer) {
+        this.renderer.renderCrosshair(x, y, this.candles());
 
-      const transformer = (this.renderer as any).transformer;
-      if (transformer) {
-        const hoveredPrice = transformer.screenYToPrice(y);
-        const hoveredTime = this.inspectedCandle()?.timestamp || null;
-        this.syncBus.broadcastCrosshair({
-          sourcePaneId: this.paneId(),
-          time: hoveredTime,
-          price: hoveredPrice
-        });
+        const transformer = (this.renderer as any).transformer;
+        if (transformer) {
+          const hoveredPrice = transformer.screenYToPrice(y);
+          const hoveredTime = this.inspectedCandle()?.timestamp || null;
+          this.syncBus.broadcastCrosshair({
+            sourcePaneId: this.paneId(),
+            time: hoveredTime,
+            price: hoveredPrice
+          });
+        }
       }
     }
   }
@@ -3097,6 +3134,9 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
     }
     const pointerId = event.pointerId ?? 1;
     this.activePointers.delete(pointerId);
+    if (event.pointerType === 'touch') {
+      this.touchController.onTouchUp(pointerId, this.activePointers.size);
+    }
     if (this.activePointers.size === 0 || pointerId === this.activeDragPointerId) {
       this.activeSubPaneDragId = null;
       this.activeSubPanePanId = null;
@@ -3107,6 +3147,9 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   onPointerCancel(event: PointerEvent): void {
     const pointerId = event.pointerId ?? 1;
     this.activePointers.delete(pointerId);
+    if (event.pointerType === 'touch') {
+      this.touchController.cancel();
+    }
     this.resetInteractionState();
   }
 
@@ -3115,12 +3158,46 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
     if (this.isDragging || this.isPriceScaleDragging || this.isTimeScaleDragging || this.draggingDrawingId) {
       return;
     }
+    if (this.touchController.getMode() === 'CROSSHAIR_PINNED') {
+      return;
+    }
+    this.clearCrosshairDisplay();
+  }
+
+  private updateTouchCrosshair(rawPt: TouchPoint): void {
+    const pt = this.touchController.applyTouchOffset(rawPt, this.transform.width, this.transform.height);
+    const list = this.candles();
+    if (list.length > 0 && pt.x <= this.transform.width && pt.y <= this.transform.height) {
+      const fromRightPixels = this.transform.width - pt.x;
+      const barsFromRight = Math.round(fromRightPixels / Math.max(1, this.settings.barSpacing) - this.transform.scrollOffset);
+      const hoveredIdx = Math.max(0, Math.min(list.length - 1, list.length - 1 - barsFromRight));
+      if (hoveredIdx !== this.lastHoveredIdx) {
+        this.lastHoveredIdx = hoveredIdx;
+        this.inspectedCandle.set(list[hoveredIdx]);
+      }
+    }
+    if (this.renderer) {
+      this.renderer.renderCrosshair(pt.x, pt.y, list);
+      const transformer = (this.renderer as any).transformer;
+      if (transformer) {
+        this.syncBus.broadcastCrosshair({
+          sourcePaneId: this.paneId(),
+          time: this.inspectedCandle()?.timestamp || null,
+          price: transformer.screenYToPrice(pt.y),
+        });
+      }
+    }
+  }
+
+  private clearCrosshairDisplay(): void {
+    this.lastHoveredIdx = -1;
+    this.inspectedCandle.set(null);
     if (this.renderer) {
       this.renderer.renderCrosshair(null, null, []);
       this.syncBus.broadcastCrosshair({
         sourcePaneId: this.paneId(),
         time: null,
-        price: null
+        price: null,
       });
     }
   }

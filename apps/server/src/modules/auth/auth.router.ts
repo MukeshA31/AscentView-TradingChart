@@ -254,7 +254,8 @@ router.post('/google', authRateLimiter, async (req: Request, res: Response) => {
     return res.status(401).json({ error: err?.message || 'Invalid Google identity token' });
   }
 
-  let user = authStore.users.find(u => u.email === profile.email);
+  let user = authStore.users.find(u => u.googleSub === profile.sub)
+    || authStore.users.find(u => u.email === profile.email);
   const now = Date.now();
   if (!user) {
     user = {
@@ -281,30 +282,40 @@ router.post('/google', authRateLimiter, async (req: Request, res: Response) => {
     ensureDefaultBasicSubscription(user.id);
     persistAuthStore();
   } else {
+    if (user.accountStatus !== 'active') {
+      return res.status(403).json({ error: 'Account is suspended' });
+    }
     if (!user.googleSub) {
       user.googleSub = profile.sub;
     }
     user.emailVerified = true;
     user.updatedAt = now;
+    ensureDefaultBasicSubscription(user.id);
     persistAuthStore();
   }
 
   const meta = extractDeviceMeta(req);
-  const challenge = await issueOtp({
-    email: user.email,
-    purpose: 'google_login',
-    userId: user.id,
-    metadata: meta,
-  });
+  const { session, accessToken, refreshToken, csrfToken } =
+    await createAuthenticatedDeviceSession(user, meta);
+  setAuthCookies(res, refreshToken, csrfToken);
 
-  return res.status(202).json({
-    otpRequired: true,
-    purpose: 'google_login',
-    email: user.email,
-    challengeId: challenge.challengeId,
-    expiresAt: challenge.expiresAt,
-    resendAvailableAt: challenge.resendAvailableAt,
-    message: 'Google identity verified. Enter the email OTP to complete sign-in.',
+  const userProfile = buildUserProfile(user);
+  return res.status(200).json({
+    success: true,
+    status: 'AUTHENTICATED',
+    accessToken,
+    csrfToken,
+    session: {
+      id: session.id,
+      deviceId: session.deviceId,
+      deviceName: session.deviceName,
+      browser: session.browser,
+      os: session.os,
+      status: session.status,
+      createdAt: session.createdAt,
+      lastActivityAt: session.lastActivityAt,
+    },
+    ...userProfile,
   });
 });
 

@@ -17,7 +17,27 @@
         "chartWatermark": false
       },
       "createdAt": 1796275013664,
-      "updatedAt": 1798171343845
+      "updatedAt": 1798266661757
+    },
+    {
+      "id": "cd338afc-daf3-4d76-ab63-33c8d0ec48ce",
+      "fullName": "MUKESH A",
+      "firstName": "MUKESH",
+      "lastName": "A",
+      "email": "mukeshmuku123456@gmail.com",
+      "passwordHash": "",
+      "emailVerified": true,
+      "googleSub": "117955496606722857577",
+      "accountStatus": "active",
+      "role": "user",
+      "preferences": {
+        "theme": "dark",
+        "defaultTimeframe": "15m",
+        "soundEnabled": true,
+        "chartWatermark": true
+      },
+      "createdAt": 1798263064055,
+      "updatedAt": 1798263729656
     }
   ],
   "pendingRegistrations": [],
@@ -121,6 +141,39 @@
         "os": "Windows",
         "ipAddress": "::1"
       }
+    },
+    {
+      "id": "f778fb38-9db2-409b-9514-f49680cc0bbc",
+      "userId": "cd338afc-daf3-4d76-ab63-33c8d0ec48ce",
+      "email": "mukeshmuku123456@gmail.com",
+      "otpHash": "bbe3e4250ac4868090b389339f64e3dc74d272f58a84c43c388ab2004da60033",
+      "purpose": "google_login",
+      "expiresAt": 1798263364058,
+      "attempts": 0,
+      "resendCount": 0,
+      "lastSentAt": 1798263064058,
+      "used": false,
+      "createdAt": 1798263064058,
+      "metadata": {
+        "deviceId": "dev_0ad996d4-5d39-4a20-9624-1a6516adfa5f",
+        "deviceName": "Chrome on Windows",
+        "browser": "Chrome",
+        "os": "Windows",
+        "ipAddress": "::1"
+      }
+    },
+    {
+      "id": "61fdb84f-ac00-433b-957e-b0e77b3693a4",
+      "userId": "cd338afc-daf3-4d76-ab63-33c8d0ec48ce",
+      "email": "mukeshmuku123456@gmail.com",
+      "otpHash": "11b3f4ee7a46548f59d57e4387a67c6700aa5f354e5a7b9b02821a4526cf0dbb",
+      "purpose": "password_reset",
+      "expiresAt": 1798264728854,
+      "attempts": 0,
+      "resendCount": 1,
+      "lastSentAt": 1798264428854,
+      "used": false,
+      "createdAt": 1798263768346
     }
   ],
   "deviceSessions": [
@@ -196,6 +249,21 @@
       "createdAt": 1796362173681,
       "lastActivityAt": 1796372448184,
       "lastRefreshAt": 1796372448184
+    },
+    {
+      "id": "4979f4a2-5492-4318-90e8-47b154581a34",
+      "userId": "cd338afc-daf3-4d76-ab63-33c8d0ec48ce",
+      "deviceId": "dev_0ad996d4-5d39-4a20-9624-1a6516adfa5f",
+      "deviceName": "Chrome on Windows",
+      "browser": "Chrome",
+      "os": "Windows",
+      "ipAddress": "::1",
+      "status": "revoked",
+      "createdAt": 1798263729660,
+      "lastActivityAt": 1798263736998,
+      "lastRefreshAt": 1798263729660,
+      "revokedAt": 1798263736998,
+      "revocationReason": "USER_LOGOUT"
     }
   ],
   "refreshTokens": [
@@ -633,6 +701,15 @@
       "expiresAt": 1796977248184,
       "revoked": false,
       "createdAt": 1796372448184
+    },
+    {
+      "id": "1f9dd5bf-7ecc-4d6b-9e23-2bd5c845c0ce",
+      "sessionId": "4979f4a2-5492-4318-90e8-47b154581a34",
+      "userId": "cd338afc-daf3-4d76-ab63-33c8d0ec48ce",
+      "tokenHash": "95565dd873385bc51e58cb343d59ddcbf4e6484786806654c126918257e8fd6c",
+      "expiresAt": 1798868529660,
+      "revoked": true,
+      "createdAt": 1798263729660
     }
   ],
   "subscriptions": [
@@ -647,6 +724,18 @@
       "cancelAtPeriodEnd": false,
       "createdAt": 1796275013664,
       "updatedAt": 1796275013664
+    },
+    {
+      "id": "a0838d44-611d-4952-bcca-eda2ad834305",
+      "userId": "cd338afc-daf3-4d76-ab63-33c8d0ec48ce",
+      "planId": "free",
+      "status": "active",
+      "billingCycle": "monthly",
+      "startedAt": 1798263064055,
+      "expiresAt": null,
+      "cancelAtPeriodEnd": false,
+      "createdAt": 1798263064055,
+      "updatedAt": 1798263064055
     }
   ],
   "payments": [],

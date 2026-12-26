@@ -66,17 +66,23 @@ export class AuthService {
     return res;
   }
 
-  async googleLogin(idToken: string): Promise<OtpChallenge> {
+  async googleLogin(idToken: string): Promise<AuthSuccessPayload | OtpChallenge> {
     const res = await firstValueFrom(
-      this.http.post<OtpChallenge>(
+      this.http.post<any>(
         `${this.apiBase}/google`,
         { idToken, deviceId: this.authState.deviceId },
         { headers: this.headers(), withCredentials: true }
       )
     );
+    if (res?.accessToken || res?.status === 'AUTHENTICATED') {
+      this.authState.setAuthenticatedSession(res.accessToken, res.csrfToken || null, res.session || null);
+      this.sync.broadcast({ type: 'LOGIN', timestamp: Date.now() });
+      this.authState.closeAuthModal();
+      return res as AuthSuccessPayload;
+    }
     this.authState.otpChallenge.set(res);
     this.authState.authModalMode.set('otp');
-    return res;
+    return res as OtpChallenge;
   }
 
   async verifyOtp(challengeId: string, otp: string): Promise<AuthSuccessPayload | { verified: true; resetToken: string }> {
