@@ -24,6 +24,22 @@
 
 ---
 
+## Independent builds
+
+Run these commands from the repository root after installing dependencies with `npm ci`.
+
+| Component | Local build | Docker build |
+| --- | --- | --- |
+| Angular frontend | `npm run build:web` | `docker compose build nginx` |
+| Node.js API | `npm run build:server` | `docker compose build server` |
+| Python ML service | | `docker compose build ml-service` |
+
+Production CI checks the frontend and API in parallel. The Oracle VPS runs builds sequentially to limit resource usage. The first automatic deployment on `dev` builds both sides. Later pushes compare each side with its last successful commit in the VPS checkout under `refs/deployed/`. Shared package manifests, the root lockfile, shared packages, Compose and Docker ignore changes trigger both builds. Documentation-only changes skip both when there are no pending failures.
+
+The backend includes the API and ML service. After updating the backend, the workflow reloads running Nginx to refresh the API address. Frontend-only deployment assumes the API is already running. A failure on either side marks the workflow failed and leaves that side pending for the next push.
+
+For a forced rebuild, use **Actions → Deploy dev to Oracle VPS → Run workflow**, choose the `dev` branch and select `frontend`, `backend` or `both`. The manual trigger requires the workflow on the default branch and always deploys the latest `dev` checkout.
+
 ## Architecture
 
 ```text

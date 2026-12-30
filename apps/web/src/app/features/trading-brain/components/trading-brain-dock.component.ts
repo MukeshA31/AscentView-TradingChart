@@ -321,6 +321,21 @@ type TbSection = 'patterns' | 'plan' | 'brain' | 'options';
               }
             </div>
           </div>
+
+          <div class="tb-card">
+            <div class="tb-card-title">Options Strategy Fit</div>
+            <div class="tb-opt-name">{{ a.optionsStrategy.name }}</div>
+            <div class="tb-sub">{{ a.optionsStrategy.legs }}</div>
+            <div class="tb-sub">{{ a.optionsStrategy.rationale }}</div>
+          </div>
+
+          <div class="tb-card tb-warn-card">
+            @for (w of a.warnings; track w.id) {
+              <div class="tb-warn-item">
+                <strong>{{ w.title }}:</strong> {{ w.text }}
+              </div>
+            }
+          </div>
         }
 
         <!-- ── TAB 4: OPTIONS PAYOFF & STRATEGY LAB ── -->
@@ -379,24 +394,6 @@ type TbSection = 'patterns' | 'plan' | 'brain' | 'options';
                 <path [attr.d]="pr.svgPath" fill="none" stroke="#d99b26" stroke-width="2" />
               </svg>
               <div class="tb-empty-sm">{{ pr.strategy.summary }}</div>
-            }
-          </div>
-        }
-            </div>
-          </div>
-
-          <div class="tb-card">
-            <div class="tb-card-title">Options Strategy Fit</div>
-            <div class="tb-opt-name">{{ a.optionsStrategy.name }}</div>
-            <div class="tb-sub">{{ a.optionsStrategy.legs }}</div>
-            <div class="tb-sub">{{ a.optionsStrategy.rationale }}</div>
-          </div>
-
-          <div class="tb-card tb-warn-card">
-            @for (w of a.warnings; track w.id) {
-              <div class="tb-warn-item">
-                <strong>{{ w.title }}:</strong> {{ w.text }}
-              </div>
             }
           </div>
         }
@@ -539,7 +536,7 @@ export class TradingBrainDockComponent {
   }
 
   payoffResult() {
-    const spot = this.tb.analysis()?.currentPrice || this.optK1();
+    const spot = this.tb.analysis()?.price || this.optK1();
     return computeOptionsPayoff({
       strategyId: this.optStrategy(),
       spot,

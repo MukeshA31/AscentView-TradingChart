@@ -11,33 +11,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # ----------------------------------------------------------------------------
-  # Job 1: Lint & Code Style Checks
-  # ----------------------------------------------------------------------------
-  lint:
-    name: Lint & Static Analysis
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Codebase
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js Runtime
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Install Workspace Dependencies
-        run: npm ci
-
-      - name: TypeScript Static Typecheck
-        run: |
-          npx tsc --noEmit --project apps/server/tsconfig.json
-          npx tsc --noEmit --project apps/web/tsconfig.app.json
-
-  # ----------------------------------------------------------------------------
-  # Job 2: Security & Dependency Vulnerability Audits
-  # ----------------------------------------------------------------------------
   security-audit:
     name: Security Vulnerability Audit
     runs-on: ubuntu-latest
@@ -54,47 +27,43 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
 
-  # ----------------------------------------------------------------------------
-  # Job 3: Production Multi-Stage Container Builds
-  # ----------------------------------------------------------------------------
   build-containers:
-    name: Production Container Builds
+    name: Build ${{ matrix.side }}
     runs-on: ubuntu-latest
-    needs: [lint, security-audit]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: frontend
+            app: web
+            config: tsconfig.app.json
+          - side: backend
+            app: server
+            config: tsconfig.json
     steps:
-      - name: Checkout Codebase
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - run: npm ci
+      - run: npx tsc --noEmit --project apps/${{ matrix.app }}/${{ matrix.config }}
 
-      - name: Build Backend Docker Image
-        uses: docker/build-push-action@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v5
         with:
           context: .
-          file: apps/server/Dockerfile
+          file: apps/${{ matrix.app }}/Dockerfile
           push: false
-          tags: ascentview/server:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: ascentview/${{ matrix.app }}:latest
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,scope=${{ matrix.app }},mode=max
 
-      - name: Build Web Frontend Docker Image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: apps/web/Dockerfile
-          push: false
-          tags: ascentview/web:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  # ----------------------------------------------------------------------------
-  # Job 5: Production Deployment Gate
-  # ----------------------------------------------------------------------------
   deploy-production:
     name: Production Zero-Downtime Deployment
     runs-on: ubuntu-latest
-    needs: [build-containers]
+    needs: [build-containers, security-audit]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     environment:
       name: production

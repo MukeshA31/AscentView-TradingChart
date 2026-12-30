@@ -4,9 +4,22 @@ on:
   push:
     branches:
       - dev
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Rebuild on the dev VPS
+        type: choice
+        required: true
+        options: [frontend, backend, both]
+
+# All deployments share the same checkout and Compose project.
+concurrency:
+  group: oracle-dev
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     steps:
       - name: Pull and rebuild on Oracle VPS
@@ -15,11 +28,22 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          command_timeout: 30m
+          command_timeout: 55m
+          envs: TARGET
           script: |
+            set -eu
             cd /ascentview
             git fetch origin dev
             git reset --hard origin/dev
             mkdir -p /ascentview/secrets
             [ -f /ascentview/secrets/db_password ] || openssl rand -hex 24 > /ascentview/secrets/db_password
-            docker compose up -d --build
+            failed=0
+            for side in backend frontend; do
+              case "$TARGET" in
+                auto) bash deploy/build-dev.sh "$side" auto || failed=1 ;;
+                both|"$side") bash deploy/build-dev.sh "$side" force || failed=1 ;;
+              esac
+            done
+            exit "$failed"
+        env:
+          TARGET: ${{ inputs.target || 'auto' }}
