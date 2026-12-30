@@ -46,6 +46,7 @@ const YAHOO_SYMBOL_MAP: Record<string, string> = {
   'NSE:ICICIBANK': 'ICICIBANK.NS',
   'NSE:TATAELXSI': 'TATAELXSI.NS',
   'NSE:TATAMOTORS': 'TMPV.NS',
+  'BTCUSD': 'BTC-USD',
   'NSE:NIFTY': '^NSEI',
   'NSE:NIFTY50': '^NSEI',
   'NSE:BANKNIFTY': '^NSEBANK',
@@ -288,13 +289,18 @@ export async function fetchYahooLiveCandles(
     else range = 'max';
   }
 
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooTicker)}?interval=${cfg.interval}&range=${range}`;
-  const payload = await fetchJsonWithTimeout<any>(url);
+  // Yahoo can downsample range=max to monthly observations even for a daily request.
+  const period = cfg.interval === '1d' && beforeTimestamp
+    ? `period1=0&period2=${Math.floor(beforeTimestamp / 1000)}` : `range=${range}`;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooTicker)}?interval=${cfg.interval}&${period}`;
+  const payload = await fetchJsonWithTimeout<any>(url, count > 500 ? 18000 : 3500);
   const result = payload?.chart?.result?.[0];
   if (!result || !Array.isArray(result.timestamp) || !result.indicators?.quote?.[0]) {
     return null;
   }
 
+  if (result.meta?.dataGranularity && result.meta.dataGranularity !== cfg.interval &&
+      !(cfg.interval === '60m' && result.meta.dataGranularity === '1h')) return null;
   const timestamps: number[] = result.timestamp;
   const q = result.indicators.quote[0];
   const opens: (number | null)[] = q.open || [];

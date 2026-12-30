@@ -39,6 +39,12 @@ import { WorkstationStateService } from '../../../core/state/workstation.state';
 
       <div class="panel-body">
         @if (activeTab() === 'scenarios') {
+          @if (advisor.chartModels(); as ml) {
+            <div class="context-card">
+              <strong>{{ ml.symbol }} · {{ ml.timeframe }} · Approved models</strong>
+              @for (label of ml.labels; track $index) { <div>{{ label }}</div> }
+            </div>
+          }
           @if (advisor.loadingOutlook()) {
             <div class="muted-box">Building causal market outlook...</div>
           } @else if (advisor.outlook(); as out) {
@@ -345,6 +351,13 @@ export class AiLensPanelComponent {
   userReason = '';
 
   constructor() {
+    let initial = true;
+    effect(() => {
+      const symbol = this.state.activeSymbol();
+      const timeframe = this.state.activeTimeframe();
+      if (!initial) void this.advisor.refreshAll(symbol, timeframe);
+      initial = false;
+    });
     effect(() => {
       const out = this.advisor.outlook();
       if (out && this.entry === 0 && out.currentPrice > 0) {

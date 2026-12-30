@@ -1,3 +1,5 @@
+import os from 'os';
+import * as history from './history.service';
 import request from 'supertest';
 import { createApp } from '../../app';
 import { authStore, resetAuthStoreForTest } from '../auth/auth.store';
@@ -71,6 +73,41 @@ describe('AscentAI Engine: Ollama Queue, RAG Memory, Learning Pipeline & Securit
   beforeEach(() => {
     resetAuthStoreForTest();
     clearAscentAiMemoryForTests();
+  });
+
+  test('ML Lab requires sign-in and forwards the submitted label settings to training', async () => {
+    const { userToken } = makeTokenPair();
+    const { app, close } = createApp();
+    const previous = process.env.ML_SERVICE_URL;
+    process.env.ML_SERVICE_URL = 'http://ml.test';
+    const memory = jest.spyOn(os,'freemem').mockReturnValue(os.totalmem() / 2);
+    const bars = jest.spyOn(history, 'verifiedHistory').mockResolvedValue(
+      Array.from({length:1500}, (_, timestamp) => ({timestamp, open:101, high:102, low:99, close:100, volume:100})));
+    const remote = jest.spyOn(global, 'fetch').mockResolvedValue(
+      Response.json({ status: 'DATA_REQUIRED', reason: 'Test fixture' })
+    );
+    try {
+      await request(app).get('/api/v1/ascent-ai/ml/overview').expect(401);
+      const res = await request(app).post('/api/v1/ascent-ai/learning/retrain')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          instrument: 'NSE:RELIANCE', timeframe: '1d', horizonBars: 25, stopAtr: 1.2, targetR: 2.5,
+          feeBps: 3, slippageBps: 2
+        });
+      expect(res.status).toBe(200);
+      expect(res.body.job.state).toBe('REJECTED');
+      const call = remote.mock.calls.find(([url]) => url === 'http://ml.test/ascent-ai/train');
+      expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+        instrument: 'NSE:RELIANCE', fee_bps: 3, slippage_bps: 2, horizon_bars: 25, stop_atr_mult: 1.2, target_r_mult: 2.5
+      });
+    } finally {
+      memory.mockRestore();
+      bars.mockRestore();
+      remote.mockRestore();
+      if (previous === undefined) delete process.env.ML_SERVICE_URL;
+      else process.env.ML_SERVICE_URL = previous;
+      close();
+    }
   });
 
   test('1. Validators block forbidden claims, strip <think> tags, sanitize prompt injection, and validate strict JSON', () => {

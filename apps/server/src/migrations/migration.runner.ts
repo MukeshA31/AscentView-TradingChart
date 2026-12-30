@@ -287,6 +287,15 @@ export async function runMigrations(): Promise<void> {
     await applyTradingBrainMigration(client);
     await applyNseMcpMigration(client);
     await applyGlobalInstrumentRegistryMigration(client);
+    // Written only by a trusted feed importer. No browser write endpoint.
+    await client.query(`CREATE TABLE IF NOT EXISTS market_orderflow_history (
+      symbol VARCHAR(64) NOT NULL, timeframe VARCHAR(16) NOT NULL, bar_timestamp BIGINT NOT NULL,
+      provider VARCHAR(64) NOT NULL CHECK (length(trim(provider)) > 0),
+      buy_pct DOUBLE PRECISION NOT NULL CHECK (buy_pct BETWEEN 0 AND 1),
+      cvd_norm DOUBLE PRECISION NOT NULL CHECK (cvd_norm BETWEEN -1 AND 1),
+      book_imbalance DOUBLE PRECISION NOT NULL CHECK (book_imbalance BETWEEN -1 AND 1),
+      PRIMARY KEY (symbol, timeframe, bar_timestamp)
+    )`);
 
     await client.query('COMMIT');
   } catch (err) {

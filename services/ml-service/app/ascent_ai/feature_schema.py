@@ -4,9 +4,10 @@ import math
 import numpy as np
 import pandas as pd
 
-SCHEMA_VERSION = "ascentai-v2.0.0"
+SCHEMA_VERSION = "ascentai-v3.0.0"
 
 CORE_FEATURE_COLS = [
+    "trend_4bar", "trend_12bar", "bull_block_distance", "bear_block_distance",
     "ret_1",
     "ret_5",
     "ema_dist_9",
@@ -52,7 +53,7 @@ def extract_point_in_time_features(
     for col in ("open", "high", "low", "close", "volume"):
         df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0.0).astype(float)
 
-    close = df["close"].replace(0.0, np.nan).ffill().bfill().fillna(1.0)
+    close = df["close"].replace(0.0, np.nan).ffill().fillna(1.0)
     high = df["high"]
     low = df["low"]
     opn = df["open"]
@@ -141,6 +142,15 @@ def extract_point_in_time_features(
     bear_struct = (roll_lo_10 < prev_lo_10) & (roll_hi_10 <= prev_hi_10)
     df["swing_structure_state"] = np.where(bull_struct, 1.0, np.where(bear_struct, -1.0, 0.0))
 
+    # A displacement beyond a prior swing confirms the last opposing candle.
+    bull = low.where(close < opn).ffill().shift(1).where(close > roll_hi_10).ffill(limit=20)
+    bear = high.where(close > opn).ffill().shift(1).where(close < roll_lo_10).ffill(limit=20)
+    df["bull_block_distance"] = ((close - bull) / atr14).clip(-10, 10).fillna(0)
+    df["bear_block_distance"] = ((bear - close) / atr14).clip(-10, 10).fillna(0)
+    # Rolling higher-timeframe candles ending at this bar. Never read an unfinished future bucket.
+    for width in (4, 12):
+        span = high.rolling(width).max() - low.rolling(width).min()
+        df[f"trend_{width}bar"] = ((close - opn.shift(width-1)) / span.replace(0, np.nan)).fillna(0)
     # Cyclical intraday hour encoding
     hours = (df["timestamp"] / 3_600_000.0) % 24.0
     df["session_sin"] = np.sin(2.0 * np.pi * hours / 24.0)

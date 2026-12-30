@@ -741,7 +741,10 @@ export const AscentAiPersistence = {
            ON CONFLICT (id) DO UPDATE SET
              state = EXCLUDED.state, progress_pct = EXCLUDED.progress_pct,
              candidate_model_id = EXCLUDED.candidate_model_id, logs_json = EXCLUDED.logs_json,
-             comparison_json = EXCLUDED.comparison_json, error_text = EXCLUDED.error_text, updated_at = EXCLUDED.updated_at`,
+             dataset_version_id = EXCLUDED.dataset_version_id,
+               comparison_json = EXCLUDED.comparison_json, error_text = EXCLUDED.error_text, updated_at = EXCLUDED.updated_at
+             WHERE ai_training_jobs.state NOT IN ('REJECTED','AWAITING_APPROVAL','FAILED','CANCELLED')
+               AND EXCLUDED.progress_pct >= ai_training_jobs.progress_pct`,
           [
             job.id, job.tenantId, job.userId, job.modelFamily, job.state, job.progressPct,
             job.datasetVersionId ?? null, job.candidateModelId ?? null, job.championModelId ?? null,
@@ -771,7 +774,11 @@ export const AscentAiPersistence = {
           [
             entry.id, entry.modelFamily, entry.algorithm, entry.version, entry.status, entry.isChampion,
             entry.datasetVersionId ?? null, entry.featureSchemaVersion, entry.artifactPath, entry.artifactSizeBytes,
-            entry.trainingDurationMs, entry.predictionLatencyMs, JSON.stringify(entry.metrics), JSON.stringify(entry.leakageChecks),
+            entry.trainingDurationMs, entry.predictionLatencyMs, JSON.stringify({ ...entry.metrics, research: {
+              instrument: entry.instrument, timeframe: entry.timeframe, training: entry.training,
+              comparison: entry.comparison, evaluation: entry.evaluation, thresholdUsed: entry.thresholdUsed,
+              baselineComparison: entry.baselineComparison, reliabilityBins: entry.reliabilityBins
+            } }), JSON.stringify(entry.leakageChecks),
             entry.rejectionReason ?? null, entry.createdAt, entry.updatedAt
           ]
         )
@@ -919,7 +926,7 @@ export async function hydrateAscentAiFromPostgres(): Promise<{
     safePersistQuery<any>(`SELECT * FROM ai_learning_events ORDER BY created_at DESC LIMIT 300`),
     safePersistQuery<any>(`SELECT * FROM ai_dataset_versions ORDER BY created_at DESC LIMIT 100`),
     safePersistQuery<any>(`SELECT * FROM ai_training_jobs ORDER BY created_at DESC LIMIT 100`),
-    safePersistQuery<any>(`SELECT * FROM ai_model_registry ORDER BY created_at DESC LIMIT 100`),
+    safePersistQuery<any>(`SELECT * FROM ai_model_registry ORDER BY is_champion DESC, created_at DESC LIMIT 500`),
     safePersistQuery<any>(`SELECT * FROM ai_model_promotions ORDER BY created_at DESC LIMIT 100`),
     safePersistQuery<any>(`SELECT * FROM ai_model_drift_reports ORDER BY created_at DESC LIMIT 100`),
     safePersistQuery<any>(`SELECT * FROM ai_research_hypotheses ORDER BY created_at DESC LIMIT 100`),
@@ -1000,6 +1007,8 @@ export async function hydrateAscentAiFromPostgres(): Promise<{
       artifactSizeBytes: Number(r.artifact_size_bytes),
       trainingDurationMs: Number(r.training_duration_ms),
       predictionLatencyMs: Number(r.prediction_latency_ms),
+      ...r.metrics_json?.research,
+      testSamples: r.metrics_json?.sampleCount,
       metrics: r.metrics_json ?? {},
       leakageChecks: r.leakage_checks_json ?? { passed: false, details: [] },
       rejectionReason: r.rejection_reason ?? undefined,

@@ -318,6 +318,12 @@ export interface BaselineComparison {
 }
 
 export interface ModelRegistryEntry {
+  instrument?: string;
+  timeframe?: string;
+  training?: { horizonBars: number; stopAtr: number; targetR: number; feeBps: number; slippageBps: number };
+  comparison?: { algorithm: string; validation_loss: number; fold_losses: number[]; threshold: number | null }[];
+  evaluation?: { mae?: number; baseline_mae?: number; accuracy?: number; baseline_accuracy?: number };
+
   id: string;
   modelFamily: AscentModelFamily;
   algorithm: string;

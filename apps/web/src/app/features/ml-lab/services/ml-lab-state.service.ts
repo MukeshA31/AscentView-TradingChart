@@ -177,6 +177,8 @@ export class MlLabStateService implements OnDestroy {
     horizonBars: number;
     stopAtr: number;
     targetR: number;
+    feeBps?: number;
+    slippageBps?: number;
   }): Promise<void> {
     this.training.set(true);
     this.error.set(null);
@@ -187,16 +189,18 @@ export class MlLabStateService implements OnDestroy {
           horizonBars: params.horizonBars,
           stopAtr: params.stopAtr,
           targetR: params.targetR,
+          feeBps: params.feeBps,
+          slippageBps: params.slippageBps,
           symbols: [params.instrument],
         })
       );
       if (res?.job) {
         this.jobs.update(prev => [res.job, ...prev.filter(j => j.id !== res.job.id)]);
-        this.actionMessage.set(`Training job ${res.job.id} finished with state: ${res.job.state}`);
+        this.actionMessage.set(res.job.error ?? `Training job ${res.job.id} finished with state: ${res.job.state}`);
       }
       await this.refreshAll();
     } catch (err: any) {
-      this.error.set(err?.error?.error ?? err?.message ?? 'Training run failed.');
+      this.error.set(err?.error?.job?.error ?? err?.error?.error ?? err?.message ?? 'Training run failed.');
     } finally {
       this.training.set(false);
     }
@@ -243,6 +247,7 @@ export class MlLabStateService implements OnDestroy {
   }
 
   async runPrediction(symbol: string, timeframe: string, modelFamily: string): Promise<void> {
+    this.predictionResult.set(null);
     this.predicting.set(true);
     this.error.set(null);
     try {

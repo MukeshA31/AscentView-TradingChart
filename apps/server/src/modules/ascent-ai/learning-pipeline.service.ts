@@ -1,7 +1,7 @@
 import crypto from 'crypto';
-import { ICandle, getCandlesWithLiveFallback } from '../market/market.service';
-import { Database } from '../../database';
-import { NIFTY_50_SYMBOLS } from '../market/nse-backfill.service';
+import { ICandle, resolveIntervalMinutes, getCandlesWithLiveFallback } from '../market/market.service';
+
+import { attachFlow, estimateSamples, verifiedHistory, importHistory } from './history.service';
 import { collectSystemResources } from '../ai/providers/ollama-health.service';
 import { buildAiMarketSummary } from '../ai/ai-intelligence.service';
 import { buildOrderFlowSnapshot } from '../orderflow/orderflow-scanner.service';
@@ -22,6 +22,14 @@ export interface ChampionChallengerComparison {
   gateChecks: GateCheckItem[];
   candidateMetrics: ModelRegistryEntry['metrics'];
   championMetrics: ModelRegistryEntry['metrics'] | null;
+}
+
+function matches(model: ModelRegistryEntry, instrument?: string, timeframe?: string) {
+  return model.instrument === instrument && model.timeframe === (timeframe === 'D' || timeframe === '1d' ? '1D' : timeframe);
+}
+
+export function championFor(family: AscentModelFamily, instrument?: string, timeframe?: string) {
+  return AscentAiPersistence.listModelEntries(family).find(m => m.isChampion && matches(m, instrument, timeframe));
 }
 
 const activeTrainingControllers = new Map<string, AbortController>();
@@ -93,9 +101,9 @@ export async function recordFeatureSnapshotAndSetup(params: {
     `${params.tenantId}:${params.instrument}:${params.timeframe}:${params.strategyId}:${last?.timestamp ?? now}`;
 
   // Check if a champion breakout model exists; NEVER fabricate ML probabilities if none deployed
-  const champion = AscentAiPersistence.listModelEntries('AscentAI-Breakout').find(m => m.isChampion);
+  const champion = championFor('AscentAI-Breakout', params.instrument, params.timeframe);
   let prediction: LearningEventRecord['prediction'] = undefined;
-  if (champion && champion.artifactPath) {
+  if (champion && candlesRes.dataSource !== 'SYNTHETIC' && champion.artifactPath) {
     const pred = await runRemotePrediction(champion, candles).catch(() => null);
     if (pred) {
       prediction = {
@@ -225,7 +233,8 @@ export function evaluateChampionChallenger(
   gateChecks.push({
     id: 'beats_baselines',
     label: 'Beats naive baselines (after costs)',
-    needs: 'Outperform Always-Long & Random',
+    needs: candidate.evaluation?.mae != null ? 'Lower MAE than training median' :
+      candidate.evaluation?.accuracy != null ? 'Beat most frequent regime' : 'Outperform long, random & EMA',
     got: beatsBaselines === undefined ? 'Unknown' : beatsBaselines ? 'Yes' : 'No',
     status: beatsBaselines === undefined ? 'UNKNOWN' : beatsBaselines ? 'PASS' : 'FAIL',
   });
@@ -234,6 +243,10 @@ export function evaluateChampionChallenger(
   }
 
   if (candidate.modelFamily === 'AscentAI-Breakout' || candidate.modelFamily === 'AscentAI-Strategy') {
+    if (candidate.training && (candidate.metrics.oosNetExpectancy ?? 0) <= 0) {
+      reasons.push('Non-positive net expectancy after fees and slippage');
+      gateChecks.push({id:'net_expectancy', label:'Net expectancy', needs:'> 0 R', got:String(candidate.metrics.oosNetExpectancy), status:'FAIL'});
+    }
     const ece = candidate.metrics.calibrationError;
     const eceOk = ece === null || ece <= 0.25;
     gateChecks.push({
@@ -302,7 +315,7 @@ export function evaluateChampionChallenger(
 
 export function enrichModelWithGateChecks(model: ModelRegistryEntry): ModelRegistryEntry {
   const champion = AscentAiPersistence.listModelEntries(model.modelFamily).find(
-    m => m.isChampion && m.id !== model.id
+    m => m.isChampion && m.id !== model.id && matches(m, model.instrument, model.timeframe)
   );
   const comp = evaluateChampionChallenger(model, champion);
   return {
@@ -318,13 +331,17 @@ export async function runCandidateTrainingJob(params: {
   modelFamily: AscentModelFamily;
   instrument?: string;
   timeframe?: string;
-  hasOrderFlowHistory?: boolean;
+  feeBps?: number;
+  slippageBps?: number;
+  horizonBars?: number;
+  stopAtr?: number;
+  targetR?: number;
   candles?: Array<{ timestamp: number; open: number; high: number; low: number; close: number; volume: number }>;
 }): Promise<TrainingJobRecord> {
   const sys = await collectSystemResources();
   const jobId = `trjob_${crypto.randomUUID().slice(0, 10)}`;
   const now = Date.now();
-  const champion = AscentAiPersistence.listModelEntries(params.modelFamily).find(m => m.isChampion);
+  const champion = championFor(params.modelFamily, params.instrument, params.timeframe);
 
   const job: TrainingJobRecord = {
     id: jobId,
@@ -370,48 +387,33 @@ export async function runCandidateTrainingJob(params: {
 
     const instrument = params.instrument || 'NSE:RELIANCE';
     const timeframe = params.timeframe || '1D';
-    const universe = (params as any).universe as string | undefined;
-    let candles: ICandle[];
-    if (params.candles && params.candles.length >= 85) {
-      candles = params.candles;
-    } else {
-      // Load from PostgreSQL historical warehouse first (eliminates fixed 260-bar bottleneck)
-      const warehouseCandles = await loadWarehouseTrainingDataset({
-        universe: universe || (timeframe === '1D' && instrument.startsWith('NSE:') ? 'NIFTY50' : undefined),
-        instrument,
-        timeframe,
-      });
-      if (warehouseCandles.length >= 300) {
-        candles = warehouseCandles;
-      } else {
-        const feed = await getCandlesWithLiveFallback(instrument, timeframe, 1500);
-        if (feed.dataSource === 'SYNTHETIC') {
-          job.state = 'REJECTED';
-          job.error = 'INSUFFICIENT_DATA: Refusing to train on synthetic candles.';
-          job.logs.push(job.error);
-          job.updatedAt = Date.now();
-          AscentAiPersistence.saveTrainingJob(job);
-          return job;
-        }
-        candles = feed.candles;
+    let candles = params.candles;
+    if (!candles) {
+      candles = await verifiedHistory(instrument, timeframe);
+      if (estimateSamples(candles.length, params.horizonBars ?? 12) < 200) {
+        await importHistory(instrument, timeframe);
+        candles = await verifiedHistory(instrument, timeframe);
+      }
+      const samples = estimateSamples(candles.length, params.horizonBars ?? 12);
+      if (samples < 200) {
+        job.state = 'REJECTED';
+        job.error = `Insufficient verified history for ${instrument} ${timeframe}: ${candles.length} bars, approximately ${samples}/200 test samples.`;
+        job.logs.push(job.error);
+        job.updatedAt = Date.now();
+        AscentAiPersistence.saveTrainingJob(job);
+        return job;
       }
     }
-
-    if (candles.length < 85) {
-      job.state = 'REJECTED';
-      job.error = `DATA_INSUFFICIENT: Insufficient historical observations (${candles.length} < 85)`;
-      job.logs.push(job.error);
-      job.updatedAt = Date.now();
-      AscentAiPersistence.saveTrainingJob(job);
-      return job;
-    }
-
+    if (ctrl.signal.aborted) throw new Error('Cancelled');
+    const training = { horizonBars: params.horizonBars ?? 12, stopAtr: params.stopAtr ?? 1, targetR: params.targetR ?? 1.8,
+      feeBps: params.feeBps ?? 5, slippageBps: params.slippageBps ?? 1 };
     job.state = 'TRAINING';
     job.progressPct = 55;
     job.logs.push(`Submitting ${candles.length} chronological bars to Python FastAPI /ascent-ai/train...`);
     AscentAiPersistence.saveTrainingJob(job);
 
     const mlToken = process.env.ML_SERVICE_TOKEN || '';
+    const flow = params.modelFamily === 'AscentAI-Flow' ? await attachFlow(instrument,timeframe,candles) : [];
     const resp = await fetch(`${mlUrl}/ascent-ai/train`, {
       method: 'POST',
       headers: {
@@ -421,15 +423,13 @@ export async function runCandidateTrainingJob(params: {
       body: JSON.stringify({
         model_family: params.modelFamily,
         instrument,
-        candles: candles.map(c => ({
-          timestamp: c.timestamp,
-          open: c.open,
-          high: c.high,
-          low: c.low,
-          close: c.close,
-          volume: c.volume ?? 0
-        })),
-        has_orderflow_history: Boolean(params.hasOrderFlowHistory)
+        candles: flow.length ? flow : candles,
+        fee_bps: training.feeBps,
+        slippage_bps: training.slippageBps,
+        horizon_bars: training.horizonBars,
+        stop_atr_mult: params.stopAtr,
+        target_r_mult: params.targetR,
+        has_orderflow_history: flow.length === candles.length
       }),
       signal: ctrl.signal
     });
@@ -470,6 +470,9 @@ export async function runCandidateTrainingJob(params: {
     const rawBase = rawMetrics.baseline_comparison || null;
     const candidate: ModelRegistryEntry = {
       id: m.id,
+      instrument, timeframe, training, comparison: m.comparison_table ?? [],
+      evaluation: { accuracy: rawMetrics.accuracy, baseline_accuracy: rawMetrics.baseline_accuracy,
+        mae: rawMetrics.mae, baseline_mae: rawMetrics.baseline_mae },
       modelFamily: m.model_family,
       algorithm: m.algorithm,
       version: m.version,
@@ -584,11 +587,16 @@ export function promoteCandidateModel(
   if (target.status === 'REJECTED' || target.status === 'DATA_REQUIRED') {
     throw new Error(`Cannot promote rejected/data-blocked model ${modelId}: ${target.rejectionReason ?? target.status}`);
   }
+  if (target.instrument) {
+    const current = championFor(target.modelFamily, target.instrument, target.timeframe);
+    const report = evaluateChampionChallenger(target, current);
+    if (!report.passed) throw new Error(report.reasons.join('; '));
+  }
   if (!target.leakageChecks.passed) {
     throw new Error(`Cannot promote model ${modelId}: leakage check failed`);
   }
 
-  const prevChampion = AscentAiPersistence.listModelEntries(target.modelFamily).find(m => m.isChampion && m.id !== target.id);
+  const prevChampion = AscentAiPersistence.listModelEntries(target.modelFamily).find(m => m.isChampion && m.id !== target.id && matches(m, target.instrument, target.timeframe));
   if (prevChampion) {
     prevChampion.isChampion = false;
     prevChampion.status = 'ROLLED_BACK';
@@ -638,13 +646,14 @@ export function rejectCandidateModel(modelId: string, actorUserId: string, reaso
 export function rollbackModelVersion(modelId: string, actorUserId: string, reason = 'Manual rollback'): ModelRegistryEntry {
   const current = AscentAiPersistence.getModelEntry(modelId);
   if (!current) throw new Error(`Model ${modelId} not found`);
+  if (!current.isChampion) throw new Error('Only an active champion can be rolled back');
   current.isChampion = false;
   current.status = 'ROLLED_BACK';
   current.updatedAt = Date.now();
   AscentAiPersistence.saveModelRegistryEntry(current);
 
   const restore = AscentAiPersistence.listModelEntries(current.modelFamily).find(
-    m => m.id !== current.id && (m.status === 'ROLLED_BACK' || m.status === 'VALIDATED') && m.leakageChecks.passed
+    m => m.id !== current.id && matches(m, current.instrument, current.timeframe) && m.status === 'ROLLED_BACK' && m.leakageChecks.passed
   );
   if (restore) {
     restore.isChampion = true;
@@ -671,6 +680,8 @@ export async function runRemotePrediction(
   candles: Array<{ timestamp: number; open: number; high: number; low: number; close: number; volume: number }>
 ): Promise<{
   probability: number | null;
+  strategy: string | null;
+  adverseExcursionAtr: number | null;
   predictedRegime: string | null;
   predictedVolatility: number | null;
   anomalyFlagged: boolean;
@@ -682,6 +693,13 @@ export async function runRemotePrediction(
   if (!mlUrl || !model.artifactPath) return null;
   try {
     const mlToken = process.env.ML_SERVICE_TOKEN || '';
+    const cutoff = Date.now() - resolveIntervalMinutes(model.timeframe ?? '15m') * 60000;
+    candles = candles.filter(c => c.timestamp <= cutoff);
+    candles = candles.slice(-300);
+    if (model.modelFamily === 'AscentAI-Flow' && model.instrument && model.timeframe) {
+      candles = await attachFlow(model.instrument,model.timeframe,candles);
+    }
+    if (candles.length < 25) return null;
     const resp = await fetch(`${mlUrl}/ascent-ai/predict`, {
       method: 'POST',
       headers: {
@@ -690,14 +708,7 @@ export async function runRemotePrediction(
       },
       body: JSON.stringify({
         artifact_path: model.artifactPath,
-        candles: candles.slice(-60).map(c => ({
-          timestamp: c.timestamp,
-          open: c.open,
-          high: c.high,
-          low: c.low,
-          close: c.close,
-          volume: c.volume ?? 0
-        }))
+        candles
       }),
       signal: AbortSignal.timeout(4000)
     });
@@ -722,6 +733,8 @@ export async function runRemotePrediction(
 
     return {
       probability: p.probability ?? null,
+      strategy: p.strategy ?? null,
+      adverseExcursionAtr: p.adverse_excursion_atr ?? null,
       predictedRegime: p.predicted_regime ?? null,
       predictedVolatility: p.predicted_volatility ?? null,
       anomalyFlagged: Boolean(p.anomaly_flagged),
@@ -757,89 +770,6 @@ export function buildLearningSummaryReport(tenantId: string) {
   };
 }
 
-export async function loadWarehouseTrainingDataset(params: {
-  universe?: string;
-  instrument?: string;
-  timeframe?: string;
-  maxBars?: number;
-}): Promise<ICandle[]> {
-  try {
-    const pool = Database.getPool();
-    const tf = params.timeframe || '1D';
-    const maxBars = Math.min(25000, Math.max(500, params.maxBars ?? 15000));
-    let symbols: string[] = [];
-
-    if (params.universe === 'NIFTY50' || params.universe === 'NSE_FULL') {
-      symbols = NIFTY_50_SYMBOLS.map(s => `NSE:${s}`);
-    } else if (params.instrument) {
-      symbols = [params.instrument];
-    }
-
-    if (symbols.length === 0) return [];
-
-    const { rows } = await pool.query(
-      `SELECT bar_timestamp, open, high, low, close, volume
-       FROM market_candles_history
-       WHERE symbol = ANY($1) AND timeframe = $2
-       ORDER BY symbol ASC, bar_timestamp ASC
-       LIMIT $3`,
-      [symbols, tf, maxBars]
-    );
-
-    return rows.map((r: any) => ({
-      timestamp: Number(r.bar_timestamp),
-      open: Number(r.open),
-      high: Number(r.high),
-      low: Number(r.low),
-      close: Number(r.close),
-      volume: Number(r.volume ?? 0),
-    }));
-  } catch {
-    return [];
-  }
-}
-
-export async function getWarehouseDatasetReadiness(timeframe = '1D'): Promise<{
-  totalCandles: number;
-  verifiedSymbols: number;
-  minOosRequired: number;
-  recommendedOos: number;
-  estimatedOosSamples: number;
-  readyForTraining: boolean;
-}> {
-  try {
-    const pool = Database.getPool();
-    const { rows } = await pool.query(
-      `SELECT COUNT(*)::int AS total_candles, COUNT(DISTINCT symbol)::int AS verified_symbols
-       FROM market_candles_history
-       WHERE timeframe = $1 AND source <> 'simulated'`,
-      [timeframe]
-    );
-    const totalCandles = rows[0]?.total_candles ?? 0;
-    const verifiedSymbols = rows[0]?.verified_symbols ?? 0;
-    // Conservative 20% OOS estimate after 60-bar warmup per symbol
-    const eligible = Math.max(0, totalCandles - verifiedSymbols * 60);
-    const estimatedOosSamples = Math.floor(eligible * 0.2);
-    return {
-      totalCandles,
-      verifiedSymbols,
-      minOosRequired: 200,
-      recommendedOos: 300,
-      estimatedOosSamples,
-      readyForTraining: estimatedOosSamples >= 200,
-    };
-  } catch {
-    return {
-      totalCandles: 0,
-      verifiedSymbols: 0,
-      minOosRequired: 200,
-      recommendedOos: 300,
-      estimatedOosSamples: 0,
-      readyForTraining: false,
-    };
-  }
-}
-
 export async function maturePendingLearningEvents(tenantId = 'default'): Promise<{
   scanned: number;
   maturedCount: number;
@@ -851,31 +781,45 @@ export async function maturePendingLearningEvents(tenantId = 'default'): Promise
   let dataMissingCount = 0;
 
   for (const ev of pending) {
-    const horizonMs = 15 * 60_000; // default 15m horizon
+    const intervalMs = resolveIntervalMinutes(ev.timeframe) * 60000;
+    const model = ev.prediction && AscentAiPersistence.getModelEntry(ev.prediction.modelId);
+    const horizon = model?.training?.horizonBars ?? 12;
+    const horizonMs = horizon * intervalMs;
     if (Date.now() - ev.createdAt < horizonMs) continue;
 
     try {
-      const feed = await getCandlesWithLiveFallback(ev.instrument, ev.timeframe || '1D', 30);
-      if (feed.dataSource === 'SYNTHETIC' || feed.candles.length < 2) {
+      const { entryPrice: entry, stopLoss: stop, targetPrice: target, direction } = ev;
+      if (!entry || !stop || !target || !direction || stop === entry || ev.sourceType === 'PAPER_TRADE') {
         dataMissingCount++;
         continue;
       }
-      const futureBars = feed.candles.filter(c => c.timestamp > ev.createdAt);
-      if (futureBars.length === 0) {
+      const tf = ev.timeframe === 'D' ? '1D' : ev.timeframe;
+      const bars = await verifiedHistory(ev.instrument,tf);
+      const future = bars.filter(c => c.timestamp > ev.createdAt).slice(0,horizon);
+      if (future.length < horizon || !bars.some(c => c.timestamp <= ev.createdAt)) {
         dataMissingCount++;
         continue;
       }
-      const entryClose = feed.candles[0]?.close || 1;
-      const latestClose = futureBars[futureBars.length - 1].close;
-      const retPct = ((latestClose - entryClose) / entryClose) * 100;
+      const sign = direction === 'LONG' ? 1 : -1;
+      let label: OutcomeLabelType = 'TIMEOUT';
+      let price = future[horizon-1].close;
+      let elapsed = 0;
+      for (const bar of future) {
+        elapsed++;
+        const hitStop = sign === 1 ? bar.low <= stop : bar.high >= stop;
+        const hitTarget = sign === 1 ? bar.high >= target : bar.low <= target;
+        if (hitStop || hitTarget) {
+          label = hitStop && hitTarget ? 'AMBIGUOUS' : hitStop ? 'STOP_HIT_FIRST' : 'TARGET_HIT_FIRST';
+          price = hitStop ? stop : target;
+          break;
+        }
+      }
+      const costs = entry * 2 * ((model?.training?.feeBps ?? 5) + (model?.training?.slippageBps ?? 1)) / 10000;
+      const netPnl = sign * (price - entry) - costs;
       const res = matureLearningOutcome({
-        eventId: ev.id,
-        label: retPct > 0.15 ? 'TARGET_HIT_FIRST' : retPct < -0.15 ? 'STOP_HIT_FIRST' : 'TIMEOUT',
-        rMultiple: Number((retPct / 0.5).toFixed(3)),
-        netPnl: Number(retPct.toFixed(4)),
-        transactionCosts: 0.05,
-        evaluationHorizonBars: futureBars.length,
-        labelingMethodology: 'auto-matured-from-verified-warehouse',
+        eventId: ev.id, label, rMultiple: netPnl / Math.abs(entry-stop),
+        netPnl, transactionCosts: costs, evaluationHorizonBars: elapsed,
+        labelingMethodology: 'Verified closed bars, stop first on ambiguous touches, costs per unit'
       });
       if (res.updated) maturedCount++;
     } catch {

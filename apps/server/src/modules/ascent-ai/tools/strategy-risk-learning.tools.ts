@@ -1,3 +1,4 @@
+import { championFor } from '../learning-pipeline.service';
 import { getCandlesWithLiveFallback } from '../../market/market.service';
 import { getStrategyFamilyContract, STRATEGY_FAMILIES_V2 } from '../../strategies-v2/strategy-catalog-v2.service';
 import { evaluateStrategyDataReadiness } from '../../strategies-v2/data-capability.service';
@@ -290,9 +291,10 @@ export const STRATEGY_RISK_AND_LEARNING_TOOLS: AgentToolDefinition[] = [
     timeoutMs: 6000,
     parameters: { type: 'object', properties: { instrument: { type: 'string' }, timeframe: { type: 'string' } }, required: ['instrument'] },
     async execute(args) {
-      const champion = AscentAiPersistence.listModelEntries('AscentAI-Breakout').find(m => m.isChampion);
+      const champion = championFor('AscentAI-Breakout', String(args.instrument), String(args.timeframe ?? '15m'));
       if (!champion) return { available: false, reason: 'No promoted Champion AscentAI-Breakout model exists yet' };
-      const { candles } = await getCandlesWithLiveFallback(String(args.instrument), String(args.timeframe ?? '15m'), 80);
+      const { candles, dataSource } = await getCandlesWithLiveFallback(String(args.instrument), String(args.timeframe ?? '15m'), 180);
+      if (dataSource === 'SYNTHETIC') return { available: false, reason: 'Verified data unavailable' };
       const pred = await runRemotePrediction(champion, candles);
       return pred ? { available: true, modelId: champion.id, version: champion.version, ...pred } : { available: false, reason: 'ML service unreachable' };
     }
@@ -305,9 +307,10 @@ export const STRATEGY_RISK_AND_LEARNING_TOOLS: AgentToolDefinition[] = [
     timeoutMs: 6000,
     parameters: { type: 'object', properties: { instrument: { type: 'string' }, timeframe: { type: 'string' } }, required: ['instrument'] },
     async execute(args) {
-      const champion = AscentAiPersistence.listModelEntries('AscentAI-Regime').find(m => m.isChampion);
+      const champion = championFor('AscentAI-Regime', String(args.instrument), String(args.timeframe ?? '15m'));
       if (!champion) return { available: false, reason: 'No promoted Champion AscentAI-Regime model exists' };
-      const { candles } = await getCandlesWithLiveFallback(String(args.instrument), String(args.timeframe ?? '15m'), 80);
+      const { candles, dataSource } = await getCandlesWithLiveFallback(String(args.instrument), String(args.timeframe ?? '15m'), 180);
+      if (dataSource === 'SYNTHETIC') return { available: false, reason: 'Verified data unavailable' };
       const pred = await runRemotePrediction(champion, candles);
       return pred ? { available: true, modelId: champion.id, ...pred } : { available: false, reason: 'ML service unreachable' };
     }
@@ -336,9 +339,10 @@ export const STRATEGY_RISK_AND_LEARNING_TOOLS: AgentToolDefinition[] = [
     timeoutMs: 6000,
     parameters: { type: 'object', properties: { instrument: { type: 'string' } }, required: ['instrument'] },
     async execute(args) {
-      const champion = AscentAiPersistence.listModelEntries('AscentAI-Volatility').find(m => m.isChampion);
+      const champion = championFor('AscentAI-Volatility', String(args.instrument), String(args.timeframe ?? '15m'));
       if (!champion) return { available: false, reason: 'No promoted Champion AscentAI-Volatility model exists' };
-      const { candles } = await getCandlesWithLiveFallback(String(args.instrument), '15m', 80);
+      const { candles, dataSource } = await getCandlesWithLiveFallback(String(args.instrument), String(args.timeframe ?? '15m'), 180);
+      if (dataSource === 'SYNTHETIC') return { available: false, reason: 'Verified data unavailable' };
       return (await runRemotePrediction(champion, candles)) ?? { available: false, reason: 'ML service unreachable' };
     }
   },

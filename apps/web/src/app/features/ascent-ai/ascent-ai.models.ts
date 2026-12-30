@@ -148,6 +148,12 @@ export interface BaselineComparisonDto {
 }
 
 export interface ModelRegistryDto {
+  instrument?: string;
+  timeframe?: string;
+  training?: { horizonBars: number; stopAtr: number; targetR: number; feeBps: number; slippageBps: number };
+  comparison?: { algorithm: string; validation_loss: number; fold_losses: number[]; threshold: number | null }[];
+  evaluation?: { mae?: number; baseline_mae?: number; accuracy?: number; baseline_accuracy?: number };
+
   id: string;
   modelFamily: string;
   algorithm: string;
@@ -200,6 +206,7 @@ export interface TrainingJobDto {
 }
 
 export interface MlOverviewDto {
+  paper?: {instrument: string; version: string | null; trades: number; wins: number; net: number}[];
   championsCount: number;
   totalFamilies: number;
   championsByFamily: Record<string, boolean>;

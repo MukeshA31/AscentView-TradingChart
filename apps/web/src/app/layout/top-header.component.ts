@@ -1,6 +1,6 @@
 import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { WorkstationStateService, Timeframe, ChartType, ThemeId } from '../core/state/workstation.state';
 import { MultiChartWorkspaceService } from '../features/chart/multi-chart/services/multi-chart-workspace.service';
 import { LayoutSelectorModalComponent } from '../features/chart/multi-chart/components/layout-selector-modal.component';
@@ -17,7 +17,6 @@ import { OrderBlockScannerComponent } from '../features/orderflow/orderblock-sca
   imports: [
     CommonModule, 
     RouterLink,
-    RouterLinkActive,
     LayoutSelectorModalComponent, 
     SymbolSearchModalComponent,
     OrderBlockScannerComponent
@@ -121,6 +120,20 @@ import { OrderBlockScannerComponent } from '../features/orderflow/orderblock-sca
           <polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/>
         </svg>
         <span>{{ replay.isReplayActive() ? 'Replay Active' : 'Replay' }}</span>
+      </button>
+
+      <!-- Overview Hub Route Launcher -->
+      <button
+        class="action-btn glass-pill-btn"
+        routerLink="/overview"
+        title="Market Overview & Trading Workspace">
+        <svg class="hdr-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        <span>Overview</span>
       </button>
 
       <div class="spacer"></div>
@@ -682,7 +695,6 @@ export class TopHeaderComponent {
   readonly showOrderBlockScanner = signal<boolean>(false);
   private readonly authService = inject(AuthService);
   private readonly hostRef = inject(ElementRef<HTMLElement>);
-  private readonly router = inject(Router);
 
   readonly showLayoutModal = signal<boolean>(false);
   readonly showSymbolModal = signal<boolean>(false);

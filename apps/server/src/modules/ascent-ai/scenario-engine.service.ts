@@ -6,7 +6,7 @@ import { detectMarketStructure } from '../analysis/market-structure.service';
 import { analyzeLiquidity } from '../analysis/liquidity.service';
 import { detectSmcZones } from '../analysis/smc-zones.service';
 import { detectMarketRegime } from '../ai/regime-detector.service';
-import { AscentAiPersistence } from './agent-persistence.service';
+
 import {
   AnalogSummary,
   ExpectedPathCone,
@@ -373,20 +373,8 @@ export async function buildMarketOutlook(
   if (nearOb) addLevel((nearOb.high + nearOb.low) / 2, `${nearOb.direction} OB`, 'OB', 'Institutional supply/demand zone');
 
   const analogs = findHistoricalAnalogs(effectiveClosed, currentPrice, atr14, indicators.ema['20'], asOf, 12);
-  const champion = AscentAiPersistence.listModelEntries('AscentAI-Breakout').find(m => m.isChampion);
-
+  // Scenario odds use their own analog evidence. Model outputs are shown separately in AI Lens.
   const buildProb = (weight = 1.0): ProbabilityEvidence => {
-    if (champion && champion.metrics.sampleCount >= 200) {
-      const p = roundN(Math.min(0.85, Math.max(0.15, 0.5 * weight)), 4);
-      return {
-        probability: p,
-        source: 'ML_CHAMPION',
-        n: champion.metrics.sampleCount,
-        ciLow: null,
-        ciHigh: null,
-        note: `Champion ${champion.version} (${champion.algorithm})`
-      };
-    }
     if (analogs.n >= 30 && analogs.targetHitRate !== null) {
       const p = roundN(Math.min(0.95, Math.max(0.05, analogs.targetHitRate * weight)), 4);
       return {

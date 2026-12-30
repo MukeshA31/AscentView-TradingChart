@@ -24,12 +24,20 @@ class AscentCandle(BaseModel):
     low: float
     close: float
     volume: float = 0.0
+    buy_pct: Optional[float] = Field(None, ge=0, le=1)
+    cvd_norm: Optional[float] = None
+    book_imbalance: Optional[float] = Field(None, ge=-1, le=1)
 
 
 class AscentTrainRequest(BaseModel):
     model_family: str = "AscentAI-Breakout"
     instrument: str = "NSE:RELIANCE"
     candles: List[AscentCandle] = Field(..., min_length=60)
+    fee_bps: float = Field(5, ge=0, le=100)
+    slippage_bps: float = Field(1, ge=0, le=100)
+    horizon_bars: int = Field(12, ge=1, le=50)
+    stop_atr_mult: float = Field(1.0, ge=0.2, le=5)
+    target_r_mult: float = Field(1.8, ge=0.5, le=10)
     has_orderflow_history: bool = False
 
 
@@ -72,7 +80,12 @@ def train_candidate(req: AscentTrainRequest):
             {
                 "model_family": req.model_family,
                 "instrument": req.instrument,
-                "candles": [c.model_dump() for c in req.candles],
+                "candles": [c.model_dump(exclude_none=True) for c in req.candles],
+                "fee_bps": req.fee_bps,
+                "slippage_bps": req.slippage_bps,
+                "horizon_bars": req.horizon_bars,
+                "stop_atr_mult": req.stop_atr_mult,
+                "target_r_mult": req.target_r_mult,
                 "has_orderflow_history": req.has_orderflow_history,
             }
         )
@@ -84,7 +97,7 @@ def train_candidate(req: AscentTrainRequest):
 @router.post("/predict")
 def predict_candidate(req: AscentPredictRequest):
     try:
-        res = predict_ascentai_model(req.artifact_path, [c.model_dump() for c in req.candles])
+        res = predict_ascentai_model(req.artifact_path, [c.model_dump(exclude_none=True) for c in req.candles])
         return {"ok": True, "prediction": res}
     except FileNotFoundError as err:
         raise HTTPException(status_code=404, detail=str(err))

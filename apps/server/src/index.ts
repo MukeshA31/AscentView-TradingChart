@@ -1,3 +1,4 @@
+import { hydrateAscentAiFromPostgres } from './modules/ascent-ai/agent-persistence.service';
 import { createApp } from './app';
 import { config } from './config';
 import { runMigrations } from './migrations/migration.runner';
@@ -12,6 +13,7 @@ async function bootstrap() {
   if (dbReady) {
     try {
       await runMigrations();
+      await hydrateAscentAiFromPostgres();
       const authCounts = await initializeAuthFromPostgres();
       const sigCount = await hydrateSignalsFromPostgres();
       const tenantData = await DP.hydrateTenantsFromDb();

@@ -176,6 +176,7 @@ export const INSTRUMENT_CATALOG: INormalizedInstrument[] = [
   makeInst('fx-gbpjpy', 'FX:GBPJPY', 'GBPJPY', 'British Pound / Japanese Yen', 'FX', 'Forex Cross', 'forex', 'JPY', 'GLOBAL', 190.60, 'yahoo', 'GBPJPY=X', { aliases: ['GBP/JPY'] }),
 
   // --- CRYPTO ---
+  makeInst('btc-usd', 'BTCUSD', 'BTCUSD', 'Bitcoin / US Dollar', 'CRYPTO', 'Crypto Spot', 'crypto', 'USD', 'GLOBAL', 0, 'yahoo', 'BTC-USD'),
   makeInst('binance-btcusdt', 'BINANCE:BTCUSDT', 'BTCUSDT', 'Bitcoin / TetherUS', 'BINANCE', 'Crypto Spot', 'crypto', 'USDT', 'GLOBAL', 60551.21, 'binance', 'BTCUSDT', { aliases: ['BTC', 'Bitcoin'] }),
   makeInst('binance-ethusdt', 'BINANCE:ETHUSDT', 'ETHUSDT', 'Ethereum / TetherUS', 'BINANCE', 'Crypto Spot', 'crypto', 'USDT', 'GLOBAL', 1701.57, 'binance', 'ETHUSDT', { aliases: ['ETH', 'Ethereum'] }),
   makeInst('binance-solusdt', 'BINANCE:SOLUSDT', 'SOLUSDT', 'Solana / TetherUS', 'BINANCE', 'Crypto Spot', 'crypto', 'USDT', 'GLOBAL', 215.50, 'binance', 'SOLUSDT', { aliases: ['SOL', 'Solana'] }),

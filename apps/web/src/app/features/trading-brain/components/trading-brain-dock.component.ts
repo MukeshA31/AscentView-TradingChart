@@ -4,8 +4,16 @@ import { FormsModule } from '@angular/forms';
 import { TradingBrainStateService } from '../services/trading-brain-state.service';
 import { PaperTradingStateService } from '../../paper-trading/services/paper-trading-state.service';
 import { DetectedChartPattern, TrailingSlMode } from '../trading-brain.models';
+import {
+  OPTIONS_STRATEGIES,
+  OptionsBias,
+  IvRegime,
+  OptionsStrategyId,
+  computeOptionsPayoff,
+  recommendStrategies,
+} from '../options-payoff';
 
-type TbSection = 'patterns' | 'plan' | 'brain';
+type TbSection = 'patterns' | 'plan' | 'brain' | 'options';
 
 @Component({
   selector: 'app-trading-brain-dock',
@@ -46,6 +54,9 @@ type TbSection = 'patterns' | 'plan' | 'brain';
           </button>
           <button type="button" class="tb-tab" [class.active]="section() === 'brain'" (click)="section.set('brain')">
             Vault
+          </button>
+          <button type="button" class="tb-tab" [class.active]="section() === 'options'" (click)="section.set('options')">
+            Options Lab
           </button>
         </div>
 
@@ -310,6 +321,69 @@ type TbSection = 'patterns' | 'plan' | 'brain';
               }
             </div>
           </div>
+        }
+
+        <!-- ── TAB 4: OPTIONS PAYOFF & STRATEGY LAB ── -->
+        @if (section() === 'options') {
+          <div class="tb-card">
+            <div class="tb-card-title">Bias &times; IV Regime Selector</div>
+            <div class="tb-level-grid">
+              <label class="tb-field">
+                <span>Bias</span>
+                <select [ngModel]="optBias()" (ngModelChange)="onOptBiasChange($event)">
+                  <option value="BULLISH">Bullish</option>
+                  <option value="BEARISH">Bearish</option>
+                  <option value="NEUTRAL">Neutral</option>
+                </select>
+              </label>
+              <label class="tb-field">
+                <span>IV Regime</span>
+                <select [ngModel]="optIv()" (ngModelChange)="onOptIvChange($event)">
+                  <option value="LOW">Low IV</option>
+                  <option value="NORMAL">Normal IV</option>
+                  <option value="HIGH">High IV</option>
+                </select>
+              </label>
+            </div>
+            <label class="tb-field">
+              <span>Strategy (Recommended: {{ recommendedOptNames() }})</span>
+              <select [ngModel]="optStrategy()" (ngModelChange)="optStrategy.set($event)">
+                @for (s of allStrategies; track s.id) {
+                  <option [value]="s.id">{{ s.name }} ({{ s.bias }} / {{ s.idealIv }} IV)</option>
+                }
+              </select>
+            </label>
+            <div class="tb-level-grid cols3">
+              <label class="tb-field">
+                <span>Strike 1</span>
+                <input type="number" [ngModel]="optK1()" (ngModelChange)="optK1.set(+$event || 100)" />
+              </label>
+              <label class="tb-field">
+                <span>Strike 2</span>
+                <input type="number" [ngModel]="optK2()" (ngModelChange)="optK2.set(+$event || 105)" />
+              </label>
+              <label class="tb-field">
+                <span>Premium</span>
+                <input type="number" step="0.5" [ngModel]="optPrem()" (ngModelChange)="optPrem.set(+$event || 0)" />
+              </label>
+            </div>
+            @if (payoffResult(); as pr) {
+              <div class="tb-kv-grid">
+                <div><span>Max Profit</span><strong>{{ pr.maxProfit }}</strong></div>
+                <div><span>Max Loss</span><strong>{{ pr.maxLoss }}</strong></div>
+                <div><span>Break-Even</span><strong>{{ pr.breakEvens.join(' / ') }}</strong></div>
+                <div><span>Lot Size</span><strong>{{ tb.lotSize() }}</strong></div>
+              </div>
+              <svg viewBox="0 0 260 84" class="tb-payoff-svg" aria-label="Options payoff diagram">
+                <line x1="4" [attr.y1]="pr.zeroLineY" x2="256" [attr.y2]="pr.zeroLineY" stroke="rgba(148,163,184,0.35)" stroke-dasharray="3 3" />
+                <path [attr.d]="pr.svgPath" fill="none" stroke="#d99b26" stroke-width="2" />
+              </svg>
+              <div class="tb-empty-sm">{{ pr.strategy.summary }}</div>
+            }
+          </div>
+        }
+            </div>
+          </div>
 
           <div class="tb-card">
             <div class="tb-card-title">Options Strategy Fit</div>
@@ -440,6 +514,41 @@ export class TradingBrainDockComponent {
   readonly tb = inject(TradingBrainStateService);
   private readonly paperState = inject(PaperTradingStateService, { optional: true });
   readonly section = signal<TbSection>('patterns');
+  readonly allStrategies = OPTIONS_STRATEGIES;
+  readonly optBias = signal<OptionsBias>('BULLISH');
+  readonly optIv = signal<IvRegime>('NORMAL');
+  readonly optStrategy = signal<OptionsStrategyId>('bull_call_spread');
+  readonly optK1 = signal<number>(24000);
+  readonly optK2 = signal<number>(24200);
+  readonly optPrem = signal<number>(75);
+
+  onOptBiasChange(bias: OptionsBias): void {
+    this.optBias.set(bias);
+    const rec = recommendStrategies(bias, this.optIv());
+    if (rec.length > 0) this.optStrategy.set(rec[0].id);
+  }
+
+  onOptIvChange(iv: IvRegime): void {
+    this.optIv.set(iv);
+    const rec = recommendStrategies(this.optBias(), iv);
+    if (rec.length > 0) this.optStrategy.set(rec[0].id);
+  }
+
+  recommendedOptNames(): string {
+    return recommendStrategies(this.optBias(), this.optIv()).map(s => s.name).join(', ');
+  }
+
+  payoffResult() {
+    const spot = this.tb.analysis()?.currentPrice || this.optK1();
+    return computeOptionsPayoff({
+      strategyId: this.optStrategy(),
+      spot,
+      strike1: this.optK1(),
+      strike2: this.optK2(),
+      netPremium: this.optPrem(),
+      lotSize: this.tb.lotSize(),
+    });
+  }
 
   isPatternAdded(p: DetectedChartPattern): boolean {
     return this.tb.addedPatternIds().has(p.id);

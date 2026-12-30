@@ -1,3 +1,4 @@
+import { researchTimeframe, researchTimeframes } from './research-timeframes';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -58,7 +59,8 @@ export class AscentAiWorkspaceComponent implements OnInit {
 
   // Command Center & Decision Analysis
   readonly targetInstrument = signal<string>(this.workstation.activeSymbol());
-  readonly targetTimeframe = signal<string>(this.workstation.activeTimeframe() === 'D' ? '15m' : this.workstation.activeTimeframe());
+  readonly intervals = researchTimeframes.map(tf => tf === '1d' ? '1D' : tf);
+  readonly targetTimeframe = signal(researchTimeframe(this.workstation.activeTimeframe()).replace('1d', '1D'));
   readonly analyzing = signal<boolean>(false);
   readonly latestDecision = signal<AscentAIDecisionDto | null>(null);
 

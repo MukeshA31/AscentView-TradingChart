@@ -184,7 +184,7 @@ import { MlMonitoringComponent } from './components/ml-monitoring.component';
                           (click)="state.selectedModelId.set(m.id)"
                           (keydown.enter)="state.selectedModelId.set(m.id)"
                           (keydown.space)="state.selectedModelId.set(m.id); $event.preventDefault()">
-                          <td>{{ m.modelFamily }}</td>
+                          <td>{{ m.modelFamily }}<br><small>{{ m.instrument || 'Legacy' }} {{ m.timeframe }}</small></td>
                           <td class="mono">{{ m.version }}</td>
                           <td>
                             <span class="status-chip" [attr.data-status]="m.isChampion ? 'CHAMPION' : m.status">
@@ -238,7 +238,7 @@ import { MlMonitoringComponent } from './components/ml-monitoring.component';
         @if (state.activeTab() === 'data') {
           <section class="panel-card" aria-label="Data and Features">
             <h3 class="panel-title">Feature Schema &amp; Learning Events</h3>
-            <p class="panel-sub">Schema Version: {{ state.overview()?.mlServiceSchemaVersion ?? 'ascentai-v2.0.0' }} · Synthetic candles excluded from training and advisory.</p>
+            <p class="panel-sub">Schema Version: {{ state.overview()?.mlServiceSchemaVersion ?? 'Unavailable' }} · Synthetic candles excluded from training and advisory.</p>
             @if (state.learningEvents().length === 0) {
               <app-empty-state
                 icon="📊"

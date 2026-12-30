@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { AscentAiApiService } from '../../ascent-ai/ascent-ai-api.service';
 import { MlLabStateService } from '../services/ml-lab-state.service';
 
 @Component({
@@ -20,6 +21,37 @@ import { MlLabStateService } from '../services/ml-lab-state.service';
             {{ model.isChampion ? 'CHAMPION' : model.status }}
           </span>
         </header>
+
+        @if (model.training; as settings) {
+          <div class="block">
+            <h4 class="block-title">{{ model.instrument }} · {{ model.timeframe }} · {{ settings.horizonBars }} bars</h4>
+            <p>Stop {{ settings.stopAtr }} ATR · Target {{ settings.targetR }} R</p>
+            <p>Each side includes {{ settings.feeBps }} bps fees and {{ settings.slippageBps }} bps slippage.</p>
+            <h4 class="block-title">Walk-forward validation</h4>
+            <table class="gate-table">
+              <thead><tr><th>Algorithm</th><th>Folds</th><th>{{ model.evaluation?.mae != null ? 'MAE' : model.evaluation?.accuracy != null ? 'Error rate' : 'Brier' }}</th></tr></thead>
+              <tbody>
+                @for (row of model.comparison; track row.algorithm) {
+                  <tr><td>{{ row.algorithm }}</td><td>{{ row.fold_losses.length }}</td><td>{{ row.validation_loss | number:'1.4-6' }}</td></tr>
+                }
+              </tbody>
+            </table>
+            @if (model.evaluation?.mae != null) {
+              <p>Test MAE {{ model.evaluation?.mae | number:'1.4-6' }} · Baseline {{ model.evaluation?.baseline_mae | number:'1.4-6' }}</p>
+            } @else if (model.evaluation?.accuracy != null) {
+              <p>Test accuracy {{ model.evaluation?.accuracy | percent:'1.1-1' }} · Baseline {{ model.evaluation?.baseline_accuracy | percent:'1.1-1' }}</p>
+            } @else {
+              <p>Test expectancy {{ model.metrics.oosNetExpectancy }} R · Threshold {{ model.thresholdUsed }}</p>
+            }
+            @if (model.instrument && model.timeframe) {
+              <button class="btn" type="button" [disabled]="state.training()" (click)="retrain()">
+                {{ state.training() ? 'Training…' : 'Retrain with these settings' }}
+              </button>
+            }
+            <button class="btn" type="button" (click)="explain(model.id)" [disabled]="busy()">Explain with Qwen</button>
+            @if (explanation()?.id === model.id) { <p aria-live="polite">{{ explanation()?.text }}</p> }
+          </div>
+        }
 
         <!-- Promotion Gate Table (Server-Computed gateChecks[]) -->
         <div class="block">
@@ -215,6 +247,25 @@ import { MlLabStateService } from '../services/ml-lab-state.service';
 export class MlModelDetailComponent {
   readonly state = inject(MlLabStateService);
   actionReason = '';
+  private readonly api = inject(AscentAiApiService);
+  readonly busy = signal(false);
+  readonly explanation = signal<{id:string; text:string} | null>(null);
+
+  retrain(): void {
+    const model = this.state.selectedModel();
+    if (!model?.training || !model.instrument || !model.timeframe) return;
+    void this.state.startTrainingRun({instrument:model.instrument, timeframe:model.timeframe.toLowerCase(),
+      modelFamily:model.modelFamily, ...model.training});
+  }
+
+  explain(id: string): void {
+    this.busy.set(true);
+    this.explanation.set({id, text: 'Generating local explanation…'});
+    this.api.explainModel(id).subscribe({
+      next: r => { this.explanation.set({id, text:r.explanation}); this.busy.set(false); },
+      error: () => { this.explanation.set({id, text:'Qwen unavailable. Review the measured results.'}); this.busy.set(false); }
+    });
+  }
 
   readonly canPromote = computed(() => {
     const m = this.state.selectedModel();

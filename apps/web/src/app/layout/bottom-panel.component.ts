@@ -1,21 +1,26 @@
-import { Component, signal, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MarketScreenerComponent } from '../features/screener/components/market-screener.component';
 import { StrategyLabComponent } from '../features/strategy/components/strategy-lab.component';
 import { PaperTradingPageComponent } from '../features/paper-trading/paper-trading.component';
 import { TradingNotesComponent } from '../features/notes/trading-notes.component';
 
-export type BottomTab = 'screener' | 'strategy' | 'notes' | 'terminal' | null;
+import { AuthStateService } from '../core/auth/auth-state.service';
+import { MlLabPageComponent } from '../features/ml-lab/ml-lab.component';
+
+export type BottomTab = 'screener' | 'strategy' | 'notes' | 'terminal' | 'ml' | null;
 
 @Component({
   selector: 'app-bottom-panel',
   standalone: true,
-  imports: [CommonModule, MarketScreenerComponent, StrategyLabComponent, PaperTradingPageComponent, TradingNotesComponent],
+  imports: [CommonModule, MarketScreenerComponent, StrategyLabComponent, PaperTradingPageComponent, TradingNotesComponent, MlLabPageComponent],
   template: `
     <footer class="bottom-panel" [class.collapsed]="activeTab() === null">
       <!-- Tabs Bar -->
       <div class="tabs-bar">
         <div class="tabs-group">
+          <button class="tab-btn" [class.active]="activeTab() === 'ml'"
+            (click)="openLab()"><span class="tab-dot"></span>ML Lab</button>
           <button 
             class="tab-btn" 
             [class.active]="activeTab() === 'screener'"
@@ -70,7 +75,11 @@ export type BottomTab = 'screener' | 'strategy' | 'notes' | 'terminal' | null;
             </div>
           </div>
           <div class="content-body">
-            @if (tab === 'screener') {
+            @if (tab === 'ml' && auth.isAuthenticated()) {
+              <div style="flex: 1; overflow: auto">
+                @defer (on immediate) { <app-ml-lab-page [compact]="true" /> }
+              </div>
+            } @else if (tab === 'screener') {
               <app-market-screener></app-market-screener>
             } @else if (tab === 'strategy') {
               <app-strategy-lab></app-strategy-lab>
@@ -281,6 +290,12 @@ export class BottomPanelComponent implements OnInit, OnDestroy {
     } catch {
       return new Date().toLocaleTimeString();
     }
+  }
+
+  readonly auth = inject(AuthStateService);
+
+  openLab(): void {
+    this.auth.requireAuthOrPrompt('open ML Lab', () => this.toggleTab('ml'));
   }
 
   toggleTab(tab: BottomTab): void {

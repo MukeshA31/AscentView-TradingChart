@@ -21,7 +21,7 @@ import { AscentAiPersistence } from './agent-persistence.service';
 import { AGENT_PROFILES, ASCENTAI_CORE_SYSTEM_PROMPT } from './agent-registry.service';
 import { getWorkingMemory, searchHybridKnowledge, setWorkingMemory } from './agent-memory.service';
 import { executeValidatedToolCall, getOllamaToolsForAgent } from './tools/agent-tool-registry';
-import { recordFeatureSnapshotAndSetup, runRemotePrediction } from './learning-pipeline.service';
+import { championFor, recordFeatureSnapshotAndSetup, runRemotePrediction } from './learning-pipeline.service';
 
 const automationTimers = new Map<string, NodeJS.Timeout>();
 let cachedOpportunities: AscentAIDecision[] = [];
@@ -61,11 +61,11 @@ export async function analyzeInstrumentDecision(params: {
   const bestSetup = scan?.setups.find(s => s.symbol === params.instrument) ?? scan?.setups[0] ?? null;
 
   // Trained ML prediction ONLY if an approved Champion model exists (zero fake probabilities)
-  const champion = AscentAiPersistence.listModelEntries('AscentAI-Breakout').find(m => m.isChampion);
+  const champion = championFor('AscentAI-Breakout', params.instrument, tf);
   let probability: number | null = null;
   let modelVersion: string | null = null;
   let calibrationStatus = 'UNAVAILABLE (no trained Champion model)';
-  if (champion && candles.length >= 25) {
+  if (champion && candlesRes.dataSource !== 'SYNTHETIC' && candles.length >= 25) {
     const pred = await runRemotePrediction(champion, candles);
     if (pred) {
       probability = pred.probability;
@@ -201,7 +201,7 @@ export async function analyzeInstrumentDecision(params: {
     setupScore: bestSetup?.setupScore ?? null,
     prediction: {
       probability,
-      outcomeDefinition: probability !== null ? 'Target hit before stop within 12-bar horizon' : null,
+      outcomeDefinition: probability !== null ? `Breakout outcome over ${champion?.training?.horizonBars ?? 12} bars` : null,
       modelVersion,
       calibrationStatus
     },

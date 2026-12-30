@@ -1,3 +1,5 @@
+import { WorkstationStateService } from '../../../core/state/workstation.state';
+import { researchTimeframe, researchTimeframes } from '../../ascent-ai/research-timeframes';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -46,6 +48,16 @@ import { MlLabStateService } from '../services/ml-lab-state.service';
         </div>
       </section>
 
+      <section class="card" aria-label="Closed paper trades">
+        <h3 class="card-title">Closed paper trades</h3>
+        @for (row of state.overview()?.paper ?? []; track $index) {
+          <div class="kv-row">
+            <span>{{ row.instrument }} · {{ row.version || 'No linked model' }}</span>
+            <strong>{{ row.wins }} wins / {{ row.trades }} closed · Net {{ row.net | number:'1.2-2' }}</strong>
+          </div>
+        } @empty { <p>No closed paper trades for this account.</p> }
+      </section>
+
       <!-- Advisor Validation Card -->
       <section class="card" aria-label="Advisor Validation">
         <div class="card-head">
@@ -67,9 +79,7 @@ import { MlLabStateService } from '../services/ml-lab-state.service';
           <label>
             Timeframe
             <select [(ngModel)]="valTimeframe" name="valTimeframe">
-              <option value="5m">5m</option>
-              <option value="15m">15m</option>
-              <option value="1h">1h</option>
+              @for (interval of intervals; track interval) { <option [value]="interval">{{ interval }}</option> }
             </select>
           </label>
         </div>
@@ -167,8 +177,10 @@ import { MlLabStateService } from '../services/ml-lab-state.service';
 })
 export class MlMonitoringComponent {
   readonly state = inject(MlLabStateService);
-  valSymbol = 'NSE:RELIANCE';
-  valTimeframe = '15m';
+  private readonly chart = inject(WorkstationStateService);
+  readonly intervals = researchTimeframes;
+  valSymbol = this.chart.activeSymbol();
+  valTimeframe = researchTimeframe(this.chart.activeTimeframe());
 
   maturedPct(): number {
     const total = this.state.overview()?.learningEventsCount ?? 0;

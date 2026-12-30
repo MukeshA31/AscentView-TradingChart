@@ -145,6 +145,32 @@ export class AiAdvisorStateService {
   private readonly http = inject(HttpClient);
   private readonly apiBase = '/api/v1/ascent-ai';
 
+  readonly chartModels = signal<{ symbol: string; timeframe: string; labels: string[] } | null>(null);
+  private requestId = 0;
+
+  async loadModels(symbol: string, timeframe: string): Promise<void> {
+    const request = ++this.requestId;
+    this.chartModels.set(null);
+    try {
+      const result = await firstValueFrom(this.http.get<{approved:number; predictions:Array<{
+        family:string; strategy?:string; predictedRegime?:string; predictedVolatility?:number;
+        adverseExcursionAtr?:number; probability?:number; driftPsiMax:number;
+      }> }>(this.apiBase + '/ml/chart', {params:{symbol,timeframe}}));
+      if (request !== this.requestId) return;
+      const labels = result.predictions.map(p => {
+        const label = p.predictedRegime || p.strategy ||
+          (p.predictedVolatility != null ? (100*p.predictedVolatility).toFixed(2)+'%' :
+          p.adverseExcursionAtr != null ? p.adverseExcursionAtr.toFixed(2)+' ATR' :
+          p.probability != null ? (p.probability*100).toFixed(1)+'%' : 'Unavailable');
+        return p.family.replace('AscentAI-', '')+' '+label+(p.driftPsiMax > 0.25 ? ' · Drift' : '');
+      });
+      if (!labels.length) labels.push(result.approved ? 'Inference unavailable' : 'No approved model');
+      this.chartModels.set({symbol,timeframe,labels});
+    } catch {
+      if (request === this.requestId) this.chartModels.set({symbol,timeframe,labels:['ML unavailable']});
+    }
+  }
+
   readonly aiLensEnabled = signal<boolean>(false);
   readonly loadingOutlook = signal<boolean>(false);
   readonly loadingReasons = signal<boolean>(false);
@@ -169,6 +195,7 @@ export class AiAdvisorStateService {
 
   async refreshAll(symbol: string, timeframe: string): Promise<void> {
     await Promise.all([
+      this.loadModels(symbol, timeframe),
       this.loadOutlook(symbol, timeframe),
       this.loadCandleReasons(symbol, timeframe),
       this.loadTheses(),

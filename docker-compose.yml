@@ -180,6 +180,8 @@ services:
       - "8000"
     environment:
       MODEL_STORAGE_DIR: /data/ml-artifacts
+      ASCENTAI_MODEL_DIR: /data/ml-artifacts/ascentai_models
+      ASCENTAI_DATASET_DIR: /data/ml-artifacts/datasets
     volumes:
       - mlartifacts:/data/ml-artifacts
     networks:

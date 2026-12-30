@@ -72,6 +72,8 @@ def build_supervised_breakout_dataset(
     horizon_bars: int = 12,
     stop_atr_mult: float = 1.0,
     target_r_mult: float = 1.8,
+    fee_bps: float = 5.0,
+    slippage_bps: float = 1.0,
 ) -> pd.DataFrame:
     """Constructs leakage-free training dataset strictly separating past features [<= t] from future labels [t+1..t+horizon]."""
     rows: List[Dict[str, Any]] = []
@@ -88,11 +90,20 @@ def build_supervised_breakout_dataset(
             else entry - atr * stop_atr_mult * target_r_mult
         )
         future_bars = candles[t + 1 : t + 1 + horizon_bars]
-        outcome = classify_breakout_outcome(future_bars, direction, entry, stop, target)
+        cost_pct = (fee_bps + slippage_bps) / 100.0
+        outcome = classify_breakout_outcome(future_bars, direction, entry, stop, target, cost_pct)
         if outcome["label"] == "INVALID_DATA" or outcome["y"] is None:
             continue
 
         rec = {col: float(row_feat[col]) for col in CORE_FEATURE_COLS}
+        for col in ("buy_pct", "cvd_norm", "book_imbalance"):
+            if col in row_feat:
+                rec[col] = float(row_feat[col])
+        # Compare trend continuation with a counter-trend trade at the same risk.
+        opposite = classify_breakout_outcome(future_bars, "SHORT" if direction == "LONG" else "LONG",
+                                             entry, 2 * entry - stop, 2 * entry - target, cost_pct)
+        rec["long_r"] = (outcome if direction == "LONG" else opposite)["r_multiple"]
+        rec["fade_r"] = opposite["r_multiple"]
         rec["timestamp"] = int(candles[t]["timestamp"])
         rec["label_name"] = outcome["label"]
         rec["target_y"] = int(outcome["y"])
@@ -177,10 +188,14 @@ def verify_chronological_splits(
     if n < 40:
         raise ValueError(f"Insufficient non-leaking samples ({n} < 40)")
 
-    i_train_end = int(n * 0.60)
-    i_val_start = min(n - 15, i_train_end + embargo_bars)
-    i_val_end = int(n * 0.80)
-    i_test_start = min(n - 5, i_val_end + embargo_bars)
+    # Reserve both gaps before splitting so labels cannot cross partitions.
+    usable = n - 2 * embargo_bars
+    if usable < 30:
+        raise ValueError(f"Need more history for two {embargo_bars}-bar embargoes")
+    i_train_end = int(usable * 0.60)
+    i_val_start = i_train_end + embargo_bars
+    i_val_end = int(usable * 0.80) + embargo_bars
+    i_test_start = i_val_end + embargo_bars
 
     train_df = df.iloc[:i_train_end].copy()
     val_df = df.iloc[i_val_start:i_val_end].copy()
@@ -191,7 +206,7 @@ def verify_chronological_splits(
         int(train_df["timestamp"].max()) < int(val_df["timestamp"].min())
         and int(val_df["timestamp"].max()) < int(test_df["timestamp"].min())
     )
-    purged_ok = i_val_start >= i_train_end + embargo_bars or n < 60
+    purged_ok = i_val_start >= i_train_end + embargo_bars and i_test_start >= i_val_end + embargo_bars
     if not chronological_ok:
         details.append("Timestamp ordering violation across splits")
     else:

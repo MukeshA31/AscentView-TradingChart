@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
+import { AscentAiApiService } from '../../ascent-ai/ascent-ai-api.service';
+import { WorkstationStateService } from '../../../core/state/workstation.state';
+import { researchTimeframe, researchTimeframes } from '../../ascent-ai/research-timeframes';
+import { ChangeDetectionStrategy, Component, Input, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ASCENT_MODEL_FAMILIES, MlLabStateService } from '../services/ml-lab-state.service';
@@ -12,7 +15,10 @@ import { ASCENT_MODEL_FAMILIES, MlLabStateService } from '../services/ml-lab-sta
     @if (mode === 'train') {
       <section class="card" aria-label="Start Training Run">
         <h3 class="card-title">Training Run Configuration</h3>
-        <p class="card-sub">Chronological split 60/20/20 · Embargo 6 bars · Cost 0.05%</p>
+        <p class="card-sub">Expanding validation windows · Final holdout near 20% · {{ horizonBars > 6 ? horizonBars : 6 }} bars between periods</p>
+        <datalist id="training-markets">
+          @for (market of markets; track market) { <option [value]="market"></option> }
+        </datalist>
 
         <form class="form-grid" (ngSubmit)="submitTrain()">
           <label>
@@ -25,16 +31,12 @@ import { ASCENT_MODEL_FAMILIES, MlLabStateService } from '../services/ml-lab-sta
           </label>
           <label>
             Symbol
-            <input type="text" [(ngModel)]="symbol" name="symbol" required />
+            <input type="text" [(ngModel)]="symbol" name="symbol" list="training-markets" required />
           </label>
           <label>
             Timeframe
             <select [(ngModel)]="timeframe" name="timeframe">
-              <option value="5m">5m</option>
-              <option value="15m">15m</option>
-              <option value="1h">1h</option>
-              <option value="4h">4h</option>
-              <option value="1d">1d</option>
+              @for (interval of intervals; track interval) { <option [value]="interval">{{ interval }}</option> }
             </select>
           </label>
           <label>
@@ -50,6 +52,18 @@ import { ASCENT_MODEL_FAMILIES, MlLabStateService } from '../services/ml-lab-sta
             <input type="number" step="0.1" [(ngModel)]="targetR" name="targetR" min="0.5" max="10" required />
           </label>
 
+          <label>Fees per side (bps)
+            <input type="number" min="0" max="100" step="0.1" name="feeBps" [(ngModel)]="feeBps" required />
+          </label>
+          <label>Slippage per side (bps)
+            <input type="number" min="0" max="100" step="0.1" name="slippageBps" [(ngModel)]="slippageBps" required />
+          </label>
+          <div class="mem-guard">
+            <button type="button" class="btn" [disabled]="checking() || !symbol.trim()" (click)="checkHistory(false)">Check history</button>
+            <button type="button" class="btn" [disabled]="checking() || !symbol.trim()" (click)="checkHistory(true)">Import up to 10,000 bars</button>
+            <p role="status">{{ checking() ? 'Checking verified candles…' : depthKey() === key() ? depth() : 'At least 200 test samples required. Training checks history before fitting.' }}</p>
+            @if (modelFamily === 'AscentAI-Flow') { <p>Requires aligned aggressor and order-book history. Candles alone cannot train Flow.</p> }
+          </div>
           <div class="mem-guard" [class.mem-warn]="(state.overview()?.hostFreeRamMB ?? 9999) < 900">
             Memory guard: Host free RAM
             <strong>{{ state.overview()?.hostFreeRamMB ?? 'Unknown' }} MB</strong>
@@ -60,7 +74,7 @@ import { ASCENT_MODEL_FAMILIES, MlLabStateService } from '../services/ml-lab-sta
             <div class="val-error" role="alert">{{ validationError() }}</div>
           }
 
-          <button type="submit" class="btn btn-primary" [disabled]="state.training() || !!validationError()">
+          <button type="submit" class="btn btn-primary" [disabled]="state.training() || checking() || !!validationError()">
             {{ state.training() ? 'Running Training Job...' : 'Start Training Run' }}
           </button>
         </form>
@@ -86,6 +100,11 @@ import { ASCENT_MODEL_FAMILIES, MlLabStateService } from '../services/ml-lab-sta
       <section class="card" aria-label="Try a Prediction">
         <h3 class="card-title">Try a Prediction</h3>
         <form class="pred-form" (ngSubmit)="submitPredict()">
+          <label>Model family
+            <select [(ngModel)]="modelFamily" name="predFamily">
+              @for (f of families; track f) { <option [value]="f">{{ f }}</option> }
+            </select>
+          </label>
           <label>
             Symbol
             <input type="text" [(ngModel)]="symbol" name="predSymbol" required />
@@ -93,10 +112,7 @@ import { ASCENT_MODEL_FAMILIES, MlLabStateService } from '../services/ml-lab-sta
           <label>
             Timeframe
             <select [(ngModel)]="timeframe" name="predTimeframe">
-              <option value="5m">5m</option>
-              <option value="15m">15m</option>
-              <option value="1h">1h</option>
-              <option value="4h">4h</option>
+              @for (interval of intervals; track interval) { <option [value]="interval">{{ interval }}</option> }
             </select>
           </label>
           <button type="submit" class="btn btn-primary" [disabled]="state.predicting()">
@@ -111,8 +127,13 @@ import { ASCENT_MODEL_FAMILIES, MlLabStateService } from '../services/ml-lab-sta
               <span class="source-pill">Data: {{ pred.dataSource }}</span>
             </div>
             <div class="pred-val">
-              Probability:
-              <strong>{{ pred.probability !== null && pred.probability !== undefined ? ((pred.probability * 100) | number:'1.1-1') + '%' : 'Unavailable' }}</strong>
+              {{ pred.symbol }} · {{ pred.timeframe }} · {{ pred.family || 'Model' }}
+              @if (pred.predictedRegime) { <span>{{ pred.predictedRegime }}</span> }
+              @if (pred.strategy) { <span>{{ pred.strategy }} · Continuation probability</span> }
+              @if (pred.predictedVolatility != null) { <strong>Volatility {{ pred.predictedVolatility | percent:'1.2-3' }}</strong> }
+              @else if (pred.adverseExcursionAtr != null) { <strong>Adverse excursion {{ pred.adverseExcursionAtr }} ATR</strong> }
+              @else { Probability
+              <strong>{{ pred.probability !== null && pred.probability !== undefined ? ((pred.probability * 100) | number:'1.1-1') + '%' : 'Unavailable' }}</strong> }
             </div>
             <p class="pred-reason">{{ pred.reason }}</p>
 
@@ -197,13 +218,42 @@ export class MlTrainPredictComponent {
 
   readonly families = ASCENT_MODEL_FAMILIES;
   modelFamily = 'AscentAI-Breakout';
-  symbol = 'NSE:RELIANCE';
-  timeframe = '15m';
+  private readonly chart = inject(WorkstationStateService);
+  readonly intervals = researchTimeframes;
+  symbol = this.chart.activeSymbol();
+  timeframe = researchTimeframe(this.chart.activeTimeframe());
   horizonBars = 12;
   stopAtr = 1.0;
   targetR = 1.8;
+  feeBps = 5;
+  slippageBps = 1;
+  private readonly api = inject(AscentAiApiService);
+  readonly markets = ['FX:XAUUSD','BTCUSD','NSE:NIFTY','NSE:BANKNIFTY'];
+  readonly checking = signal(false);
+  readonly depth = signal('');
+  readonly depthKey = signal('');
+  key() { return [this.symbol, this.timeframe, this.horizonBars].join('/'); }
+
+  checkHistory(refresh: boolean): void {
+    const key = this.key();
+    this.checking.set(true);
+    this.api.getHistoryDepth(this.symbol.trim(),this.timeframe,this.horizonBars,refresh).subscribe({
+      next: r => {
+        this.depthKey.set(key);
+        this.depth.set(`${r.symbol} ${r.timeframe} · ${r.bars} closed bars · ~${r.samples} test samples · ${r.ready ? 'Ready' : 'Insufficient history'}` +
+          (refresh ? ` · Provider returned ${r.fetched} valid bars, including overlaps.` : ''));
+        this.checking.set(false);
+      },
+      error: () => {
+        this.depthKey.set(key);
+        this.depth.set('Unable to verify history. Check the symbol, interval and provider.');
+        this.checking.set(false);
+      }
+    });
+  }
 
   validationError(): string | null {
+    if ([this.feeBps,this.slippageBps].some(n => !Number.isFinite(n) || n<0 || n>100)) return 'Costs must be between 0 and 100 bps.';
     if (!this.symbol.trim()) return 'Symbol is required.';
     if (!Number.isInteger(this.horizonBars) || this.horizonBars < 1 || this.horizonBars > 50) {
       return 'Horizon bars must be an integer between 1 and 50.';
@@ -221,7 +271,7 @@ export class MlTrainPredictComponent {
       timeframe: this.timeframe,
       horizonBars: Number(this.horizonBars),
       stopAtr: Number(this.stopAtr),
-      targetR: Number(this.targetR),
+      targetR: Number(this.targetR), feeBps: this.feeBps, slippageBps: this.slippageBps,
     });
   }
 

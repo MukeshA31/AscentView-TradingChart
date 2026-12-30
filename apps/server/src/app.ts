@@ -14,6 +14,7 @@ import { canonicalizeInstrumentSymbol } from './modules/market/instrument-mappin
 import { getLatestXauUsdSnapshot, XauUsdQuoteSnapshot } from './modules/market/xauusd-provider.service';
 import { authRouter } from './modules/auth/auth.router';
 import { adminRouter } from './modules/admin/admin.router';
+import { ascentAiRouter } from './modules/ascent-ai/ascent-ai.router';
 import { analysisRouter } from './modules/analysis/analysis.router';
 import { strategiesRouter } from './modules/strategies/strategies.router';
 import { strategiesV2Router } from './modules/strategies-v2/strategies-v2.router';
@@ -89,6 +90,7 @@ export function createApp(): { app: express.Application; server: http.Server; ws
   // REST API Routes
   app.use(`${config.apiPrefix}/auth`, authRouter);
   app.use(`${config.apiPrefix}/admin`, adminRouter);
+  app.use(`${config.apiPrefix}/ascent-ai`, ascentAiRouter);
   app.use(`${config.apiPrefix}/analysis`, analysisRouter);
   app.use(`${config.apiPrefix}/strategies/v2`, strategiesV2Router);
   app.use(`${config.apiPrefix}/strategies`, strategiesRouter);

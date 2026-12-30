@@ -6,11 +6,8 @@ from typing import Any, Dict, List, Optional
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import (
-    HistGradientBoostingClassifier,
     HistGradientBoostingRegressor,
-    IsolationForest,
     RandomForestClassifier,
 )
 
@@ -72,9 +69,10 @@ def _evaluate_binary_trading_metrics(
     probs: np.ndarray,
     r_multiples: np.ndarray,
     threshold: float = 0.52,
+    select_all: bool = False,
 ) -> Dict[str, Any]:
     preds = (probs >= threshold).astype(int)
-    selected_r = r_multiples[preds == 1]
+    selected_r = r_multiples if select_all else r_multiples[preds == 1]
     gains = float(np.sum(selected_r[selected_r > 0])) if len(selected_r) else 0.0
     losses = float(abs(np.sum(selected_r[selected_r < 0]))) if len(selected_r) else 0.0
     pf = (gains / losses) if losses > 0 else (2.5 if gains > 0 else 0.0)
@@ -153,354 +151,141 @@ def _evaluate_baselines(
     }
 
 
-def _train_binary_candidates(
-    X_train: pd.DataFrame,
-    y_train: np.ndarray,
-    X_val: pd.DataFrame,
-    y_val: np.ndarray,
-    r_val: np.ndarray,
-    X_test: pd.DataFrame,
-    y_test: np.ndarray,
-    r_test: np.ndarray,
-) -> Dict[str, Any]:
-    if len(np.unique(y_train)) < 2:
-        raise ValueError("Training split contains fewer than 2 outcome classes")
+def _walk_forward(frame, features, target, task, gap):
+    """Expanding windows on development data only. A whole outcome horizon is purged at each boundary."""
+    from sklearn.base import clone
+    from sklearn.model_selection import TimeSeriesSplit
 
-    candidates = [
-        (
-            "LogisticRegression",
-            Pipeline(
-                [
-                    ("scaler", StandardScaler()),
-                    ("clf", LogisticRegression(max_iter=600, random_state=42, C=0.8)),
-                ]
-            ),
-        ),
-        (
-            "RandomForestClassifier",
-            RandomForestClassifier(n_estimators=80, max_depth=5, random_state=42, n_jobs=2),
-        ),
-        (
-            "HistGradientBoostingClassifier",
-            HistGradientBoostingClassifier(
-                max_iter=80,
-                max_depth=4,
-                learning_rate=0.06,
-                random_state=42,
-            ),
-        ),
-        *(
-            [
-                (
-                    "LGBMClassifier",
-                    LGBMClassifier(
-                        n_estimators=80,
-                        max_depth=4,
-                        learning_rate=0.06,
-                        random_state=42,
-                        n_jobs=2,
-                        verbose=-1,
-                    ),
-                )
-            ]
-            if HAS_LIGHTGBM and LGBMClassifier is not None
-            else []
-        ),
-    ]
-
-    best: Optional[Dict[str, Any]] = None
-    all_scores: List[Dict[str, Any]] = []
-
-    for algo_name, est in candidates:
-        t0 = time.time()
-        try:
-            clf = CalibratedClassifierCV(est, cv=3, method="sigmoid") if len(X_train) >= 60 else est
-            clf.fit(X_train, y_train)
-            val_probs = clf.predict_proba(X_val)[:, 1]
-            chosen_thresh = _select_validation_threshold(y_val, val_probs, r_val)
-            t_inf0 = time.time()
-            probs = clf.predict_proba(X_test)[:, 1]
-            pred_ms = ((time.time() - t_inf0) * 1000.0) / max(len(X_test), 1)
-            metrics = _evaluate_binary_trading_metrics(y_test, probs, r_test, threshold=chosen_thresh)
-            if metrics["trade_count"] == 0 and len(probs) > 0:
-                # Fallback to median validation probability so OOS test produces real trades
-                fallback_thresh = float(np.median(probs))
-                metrics = _evaluate_binary_trading_metrics(y_test, probs, r_test, threshold=fallback_thresh)
-                chosen_thresh = fallback_thresh
-            baselines = _evaluate_baselines(X_test, y_test, r_test)
-            metrics["threshold"] = float(round(chosen_thresh, 4))
-            metrics["baseline_comparison"] = baselines
-            metrics["beats_baselines"] = bool(
-                metrics["trade_count"] > 0 and metrics["oos_net_expectancy"] > baselines["best_baseline_expectancy"]
-            )
-            dur_ms = int((time.time() - t0) * 1000)
-            entry = {
-                "algorithm": algo_name,
-                "estimator": clf,
-                "metrics": metrics,
-                "training_duration_ms": dur_ms,
-                "prediction_latency_ms": float(round(pred_ms, 3)),
-            }
-            all_scores.append({"algorithm": algo_name, "metrics": metrics})
-            # Rank cleanly prioritizing lowest log_loss & brier score with healthy PR-AUC
-            if best is None or (metrics["brier_score"] < best["metrics"]["brier_score"]):
-                best = entry
-        except Exception:
+    linear = Pipeline([("scale", StandardScaler()), ("classifier", LogisticRegression(max_iter=600, random_state=42))])
+    candidates = {"LogisticRegression": linear}
+    if task == "binary":
+        candidates["RandomForestClassifier"] = RandomForestClassifier(n_estimators=80, max_depth=5, random_state=42, n_jobs=2)
+        if HAS_LIGHTGBM:
+            candidates["LightGBM"] = LGBMClassifier(n_estimators=80, max_depth=4, learning_rate=0.06,
+                                                    random_state=42, n_jobs=2, verbose=-1)
+    elif task == "regression":
+        candidates = {"HistGradientBoostingRegressor": HistGradientBoostingRegressor(max_iter=60, max_depth=4, random_state=42)}
+    folds = list(TimeSeriesSplit(n_splits=3, test_size=max(3, len(frame)//7), gap=gap).split(frame))
+    scores = []
+    for name, prototype in candidates.items():
+        losses, predictions, indices = [], [], []
+        for train, valid in folds:
+            y = frame[target].iloc[train]
+            if task != "regression" and y.nunique() < 2:
+                continue
+            est = clone(prototype).fit(frame[features].iloc[train], y)
+            X = frame[features].iloc[valid]
+            truth = frame[target].iloc[valid].to_numpy()
+            if task == "binary":
+                predicted = est.predict_proba(X)[:, 1]
+                loss = brier_score_loss(truth, predicted)
+                predictions.extend(predicted)
+                indices.extend(valid)
+            elif task == "multiclass":
+                loss = np.mean(est.predict(X) != truth)
+            else:
+                loss = np.mean(np.abs(est.predict(X) - truth))
+            losses.append(float(loss))
+        if len(losses) < 2:
             continue
-
-    if best is None:
-        raise ValueError("All binary training candidates failed on supplied dataset")
-    best["comparison_table"] = all_scores
-    return best
+        threshold = None
+        if task == "binary":
+            validation = frame.iloc[indices]
+            threshold = _select_validation_threshold(validation[target].to_numpy(), np.array(predictions),
+                                                     validation["r_multiple"].to_numpy())
+        scores.append({"algorithm": name, "validation_loss": float(np.mean(losses)),
+                       "fold_losses": losses, "threshold": threshold})
+    if not scores:
+        raise ValueError("Insufficient outcome diversity in expanding training windows")
+    winner = min(scores, key=lambda row: row["validation_loss"])
+    model = candidates[winner["algorithm"]].fit(frame[features], frame[target])
+    return model, winner, scores
 
 
 def train_ascentai_model(payload: Dict[str, Any]) -> Dict[str, Any]:
+    started = time.perf_counter()
     family = str(payload.get("model_family", "AscentAI-Breakout"))
     candles = payload.get("candles") or []
-    has_flow_history = bool(payload.get("has_orderflow_history", False))
-
-    if family == "AscentAI-Flow" and not has_flow_history:
-        return {
-            "ok": False,
-            "status": "DATA_REQUIRED",
-            "model_family": family,
-            "reason": "Genuine historical trade-aggressor/order-book data is unavailable. AscentAI-Flow refuses to train on manufactured order-flow features.",
-        }
-
-    if len(candles) < 85:
-        raise ValueError(f"Minimum 85 chronological candles required (got {len(candles)})")
-
-    feat_df = extract_point_in_time_features(candles)
-    sup_df = build_supervised_breakout_dataset(candles, feat_df)
-    train_df, val_df, test_df, leakage_audit = verify_chronological_splits(sup_df)
-
-    feature_cols = list(CORE_FEATURE_COLS)
+    tasks = {
+        "AscentAI-Breakout": ("binary", "target_y"),
+        "AscentAI-Flow": ("binary", "target_y"),
+        "AscentAI-Strategy": ("binary", "target_strategy"),
+        "AscentAI-Regime": ("multiclass", "target_regime"),
+        "AscentAI-Volatility": ("regression", "target_fwd_vol"),
+        "AscentAI-Risk": ("regression", "target_mae_atr"),
+    }
+    if family not in tasks:
+        raise ValueError("Unknown model family")
+    kind, target = tasks[family]
+    features = list(CORE_FEATURE_COLS)
     if family == "AscentAI-Flow":
-        for fc in FLOW_FEATURE_COLS:
-            if fc in feat_df.columns:
-                feature_cols.append(fc)
-
-    ds_meta = persist_parquet_dataset(sup_df, family.lower().replace("-", "_"), [str(payload.get("instrument", "MULTI"))])
-    baseline_stats: Dict[str, Any] = {}
-    for c in CORE_FEATURE_COLS:
-        col_vals = train_df[c].to_numpy(dtype=float)
-        edges = np.quantile(col_vals, np.linspace(0.0, 1.0, 11))
-        edges[0] = -1e12
-        edges[-1] = 1e12
-        counts, _ = np.histogram(col_vals, bins=edges)
-        props = np.maximum(counts / max(len(col_vals), 1), 1e-4)
-        baseline_stats[c] = {
-            "mean": float(np.mean(col_vals)),
-            "std": float(max(np.std(col_vals), 1e-6)),
-            "bin_edges": [float(e) for e in edges],
-            "bin_props": [float(p) for p in props],
-        }
-
+        if not payload.get("has_orderflow_history") or not all(
+                all(c.get(k) is not None and np.isfinite(c[k]) for k in FLOW_FEATURE_COLS) for c in candles):
+            return {"ok": False, "status": "DATA_REQUIRED", "model_family": family,
+                    "reason": "Aligned historical aggressor and order-book data required."}
+        features += FLOW_FEATURE_COLS
+    if len(candles) < 85 or any(a["timestamp"] >= b["timestamp"] for a, b in zip(candles, candles[1:])):
+        raise ValueError("At least 85 unique chronological bars required")
+    horizon = int(payload.get("horizon_bars", 12))
+    gap = max(6, horizon)
+    dataset = build_supervised_breakout_dataset(
+        candles, extract_point_in_time_features(candles), horizon_bars=horizon,
+        stop_atr_mult=float(payload.get("stop_atr_mult", 1)), target_r_mult=float(payload.get("target_r_mult", 1.8)),
+        fee_bps=float(payload.get("fee_bps", 5)), slippage_bps=float(payload.get("slippage_bps", 1)))
+    dataset["target_strategy"] = (dataset["r_multiple"] > dataset["fade_r"]).astype(int)
+    _, validation, test, audit = verify_chronological_splits(dataset, embargo_bars=gap)
+    development = dataset.iloc[:validation.index[-1]+1]
+    model, winner, scores = _walk_forward(development, features, target, kind, gap)
+    audit["details"].append(f"Expanding windows: {len(winner['fold_losses'])} folds, {gap} bars purged; final holdout excluded from selection")
+    elapsed = int((time.perf_counter() - started)*1000)
+    start = time.perf_counter()
+    X, y = test[features], test[target].to_numpy()
+    metrics = {"sample_count": len(test), "trade_count": 0}
+    if kind == "binary":
+        probs = model.predict_proba(X)[:, 1]
+        returns = test["r_multiple"].to_numpy()
+        threshold = winner["threshold"]
+        if family == "AscentAI-Strategy":
+            # Each decision chooses continuation or fade. Score the chosen side after costs.
+            returns = np.where(probs >= threshold, returns, test["fade_r"].to_numpy())
+        metrics = _evaluate_binary_trading_metrics(y, probs, returns, threshold,
+                                                   select_all=family == "AscentAI-Strategy")
+        baselines = _evaluate_baselines(X, y, test["long_r"].to_numpy())
+        metrics.update(threshold=threshold, baseline_comparison=baselines,
+                       beats_baselines=metrics["trade_count"] > 0 and metrics["oos_net_expectancy"] > baselines["best_baseline_expectancy"])
+    elif kind == "multiclass":
+        accuracy = np.mean(model.predict(X) == y)
+        baseline = np.mean(y == development[target].mode().iloc[0])
+        metrics.update(accuracy=float(accuracy), baseline_accuracy=float(baseline), beats_baselines=bool(accuracy > baseline))
+    else:
+        mae = np.mean(np.abs(model.predict(X) - y))
+        baseline = np.mean(np.abs(y - development[target].median()))
+        metrics.update(mae=float(mae), baseline_mae=float(baseline), beats_baselines=bool(mae < baseline))
+    latency = (time.perf_counter()-start)*1000 / len(test)
+    stats = {}
+    for col in features:
+        vals = development[col].to_numpy(dtype=float)
+        edges = np.unique(np.quantile(vals, np.linspace(0, 1, 11)))
+        edges = np.r_[-1e12, edges[1:-1], 1e12]
+        counts, _ = np.histogram(vals, bins=edges)
+        stats[col] = {"mean": float(vals.mean()), "std": max(float(vals.std()), 1e-6),
+                      "bin_edges": edges.tolist(), "bin_props": np.maximum(counts/len(vals), 1e-4).tolist()}
+    ds = persist_parquet_dataset(dataset, family.lower().replace("-", "_"), [payload.get("instrument", "UNKNOWN")])
     model_id = f"ascent_mdl_{uuid.uuid4().hex[:10]}"
-    version = f"v{int(time.time())}"
-    artifact_path = os.path.join(MODEL_DIR, f"{family}_{model_id}_{version}.joblib")
-
-    if family in ("AscentAI-Breakout", "AscentAI-Strategy"):
-        res = _train_binary_candidates(
-            train_df[CORE_FEATURE_COLS],
-            train_df["target_y"].to_numpy(),
-            val_df[CORE_FEATURE_COLS],
-            val_df["target_y"].to_numpy(),
-            val_df["r_multiple"].to_numpy(),
-            test_df[CORE_FEATURE_COLS],
-            test_df["target_y"].to_numpy(),
-            test_df["r_multiple"].to_numpy(),
-        )
-        bundle = {
-            "model": res["estimator"],
-            "family": family,
-            "kind": "binary",
-            "algorithm": res["algorithm"],
-            "feature_cols": CORE_FEATURE_COLS,
-            "schema_version": SCHEMA_VERSION,
-            "baseline_stats": baseline_stats,
-        }
-        joblib.dump(bundle, artifact_path)
-        size_bytes = os.path.getsize(artifact_path)
-        return {
-            "ok": True,
-            "status": "CANDIDATE",
-            "model": {
-                "id": model_id,
-                "model_family": family,
-                "algorithm": res["algorithm"],
-                "version": version,
-                "dataset_version_id": ds_meta["id"],
-                "feature_schema_version": SCHEMA_VERSION,
-                "artifact_path": artifact_path,
-                "artifact_size_bytes": size_bytes,
-                "training_duration_ms": res["training_duration_ms"],
-                "prediction_latency_ms": res["prediction_latency_ms"],
-                "metrics": res["metrics"],
-                "leakage_checks": leakage_audit,
-                "comparison_table": res["comparison_table"],
-            },
-            "dataset": ds_meta,
-        }
-
-    if family == "AscentAI-Regime":
-        t0 = time.time()
-        clf = Pipeline(
-            [
-                ("scaler", StandardScaler()),
-                ("clf", LogisticRegression(max_iter=500, random_state=42)),
-            ]
-        )
-        y_reg_train = train_df["target_regime"].to_numpy()
-        y_reg_test = test_df["target_regime"].to_numpy()
-        if len(np.unique(y_reg_train)) < 2:
-            raise ValueError("Regime training split requires at least 2 market regimes")
-        clf.fit(train_df[CORE_FEATURE_COLS], y_reg_train)
-        acc = float(np.mean(clf.predict(test_df[CORE_FEATURE_COLS]) == y_reg_test))
-        bundle = {
-            "model": clf,
-            "family": family,
-            "kind": "multiclass",
-            "algorithm": "LogisticRegression",
-            "feature_cols": CORE_FEATURE_COLS,
-            "schema_version": SCHEMA_VERSION,
-            "baseline_stats": baseline_stats,
-        }
-        joblib.dump(bundle, artifact_path)
-        return {
-            "ok": True,
-            "status": "CANDIDATE",
-            "model": {
-                "id": model_id,
-                "model_family": family,
-                "algorithm": "LogisticRegression",
-                "version": version,
-                "dataset_version_id": ds_meta["id"],
-                "feature_schema_version": SCHEMA_VERSION,
-                "artifact_path": artifact_path,
-                "artifact_size_bytes": os.path.getsize(artifact_path),
-                "training_duration_ms": int((time.time() - t0) * 1000),
-                "prediction_latency_ms": 0.4,
-                "metrics": {
-                    "sample_count": int(len(test_df)),
-                    "log_loss": None,
-                    "brier_score": None,
-                    "pr_auc": round(acc, 4),
-                    "precision": round(acc, 4),
-                    "recall": round(acc, 4),
-                    "calibration_error": None,
-                    "oos_net_expectancy": None,
-                    "oos_profit_factor": None,
-                    "oos_max_drawdown_pct": None,
-                    "trade_count": int(len(test_df)),
-                },
-                "leakage_checks": leakage_audit,
-            },
-            "dataset": ds_meta,
-        }
-
-    if family == "AscentAI-Volatility":
-        t0 = time.time()
-        reg = HistGradientBoostingRegressor(max_iter=60, max_depth=4, random_state=42)
-        reg.fit(train_df[CORE_FEATURE_COLS], train_df["target_fwd_vol"].to_numpy())
-        preds = reg.predict(test_df[CORE_FEATURE_COLS])
-        mae = float(np.mean(np.abs(preds - test_df["target_fwd_vol"].to_numpy())))
-        bundle = {
-            "model": reg,
-            "family": family,
-            "kind": "regression",
-            "algorithm": "HistGradientBoostingRegressor",
-            "feature_cols": CORE_FEATURE_COLS,
-            "schema_version": SCHEMA_VERSION,
-            "baseline_stats": baseline_stats,
-            "residual_std": float(mae),
-        }
-        joblib.dump(bundle, artifact_path)
-        return {
-            "ok": True,
-            "status": "CANDIDATE",
-            "model": {
-                "id": model_id,
-                "model_family": family,
-                "algorithm": "HistGradientBoostingRegressor",
-                "version": version,
-                "dataset_version_id": ds_meta["id"],
-                "feature_schema_version": SCHEMA_VERSION,
-                "artifact_path": artifact_path,
-                "artifact_size_bytes": os.path.getsize(artifact_path),
-                "training_duration_ms": int((time.time() - t0) * 1000),
-                "prediction_latency_ms": 0.3,
-                "metrics": {
-                    "sample_count": int(len(test_df)),
-                    "log_loss": round(mae, 5),
-                    "brier_score": None,
-                    "pr_auc": None,
-                    "precision": None,
-                    "recall": None,
-                    "calibration_error": None,
-                    "oos_net_expectancy": None,
-                    "oos_profit_factor": None,
-                    "oos_max_drawdown_pct": None,
-                    "trade_count": int(len(test_df)),
-                },
-                "leakage_checks": leakage_audit,
-            },
-            "dataset": ds_meta,
-        }
-
-    # AscentAI-Risk anomaly detector
-    t0 = time.time()
-    iso = Pipeline(
-        [
-            ("scaler", StandardScaler()),
-            ("clf", IsolationForest(n_estimators=60, contamination=0.05, random_state=42)),
-        ]
-    )
-    iso.fit(train_df[CORE_FEATURE_COLS])
-    bundle = {
-        "model": iso,
-        "family": family,
-        "kind": "anomaly",
-        "algorithm": "IsolationForest",
-        "feature_cols": CORE_FEATURE_COLS,
-        "schema_version": SCHEMA_VERSION,
-        "baseline_stats": baseline_stats,
-    }
-    joblib.dump(bundle, artifact_path)
-    return {
-        "ok": True,
-        "status": "CANDIDATE",
-        "model": {
-            "id": model_id,
-            "model_family": family,
-            "algorithm": "IsolationForest",
-            "version": version,
-            "dataset_version_id": ds_meta["id"],
-            "feature_schema_version": SCHEMA_VERSION,
-            "artifact_path": artifact_path,
-            "artifact_size_bytes": os.path.getsize(artifact_path),
-            "training_duration_ms": int((time.time() - t0) * 1000),
-            "prediction_latency_ms": 0.4,
-            "metrics": {
-                "sample_count": int(len(test_df)),
-                "log_loss": None,
-                "brier_score": None,
-                "pr_auc": None,
-                "precision": None,
-                "recall": None,
-                "calibration_error": None,
-                "oos_net_expectancy": None,
-                "oos_profit_factor": None,
-                "oos_max_drawdown_pct": None,
-                "trade_count": int(len(test_df)),
-            },
-            "leakage_checks": leakage_audit,
-        },
-        "dataset": ds_meta,
-    }
+    path = os.path.join(MODEL_DIR, f"{family}_{model_id}.joblib")
+    joblib.dump({"model": model, "family": family, "kind": kind, "algorithm": winner["algorithm"],
+                 "feature_cols": features, "schema_version": SCHEMA_VERSION, "baseline_stats": stats,
+                 "threshold": winner["threshold"]}, path)
+    return {"ok": True, "status": "CANDIDATE", "dataset": ds, "model": {
+        "id": model_id, "model_family": family, "algorithm": winner["algorithm"], "version": f"v{int(time.time())}",
+        "dataset_version_id": ds["id"], "feature_schema_version": SCHEMA_VERSION, "artifact_path": path,
+        "artifact_size_bytes": os.path.getsize(path), "training_duration_ms": elapsed, "prediction_latency_ms": latency,
+        "metrics": metrics, "leakage_checks": audit, "comparison_table": scores}}
 
 
 def predict_ascentai_model(artifact_path: str, candles: List[Dict[str, Any]]) -> Dict[str, Any]:
+    if os.path.dirname(os.path.realpath(artifact_path)) != os.path.realpath(MODEL_DIR) or not artifact_path.endswith(".joblib"):
+        raise ValueError("Invalid model location")
     if not os.path.exists(artifact_path):
         raise FileNotFoundError(f"Model artifact not found at {artifact_path}")
     if len(candles) < 25:
@@ -512,6 +297,8 @@ def predict_ascentai_model(artifact_path: str, candles: List[Dict[str, Any]]) ->
         raise ValueError("Feature schema mismatch")
 
     feat_df = extract_point_in_time_features(candles)
+    if not set(bundle["feature_cols"]).issubset(feat_df.columns):
+        raise ValueError("Missing prediction features")
     X_last = feat_df[bundle["feature_cols"]].iloc[-1:]
 
     kind = bundle.get("kind", "binary")
@@ -523,19 +310,22 @@ def predict_ascentai_model(artifact_path: str, candles: List[Dict[str, Any]]) ->
         "predicted_regime": None,
         "predicted_volatility": None,
         "anomaly_flagged": False,
-        "calibration_status": "CALIBRATED" if kind == "binary" else "EMPIRICAL",
+        "calibration_status": "EMPIRICAL",
     }
 
     if kind == "binary":
         prob = float(bundle["model"].predict_proba(X_last)[0][1])
         out["probability"] = round(prob, 4)
+        if bundle["family"] == "AscentAI-Strategy":
+            out["strategy"] = "CONTINUATION" if prob >= bundle["threshold"] else "FADE"
     elif kind == "multiclass":
         out["predicted_regime"] = str(bundle["model"].predict(X_last)[0])
         probs = bundle["model"].predict_proba(X_last)[0]
         out["probability"] = round(float(np.max(probs)), 4)
     elif kind == "regression":
         vol = float(bundle["model"].predict(X_last)[0])
-        out["predicted_volatility"] = round(max(0.0, vol), 6)
+        key = "adverse_excursion_atr" if bundle["family"] == "AscentAI-Risk" else "predicted_volatility"
+        out[key] = round(max(0.0, vol), 6)
     elif kind == "anomaly":
         score = int(bundle["model"].predict(X_last)[0])
         out["anomaly_flagged"] = score == -1

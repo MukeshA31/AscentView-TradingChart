@@ -1,6 +1,7 @@
 import { ICandle } from '../chart/models/chart-models';
 import { detectChartPatterns, detectWindowedSrZones } from './chart-pattern-detector';
 import { analyzeTradingBrain, buildTradePlan, updateTrailingSl } from './trading-brain-engine';
+import { computeOptionsPayoff, recommendStrategies } from './options-payoff';
 
 function makeBars(closes: number[], startMs = Date.parse('2026-12-20T04:00:00Z'), stepMs = 15 * 60_000): ICandle[] {
   return closes.map((c, i) => ({
@@ -108,5 +109,23 @@ describe('Trading Brain Chart Patterns, 1D/2D S/R & Trailing SL', () => {
     expect(res.suggestedLevels.tp2).toBeDefined();
     expect(res.positionSizing.maxLoss).toBe(2000);
     expect(res.warnings.length).toBeGreaterThan(0);
+  });
+
+  test('computes Options Payoff & Bias x IV Regime recommendations accurately', () => {
+    const rec = recommendStrategies('NEUTRAL', 'HIGH');
+    expect(rec.some(s => s.id === 'iron_condor')).toBe(true);
+
+    const spread = computeOptionsPayoff({
+      strategyId: 'bull_call_spread',
+      spot: 24100,
+      strike1: 24000,
+      strike2: 24200,
+      netPremium: 75,
+      lotSize: 25,
+    });
+    expect(spread.maxProfit).toBe(3125);
+    expect(spread.maxLoss).toBe(1875);
+    expect(spread.breakEvens).toEqual([24075]);
+    expect(spread.svgPath.startsWith('M')).toBe(true);
   });
 });

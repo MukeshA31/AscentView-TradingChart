@@ -1,3 +1,4 @@
+import { AuthStateService } from '../../../core/auth/auth-state.service';
 import {
   Component,
   ElementRef,
@@ -96,6 +97,13 @@ import { Subscription } from 'rxjs';
               <span class="status-dot"></span>
               <span class="status-text">{{ displayFreshness() === 'MARKET_CLOSED' ? 'Closed' : displayFreshness() }}</span>
             </span>
+            @if (aiAdvisor.aiLensEnabled()) {
+              @if (aiAdvisor.chartModels(); as ml) {
+                @if (ml.symbol === (symbolOverride() || state.activeSymbol()) && ml.timeframe === (timeframeOverride() || state.activeTimeframe())) {
+                  <span class="tf-badge" [title]="ml.labels.join(' · ')">{{ ml.labels[0] }}</span>
+                }
+              }
+            }
             @if (barCountdown(); as cd) {
               <span class="countdown-badge" title="Time remaining until active candle close">
                 ⏱ {{ cd }}
@@ -120,7 +128,7 @@ import { Subscription } from 'rxjs';
             <button
               type="button"
               class="maximize-btn"
-              (click)="aiAdvisor.toggleAiLens(symbolOverride() || state.activeSymbol(), timeframeOverride() || state.activeTimeframe()); redrawSeriesOnly(); $event.stopPropagation()"
+              (click)="toggleLens(); $event.stopPropagation()"
               title="Toggle AscentAI Leading Advisor Overlays & Side Panel">
               {{ aiAdvisor.aiLensEnabled() ? 'AI Lens: ON' : 'AI Lens' }}
             </button>
@@ -831,6 +839,15 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   private readonly workspace = inject(MultiChartWorkspaceService);
   readonly quantService = inject(QuantAnalysisService);
   readonly paperState = inject(PaperTradingStateService);
+  private readonly lensAuth = inject(AuthStateService);
+
+  toggleLens(): void {
+    this.lensAuth.requireAuthOrPrompt('use AI Lens', () => {
+      this.aiAdvisor.toggleAiLens(this.symbolOverride() || this.state.activeSymbol(), this.timeframeOverride() || this.state.activeTimeframe());
+      this.redrawSeriesOnly();
+    });
+  }
+
   readonly aiAdvisor = inject(AiAdvisorStateService);
   readonly tradingBrain = inject(TradingBrainStateService);
 

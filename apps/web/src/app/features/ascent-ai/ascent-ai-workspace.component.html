@@ -73,11 +73,7 @@
           <div class="inline-controls">
             <input type="text" class="ai-input" aria-label="Symbol" [ngModel]="targetInstrument()" (ngModelChange)="targetInstrument.set($event)" />
             <select class="ai-select" aria-label="Timeframe" [ngModel]="targetTimeframe()" (ngModelChange)="targetTimeframe.set($event)">
-              <option value="5m">5m</option>
-              <option value="15m">15m</option>
-              <option value="1h">1h</option>
-              <option value="4h">4h</option>
-              <option value="1D">1D</option>
+              @for (interval of intervals; track interval) { <option [value]="interval">{{ interval }}</option> }
             </select>
             <button type="button" class="btn-primary" [disabled]="analyzing()" (click)="analyzeCurrentSymbol()">
               {{ analyzing() ? 'Analyzing...' : 'Analyze Setup' }}
@@ -173,10 +169,7 @@
             </select>
             <input type="text" class="ai-input sm" aria-label="Symbol" [ngModel]="targetInstrument()" (ngModelChange)="targetInstrument.set($event)" />
             <select class="ai-select" aria-label="Timeframe" [ngModel]="targetTimeframe()" (ngModelChange)="targetTimeframe.set($event)">
-              <option value="5m">5m</option>
-              <option value="15m">15m</option>
-              <option value="1h">1h</option>
-              <option value="1D">1D</option>
+              @for (interval of intervals; track interval) { <option [value]="interval">{{ interval }}</option> }
             </select>
           </div>
           <div class="inline-controls">

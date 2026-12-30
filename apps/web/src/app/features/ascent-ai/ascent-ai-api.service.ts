@@ -122,6 +122,17 @@ export class AscentAiApiService {
     return this.http.get<any>(`${this.base}/learning/jobs`);
   }
 
+  getHistoryDepth(symbol: string, timeframe: string, horizonBars: number, refresh: boolean) {
+    const params = {symbol, timeframe, horizonBars};
+    type Result = {symbol: string; timeframe: string; bars: number; target: number; samples: number; ready: boolean; fetched?: number};
+    const url = this.base + '/ml/history';
+    return refresh ? this.http.post<Result>(url,params) : this.http.get<Result>(url,{params});
+  }
+
+  explainModel(id: string) {
+    return this.http.post<{explanation: string}>(this.base + '/ml/explain/' + encodeURIComponent(id), {});
+  }
+
   getMlOverview(): Observable<{ ok: boolean; overview: MlOverviewDto }> {
     return this.http.get<any>(`${this.base}/ml/overview`);
   }
@@ -142,9 +153,9 @@ export class AscentAiApiService {
     modelFamily: string,
     instrument: string,
     timeframe: string,
-    params?: { horizonBars?: number; stopAtr?: number; targetR?: number; symbols?: string[] }
+    params?: { horizonBars?: number; stopAtr?: number; targetR?: number; feeBps?: number; slippageBps?: number; symbols?: string[] }
   ): Observable<{ ok: boolean; job: TrainingJobDto }> {
-    return this.http.post<any>(`${this.base}/learning/retrain`, { modelFamily, instrument, timeframe, ...params });
+    return this.http.post<any>(`${this.base}/learning/retrain`, { modelFamily, instrument, timeframe: timeframe.toLowerCase(), ...params });
   }
 
   cancelTrainingJob(jobId: string): Observable<{ ok: boolean; job: TrainingJobDto }> {
