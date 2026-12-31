@@ -16,6 +16,7 @@ import {
   setXauUsdFetcherForTest,
 } from './xauusd-provider.service';
 import { stepMarketTicks } from './market.service';
+import * as biquote from './biquote-provider.service';
 
 describe('XAUUSD Live Market Data Accuracy, Mapping, Freshness & WebSocket Audit', () => {
   const { app, server, close } = createApp();
@@ -190,6 +191,9 @@ describe('XAUUSD Live Market Data Accuracy, Mapping, Freshness & WebSocket Audit
   });
 
   test('5. REST candles, quotes & diagnostics endpoints expose accurate Swissquote metadata without secrets', async () => {
+    // Exercise the recorded Swissquote path independently of Biquote availability.
+    jest.spyOn(biquote,'fetchBiquoteCandles').mockResolvedValueOnce(null);
+    jest.spyOn(biquote,'fetchBiquoteQuote').mockResolvedValueOnce(null);
     const now = Date.now() - 120;
     setXauUsdFetcherForTest(async () => [
       {
@@ -203,7 +207,7 @@ describe('XAUUSD Live Market Data Accuracy, Mapping, Freshness & WebSocket Audit
 
     const candleRes = await request(app).get('/api/v1/market/candles?symbol=FX:XAUUSD&timeframe=5m&count=10');
     expect(candleRes.status).toBe(200);
-    expect(['biquote', 'swissquote-recorded']).toContain(candleRes.body.source);
+    expect(candleRes.body.source).toBe('swissquote-recorded');
     expect(candleRes.body.mapping.quoteProviderSymbol).toBe('XAUUSD');
     expect(typeof candleRes.body.quote.bid).toBe('number');
     expect(candleRes.body.quote.ask).toBeGreaterThanOrEqual(candleRes.body.quote.bid);
@@ -214,7 +218,7 @@ describe('XAUUSD Live Market Data Accuracy, Mapping, Freshness & WebSocket Audit
     expect(quotesRes.status).toBe(200);
     const xau = quotesRes.body.find((q: any) => q.symbol === 'FX:XAUUSD');
     expect(xau).toBeDefined();
-    expect(xau.provider).toBe('biquote');
+    expect(xau.provider).toBe('swissquote');
     expect(typeof xau.bid).toBe('number');
     expect(xau.ask).toBeGreaterThanOrEqual(xau.bid);
     expect(xau.spread).toBeGreaterThanOrEqual(0);

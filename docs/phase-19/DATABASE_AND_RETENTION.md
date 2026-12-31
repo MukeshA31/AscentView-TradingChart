@@ -1,0 +1,7 @@
+# Storage operations
+
+The idempotent migration in apps/server/src/migrations/migration.runner.ts runs in the existing startup transaction after the global registry migration. It adds spot_aggregate_trades with a composite symbol and aggregate_id primary key, executed_ms, JSONB trade, and time and symbol/time indexes. This schema is Binance Spot specific. Do not reuse it for different venues. It contains market observations only. It has no user orders or tenant-specific settings.
+
+Writes use batches once per second with conflict suppression. ORDER_FLOW_RETENTION_DAYS defaults to one and is clamped between one and 30. Cleanup is opportunistic on writes, approximately hourly. Inactive installations need independent retention maintenance. No partitioning is deployed. A 20,000 aggregate memory bound per symbol and another bounded write queue protect the process. Overflow, failed writes and restore failures can reduce coverage. Idle collectors disconnect after a minute. Shutdown without a final flush may lose uncommitted data. Reconciliation uses provider history where available.
+
+On demand the store reloads recent trades from Postgres and rebuilds bars and CVD. The Redis cache key cache:flow:<symbol> contains the latest requested configuration and current candle for 15 seconds for ladders up to 1,000 levels. Redis is disposable. The durable evidence is the trade table. Distributed leader election, Redis fan-out and cross-process recovery remain open. Production database and volumes were not migrated by this change.

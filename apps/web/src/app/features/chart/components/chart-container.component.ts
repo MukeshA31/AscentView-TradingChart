@@ -1,4 +1,7 @@
+import { aiEnabled } from '../../../core/ai-availability';
 import { AuthStateService } from '../../../core/auth/auth-state.service';
+import { FootprintControlsComponent } from './footprint-controls.component';
+import { FlowResponse, FlowStyle } from '../engine/footprint';
 import {
   Component,
   ElementRef,
@@ -64,6 +67,7 @@ import { Subscription } from 'rxjs';
   selector: 'app-chart-container',
   standalone: true,
   imports: [
+    FootprintControlsComponent,
     CommonModule,
     FormsModule,
     ChartSettingsModalComponent,
@@ -83,6 +87,12 @@ import { Subscription } from 'rxjs';
       (click)="onPaneClicked()"
       (contextmenu)="onContextMenu($event)">
       <!-- Interactive OHLC & Indicator Legend Bar -->
+      @if (paneType().startsWith('footprint-')) {
+        <app-footprint-controls [symbol]="symbolOverride() || state.activeSymbol()"
+          [timeframe]="timeframeOverride() || state.activeTimeframe()" [hint]="flowHint()"
+          [scope]="workspace.activeLayout().id + '.' + paneId()" [replay]="replayState.isReplayActive()"
+          (series)="displayFlow($event)" />
+      }
       <div class="ohlc-legend">
         <div class="legend-top-row">
           <div class="sym-badge">
@@ -90,6 +100,7 @@ import { Subscription } from 'rxjs';
             <span class="tf-badge">{{ timeframeOverride() || state.activeTimeframe() }}</span>
             <span
               class="market-status-badge"
+              [style.display]="paneType().startsWith('footprint-') ? 'none' : null"
               [class.open]="marketOpen() && displayFreshness() === 'LIVE'"
               [class.delayed]="displayFreshness() === 'DELAYED' || displayFreshness() === 'STALE'"
               [class.closed]="!marketOpen() || displayFreshness() === 'DISCONNECTED' || displayFreshness() === 'MARKET_CLOSED' || displayFreshness() === 'NO_PROVIDER_DATA'"
@@ -97,14 +108,14 @@ import { Subscription } from 'rxjs';
               <span class="status-dot"></span>
               <span class="status-text">{{ displayFreshness() === 'MARKET_CLOSED' ? 'Closed' : displayFreshness() }}</span>
             </span>
-            @if (aiAdvisor.aiLensEnabled()) {
+            @if (aiEnabled() && aiAdvisor.aiLensEnabled()) {
               @if (aiAdvisor.chartModels(); as ml) {
                 @if (ml.symbol === (symbolOverride() || state.activeSymbol()) && ml.timeframe === (timeframeOverride() || state.activeTimeframe())) {
                   <span class="tf-badge" [title]="ml.labels.join(' · ')">{{ ml.labels[0] }}</span>
                 }
               }
             }
-            @if (barCountdown(); as cd) {
+            @if (!paneType().startsWith('footprint-') && barCountdown(); as cd) {
               <span class="countdown-badge" title="Time remaining until active candle close">
                 ⏱ {{ cd }}
               </span>
@@ -125,13 +136,15 @@ import { Subscription } from 'rxjs';
               title="Toggle Quantitative Structure, Liquidity & SMC Overlays">
               {{ quantService.config().enabled ? 'Quant: ON' : 'Quant' }}
             </button>
-            <button
-              type="button"
-              class="maximize-btn"
-              (click)="toggleLens(); $event.stopPropagation()"
-              title="Toggle AscentAI Leading Advisor Overlays & Side Panel">
-              {{ aiAdvisor.aiLensEnabled() ? 'AI Lens: ON' : 'AI Lens' }}
-            </button>
+            @if (aiEnabled()) {
+              <button
+                type="button"
+                class="maximize-btn"
+                (click)="toggleLens(); $event.stopPropagation()"
+                title="Toggle AscentAI Leading Advisor Overlays & Side Panel">
+                {{ aiAdvisor.aiLensEnabled() ? 'AI Lens: ON' : 'AI Lens' }}
+              </button>
+            }
             <button 
               class="maximize-btn" 
               (click)="maximizeToggled.emit(paneId()); $event.stopPropagation()"
@@ -146,13 +159,19 @@ import { Subscription } from 'rxjs';
               <span>L: <strong [class.bull]="c.close >= c.open" [class.bear]="c.close < c.open">{{ c.low | number:ohlcNumberFormat() }}</strong></span>
               <span>C: <strong [class.bull]="c.close >= c.open" [class.bear]="c.close < c.open">{{ c.close | number:ohlcNumberFormat() }}</strong></span>
               <span>Vol: <strong>{{ c.volume | number }}</strong></span>
+              @if (c.flow; as f) {
+                <span>Sell × Buy {{f.sellVolume}} × {{f.buyVolume}}</span>
+                <span>Δ {{f.delta}} ({{f.deltaPercent ?? '—'}}%)</span>
+                <span>CVD {{f.cvdPartial ? '~' : ''}}{{f.cumulativeDelta}}</span>
+                <span>POC {{f.pointOfControl}} · {{f.tradeCount}} fills · {{f.coverage}}</span>
+              }
             </div>
           }
         </div>
 
         <!-- Paper Trading Quick Buy / Sell Quote Buttons -->
         @if (paperState.currentSymbolQuote(); as pq) {
-          @if (pq.bid > 0 || pq.ask > 0) {
+          @if (!paneType().startsWith('footprint-') && (pq.bid > 0 || pq.ask > 0)) {
             <div class="chart-trade-bar" (click)="$event.stopPropagation()">
               <button
                 type="button"
@@ -824,6 +843,7 @@ import { Subscription } from 'rxjs';
   `]
 })
 export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly aiEnabled = aiEnabled;
   @ViewChild('chartWrapper', { static: true }) wrapperRef!: ElementRef<HTMLDivElement>;
   @ViewChild('bgCanvas', { static: true }) bgCanvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('seriesCanvas', { static: true }) seriesCanvasRef!: ElementRef<HTMLCanvasElement>;
@@ -836,7 +856,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   readonly strategyState = inject(StrategyStateService);
   private readonly marketData = inject(ChartMarketDataService);
   private readonly syncBus = inject(MultiChartSyncBusService);
-  private readonly workspace = inject(MultiChartWorkspaceService);
+  readonly workspace = inject(MultiChartWorkspaceService);
   readonly quantService = inject(QuantAnalysisService);
   readonly paperState = inject(PaperTradingStateService);
   private readonly lensAuth = inject(AuthStateService);
@@ -988,13 +1008,57 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   private lastHoveredIdx = -1;
   private rafRedrawId: number | null = null;
   private rafTickPending = false;
+  readonly paneType = computed(()=>this.isActivePane() ? this.state.activeChartType() :
+    this.workspace.activeLayout().panes.find(p=>p.id===this.paneId())?.chartType ?? this.state.activeChartType());
+  readonly flowHint = signal('');
+  private previousView?: [number,number,number];
+
+  displayFlow({data,style}:{data:FlowResponse|null;style:FlowStyle}) {
+    if (!this.paneType().startsWith('footprint-')) return;
+    this.settings.flowStyle=style;
+    const flowByTime = new Map((data?.bars ?? []).map(b => [b.openTime, b]));
+    const existing = this.candles();
+    const bars = existing.length > 0
+      ? existing.map(c => {
+          const flow = flowByTime.get(c.timestamp);
+          return flow ? { ...c, flow, volume: +flow.totalVolume } : c;
+        })
+      : (data?.bars ?? []).map(flow => ({
+          flow,
+          timestamp: flow.openTime,
+          open: +flow.open,
+          high: +flow.high,
+          low: +flow.low,
+          close: +flow.close,
+          volume: +flow.totalVolume
+        }));
+    this.candles.set(bars);
+    this.inspectedCandle.set(bars[this.lastHoveredIdx]??bars.at(-1)??null);
+    this.flowHint.set('');
+    this.recomputeIndicators(bars);
+    this.recalculateAutoscale();
+    this.redrawAll();
+  }
 
   constructor() {
     effect(() => {
       const sym = this.symbolOverride() || this.state.activeSymbol();
       const tf = this.timeframeOverride() || this.state.activeTimeframe();
-      const chartType = this.state.activeChartType();
+      const chartType = this.paneType();
       this.settings.chartType = chartType;
+      if (chartType.startsWith('footprint-')) {
+        if (!this.previousView) {
+          this.previousView=[this.settings.barSpacing,this.settings.maxBarSpacing,this.transform.scrollOffset];
+          this.settings.maxBarSpacing=320;
+          this.settings.barSpacing=156;
+          this.transform.scrollOffset=0.65;
+        }
+      } else if (this.previousView) {
+        [this.settings.barSpacing,this.settings.maxBarSpacing,this.transform.scrollOffset]=this.previousView;
+        this.previousView=undefined;
+        this.candles.set([]);
+        this.inspectedCandle.set(null);
+      }
       const nextKey = `${sym.toUpperCase()}:${tf}`;
       if (this.loadedSymbolTfKey !== nextKey) {
         this.loadedSymbolTfKey = nextKey;
@@ -1028,7 +1092,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
     // Feed live active-pane candles into Trading Brain & redraw when overlays change
     effect(() => {
       const c = this.candles();
-      if (this.isActivePane() && c.length > 0) {
+      if (this.isActivePane() && c.length > 0 && !c[0].flow) {
         const sym = this.symbolOverride() || this.state.activeSymbol();
         const tf = this.timeframeOverride() || this.state.activeTimeframe();
         untracked(() => this.tradingBrain.syncLiveCandles(sym, tf, c));
@@ -1043,7 +1107,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
     // Replay mode bar truncation listener
     effect(() => {
       const isReplay = this.replayState.isReplayActive();
-      if (isReplay) {
+      if (isReplay && !this.paneType().startsWith('footprint-')) {
         const replayCandles = this.replayState.visibleCandles();
         this.candles.set(replayCandles);
         if (replayCandles.length > 0) {
@@ -1088,6 +1152,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   ngOnInit(): void {
     this.startBarCountdownLoop();
     this.reconnectSub = this.marketData.reconnected$?.subscribe(() => {
+      if (this.previousView) return;
       const sym = this.symbolOverride() || this.state.activeSymbol();
       const tf = this.timeframeOverride() || this.state.activeTimeframe();
       this.reconcileGapAfterReconnect(sym, tf);
@@ -1629,6 +1694,16 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
     }
 
     const span = max - min || 1;
+    if (this.previousView && list[0]?.flow) {
+      const step=+list[0].flow.bucketSize;
+      min=Math.floor(min/step)*step;
+      max=Math.floor(max/step)*step+step;
+      const range=max-min;
+      this.transform.minPrice=min-range*0.48;
+      this.transform.maxPrice=max+range*0.20;
+      this.transform.basePrice=list[0].close;
+      return;
+    }
     this.transform.minPrice = min - span * this.interaction.autoScaleBottomMargin;
     this.transform.maxPrice = max + span * this.interaction.autoScaleTopMargin;
     this.transform.basePrice = list[0]?.close || 100;
@@ -1817,6 +1892,10 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
       }
     }
 
+    if (this.previousView) {
+      this.paperHitRegions=[];
+      return;
+    }
     // Render Paper Trading Overlays (Positions, SL/TP, Working Orders, Interactive Preview)
     if (this.renderer && (this.renderer as any).transformer) {
       const seriesCtx = this.seriesCanvasRef.nativeElement.getContext('2d')!;
@@ -1857,7 +1936,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
     }
 
     // Render Phase 5 AscentAI Leading Advisor Overlays
-    if (this.aiAdvisor.aiLensEnabled() && this.renderer && (this.renderer as any).transformer) {
+    if (this.aiEnabled() && this.aiAdvisor.aiLensEnabled() && this.renderer && (this.renderer as any).transformer) {
       const seriesCtx = this.seriesCanvasRef.nativeElement.getContext('2d')!;
       const transformer = (this.renderer as any).transformer;
       renderAiLensOverlays(
@@ -2082,6 +2161,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   private persistViewportState(): void {
+    if (this.previousView) return;
     if (typeof localStorage === 'undefined') return;
     try {
       const sym = this.symbolOverride() || this.state.activeSymbol();
@@ -3107,6 +3187,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
 
       if (this.renderer) {
         this.renderer.renderCrosshair(x, y, this.candles());
+        if(this.previousView) this.flowHint.set(this.renderer.flowHint(x,y,list));
 
         const transformer = (this.renderer as any).transformer;
         if (transformer) {
@@ -3171,6 +3252,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   onPointerLeave(event: PointerEvent): void {
+    this.flowHint.set('');
     // If pointer is captured during an active drag outside the canvas, wait for pointerup/cancel
     if (this.isDragging || this.isPriceScaleDragging || this.isTimeScaleDragging || this.draggingDrawingId) {
       return;
@@ -3195,6 +3277,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
     }
     if (this.renderer) {
       this.renderer.renderCrosshair(pt.x, pt.y, list);
+      if(this.previousView) this.flowHint.set(this.renderer.flowHint(pt.x,pt.y,list));
       const transformer = (this.renderer as any).transformer;
       if (transformer) {
         this.syncBus.broadcastCrosshair({

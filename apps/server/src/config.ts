@@ -18,6 +18,7 @@ function secret(name: string, minimum = 32): string {
 }
 
 export const config = {
+  aiEnabled: process.env.AI_ENABLED === 'true',
   port: parseInt(process.env.PORT || '4000', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
   apiPrefix: process.env.API_PREFIX || '/api/v1',

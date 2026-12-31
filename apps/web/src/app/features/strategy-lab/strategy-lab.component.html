@@ -6,7 +6,7 @@
         <h1>Strategy &amp; Backtesting Laboratory</h1>
         <span class="slab-badge">10 Strategy Families · Multi-Asset Engine</span>
       </div>
-      <p class="slab-subtitle">Browse 10 strategy models, compose custom rules, validate across train/OOS splits, and simulate with the Python Time Machine.</p>
+      <p class="slab-subtitle">Browse 10 strategy models, compose custom rules, and validate across train/OOS splits.</p>
     </div>
 
     <div class="slab-tabs" role="tablist" aria-label="Strategy Laboratory sections">
@@ -15,7 +15,7 @@
       <button type="button" role="tab" [class.active]="activeTab() === 'backtest'" (click)="activeTab.set('backtest')">Backtest &amp; Results</button>
       <button type="button" role="tab" [class.active]="activeTab() === 'optimize'" (click)="activeTab.set('optimize')">Optimize &amp; Walk-Forward</button>
       <button type="button" role="tab" [class.active]="activeTab() === 'compare'" (click)="activeTab.set('compare')">Compare Strategies</button>
-      <button type="button" role="tab" [class.active]="activeTab() === 'timemachine'" (click)="activeTab.set('timemachine')">Time Machine &amp; Runs</button>
+      <button type="button" role="tab" [class.active]="activeTab() === 'timemachine'" (click)="activeTab.set('timemachine')">{{ aiEnabled() ? 'Time Machine & Runs' : 'Saved Runs' }}</button>
     </div>
   </header>
 
@@ -481,35 +481,37 @@
   <!-- TAB 6: PYTHON TIME MACHINE & PERSISTED RUN HISTORY -->
   @if (activeTab() === 'timemachine') {
     <section class="two-col">
-      <div class="panel-card">
-        <h2>Python Time Machine Monte Carlo ({{ tmSimulations() }} paths)</h2>
-        <div class="form-grid-2">
-          <label>Simulations <input type="number" class="av-input" [ngModel]="tmSimulations()" (ngModelChange)="tmSimulations.set(+$event)" /></label>
-          <label>Seed <input type="number" class="av-input" [ngModel]="tmSeed()" (ngModelChange)="tmSeed.set(+$event)" /></label>
-        </div>
-        <button type="button" class="btn-primary mt-2" [disabled]="tmLoading()" (click)="executeTimeMachine()">
-          {{ tmLoading() ? 'Running Python Simulation...' : 'Execute Python Monte Carlo' }}
-        </button>
-
-        @if (tmError(); as te) {
-          <div class="slab-error mt-2">{{ te }}</div>
-        } @else if (tmResult(); as sim) {
-          <div class="kpi-row mt-4">
-            <div class="kpi"><span>Target-First %</span><strong class="text-bull">{{ sim.targetFirstPct }}%</strong></div>
-            <div class="kpi"><span>Stop-First %</span><strong class="text-bear">{{ sim.stopFirstPct }}%</strong></div>
-            <div class="kpi"><span>Net Expectancy (R)</span><strong>{{ sim.netExpectancyR }}R</strong></div>
-            <div class="kpi"><span>Sample Size</span><strong>{{ sim.historicalSampleSize }}</strong></div>
+      @if (aiEnabled()) {
+        <div class="panel-card">
+          <h2>Python Time Machine Monte Carlo ({{ tmSimulations() }} paths)</h2>
+          <div class="form-grid-2">
+            <label>Simulations <input type="number" class="av-input" [ngModel]="tmSimulations()" (ngModelChange)="tmSimulations.set(+$event)" /></label>
+            <label>Seed <input type="number" class="av-input" [ngModel]="tmSeed()" (ngModelChange)="tmSeed.set(+$event)" /></label>
           </div>
-          @if (fanPaths(); as bands) {
-            <svg viewBox="0 0 560 150" class="svg-chart mt-2">
-              @for (b of bands; track b.key) {
-                <polyline [attr.points]="b.points" fill="none" [attr.stroke]="b.color" stroke-width="1.8" [attr.stroke-dasharray]="b.dash" />
-              }
-            </svg>
-          }
-        }
-      </div>
+          <button type="button" class="btn-primary mt-2" [disabled]="tmLoading()" (click)="executeTimeMachine()">
+            {{ tmLoading() ? 'Running Python Simulation...' : 'Execute Python Monte Carlo' }}
+          </button>
 
+          @if (tmError(); as te) {
+            <div class="slab-error mt-2">{{ te }}</div>
+          } @else if (tmResult(); as sim) {
+            <div class="kpi-row mt-4">
+              <div class="kpi"><span>Target-First %</span><strong class="text-bull">{{ sim.targetFirstPct }}%</strong></div>
+              <div class="kpi"><span>Stop-First %</span><strong class="text-bear">{{ sim.stopFirstPct }}%</strong></div>
+              <div class="kpi"><span>Net Expectancy (R)</span><strong>{{ sim.netExpectancyR }}R</strong></div>
+              <div class="kpi"><span>Sample Size</span><strong>{{ sim.historicalSampleSize }}</strong></div>
+            </div>
+            @if (fanPaths(); as bands) {
+              <svg viewBox="0 0 560 150" class="svg-chart mt-2">
+                @for (b of bands; track b.key) {
+                  <polyline [attr.points]="b.points" fill="none" [attr.stroke]="b.color" stroke-width="1.8" [attr.stroke-dasharray]="b.dash" />
+                }
+              </svg>
+            }
+          }
+        </div>
+
+      }
       <div class="panel-card">
         <h2>Saved Research Runs ({{ runHistory().length }})</h2>
         <div class="saved-list">

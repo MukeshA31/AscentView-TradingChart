@@ -100,6 +100,15 @@ import { OrderBlockScannerComponent } from '../features/orderflow/orderblock-sca
             <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
           </svg>
         </button>
+        <select aria-label="Footprint chart" title="Executed volume by price"
+          style="background:var(--bg-secondary);color:var(--text-primary);border:0;font-size:12px;max-width:116px"
+          [value]="state.activeChartType().startsWith('footprint-') ? state.activeChartType() : ''"
+          (change)="selectChartType($any($event.target).value)">
+          <option disabled value="">▦</option>
+          <option value="footprint-bid">Bid × Ask</option>
+          <option value="footprint-delta">Delta</option>
+          <option value="footprint-volume">Volume</option>
+        </select>
       </div>
 
       <div class="divider"></div>

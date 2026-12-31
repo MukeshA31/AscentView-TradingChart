@@ -14,7 +14,6 @@ import { canonicalizeInstrumentSymbol } from './modules/market/instrument-mappin
 import { getLatestXauUsdSnapshot, XauUsdQuoteSnapshot } from './modules/market/xauusd-provider.service';
 import { authRouter } from './modules/auth/auth.router';
 import { adminRouter } from './modules/admin/admin.router';
-import { ascentAiRouter } from './modules/ascent-ai/ascent-ai.router';
 import { analysisRouter } from './modules/analysis/analysis.router';
 import { strategiesRouter } from './modules/strategies/strategies.router';
 import { strategiesV2Router } from './modules/strategies-v2/strategies-v2.router';
@@ -22,6 +21,11 @@ import { riskPaperRouter } from './modules/risk-paper/risk-paper.router';
 import { getRiskDashboardSnapshot, onPaperEvent, processPaperQuoteTick } from './modules/risk-paper/paper-trading.service';
 import { notesRouter } from './modules/notes/notes.router';
 import { orderflowRouter } from './modules/orderflow/orderflow.router';
+import { footprintRouter, permitted } from './modules/orderflow/footprint.router';
+import { sharedStore } from './modules/orderflow/trade-store';
+import { getInstrumentSpecification } from './modules/market/instrument-registry.service';
+import { authStore } from './modules/auth/auth.store';
+import { checkFeatureAccess } from './modules/auth/entitlement.service';
 import { breakoutRouter } from './modules/breakout/breakout.router';
 import { executionRouter } from './modules/execution/execution.router';
 import { saasRouter } from './modules/saas/saas.router';
@@ -90,13 +94,25 @@ export function createApp(): { app: express.Application; server: http.Server; ws
   // REST API Routes
   app.use(`${config.apiPrefix}/auth`, authRouter);
   app.use(`${config.apiPrefix}/admin`, adminRouter);
-  app.use(`${config.apiPrefix}/ascent-ai`, ascentAiRouter);
+  app.get(`${config.apiPrefix}/features`, (_req,res) => {
+    res.set('Cache-Control','no-store').json({aiEnabled:config.aiEnabled});
+  });
+  if (config.aiEnabled) {
+    const { ascentAiRouter } = require('./modules/ascent-ai/ascent-ai.router') as typeof import('./modules/ascent-ai/ascent-ai.router');
+    app.use(`${config.apiPrefix}/ascent-ai`, ascentAiRouter);
+  } else {
+    app.use(['/ascent-ai','/ai','/ml','/order-flow/ml-features','/strategies/v2/timemachine',
+      '/breakouts/setups/:id/simulate'].map(path=>config.apiPrefix+path), (_req,res) => {
+      res.status(404).json({code:'AI_DISABLED',error:'AI and ML are disabled'});
+    });
+  }
   app.use(`${config.apiPrefix}/analysis`, analysisRouter);
   app.use(`${config.apiPrefix}/strategies/v2`, strategiesV2Router);
   app.use(`${config.apiPrefix}/strategies`, strategiesRouter);
   app.use(`${config.apiPrefix}/paper`, riskPaperRouter);
   app.use(`${config.apiPrefix}/notes`, notesRouter);
   app.use(`${config.apiPrefix}/orderflow`, orderflowRouter);
+  app.use(`${config.apiPrefix}/order-flow`, footprintRouter);
   app.use(`${config.apiPrefix}/breakouts`, breakoutRouter);
   app.use('/api/orderflow', orderflowRouter);
   app.use(`${config.apiPrefix}/execution`, executionRouter);
@@ -311,6 +327,8 @@ export function createApp(): { app: express.Application; server: http.Server; ws
 
     ws.send(JSON.stringify({ type: 'WELCOME', message: 'Connected to AscentView Market Stream' }));
 
+    let flowTimer: NodeJS.Timeout | undefined;
+    let lastSubscribe = 0;
     ws.on('message', (message: string) => {
       try {
         const data = JSON.parse(message.toString());
@@ -323,6 +341,38 @@ export function createApp(): { app: express.Application; server: http.Server; ws
           }
           socketSessions.set(ws, { userId: payload.sub, sessionId: payload.sid });
           ws.send(JSON.stringify({ type: 'AUTHENTICATED', sessionId: payload.sid }));
+          return;
+        }
+        if (data.type === 'UNSUBSCRIBE_ORDERFLOW') {
+          clearInterval(flowTimer);
+          return;
+        }
+        if (data.type === 'SUBSCRIBE_ORDERFLOW') {
+          if (Date.now()-lastSubscribe < 1000) return;
+          lastSubscribe = Date.now();
+          clearInterval(flowTimer);
+          const symbol = data.symbol;
+          if (!permitted() || typeof symbol !== 'string' || symbol.length>64 ||
+              !getInstrumentSpecification(symbol)?.orderFlow.footprint || !/^BINANCE:[A-Z]+$/.test(symbol)) return;
+          const token = String(data.token ?? '');
+          const publish = () => {
+            const claim = verifyAccessToken(token);
+            const session = claim && isSessionActive(claim.sid);
+            const user = claim && authStore.users.find(u=>u.id===claim.sub);
+            if (!user || !session || session.userId !== user.id || user.accountStatus !== 'active' ||
+                !checkFeatureAccess(user,'maxChartsPerWorkspace',0).allowed) {
+              clearInterval(flowTimer);
+              ws.send(JSON.stringify({type:'AUTH_ERROR'}));
+              return;
+            }
+            if (ws.bufferedAmount > 65536) return;
+            const feed = sharedStore(symbol).feed;
+            const last = feed.snapshot().at(-1);
+            ws.send(JSON.stringify({type:'orderflow:quality:update',symbol,provider:'binance',
+              status:feed.status(),sequence:last?.tradeId,timestamp:Date.now(),gap:feed.gap()}));
+          };
+          flowTimer = setInterval(publish,1000);
+          publish();
           return;
         }
         if (data.type === 'SUBSCRIBE_PRIVATE') {
@@ -373,6 +423,7 @@ export function createApp(): { app: express.Application; server: http.Server; ws
     });
 
     ws.on('close', () => {
+      clearInterval(flowTimer);
       subscriptions.delete(ws);
       socketSessions.delete(ws);
     });

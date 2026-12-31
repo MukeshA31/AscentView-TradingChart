@@ -1,4 +1,5 @@
 import { Database } from '../database';
+import { config } from '../config';
 import { applyPhase9Migration, rollbackPhase9Migration } from './phase9.migration';
 import { applyAscentAiMigration } from './ascentai.migration';
 import { applyPaperTradingV2Migration } from './paper-trading-v2.migration';
@@ -281,12 +282,20 @@ export async function runMigrations(): Promise<void> {
     }
 
     await applyPhase9Migration(client);
-    await applyAscentAiMigration(client);
+    if (config.aiEnabled) await applyAscentAiMigration(client);
     await applyPaperTradingV2Migration(client);
-    await applyAdvisorV1Migration(client);
+    if (config.aiEnabled) await applyAdvisorV1Migration(client);
     await applyTradingBrainMigration(client);
     await applyNseMcpMigration(client);
     await applyGlobalInstrumentRegistryMigration(client);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS spot_aggregate_trades (
+        symbol text NOT NULL, aggregate_id bigint NOT NULL, executed_ms bigint NOT NULL,
+        trade jsonb NOT NULL, PRIMARY KEY(symbol, aggregate_id)
+      );
+      CREATE INDEX IF NOT EXISTS spot_trades_time ON spot_aggregate_trades(executed_ms);
+      CREATE INDEX IF NOT EXISTS spot_trades_replay ON spot_aggregate_trades(symbol,executed_ms,aggregate_id);
+    `);
     // Written only by a trusted feed importer. No browser write endpoint.
     await client.query(`CREATE TABLE IF NOT EXISTS market_orderflow_history (
       symbol VARCHAR(64) NOT NULL, timeframe VARCHAR(16) NOT NULL, bar_timestamp BIGINT NOT NULL,

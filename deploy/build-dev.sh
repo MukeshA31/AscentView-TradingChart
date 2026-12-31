@@ -4,10 +4,11 @@ set -euo pipefail
 
 side=${1:?expected frontend or backend}
 ref="refs/deployed/$side"
-shared=(package.json package-lock.json packages .dockerignore docker-compose.yml)
+export AI_ENABLED=false ML_SERVICE_URL='' COMPOSE_PROFILES=''
+shared=(package.json package-lock.json packages .dockerignore docker-compose.yml deploy/build-dev.sh)
 case "$side" in
   frontend) paths=(apps/web deploy/nginx) ;;
-  backend) paths=(apps/server services/ml-service infra/postgres) ;;
+  backend) paths=(apps/server infra/postgres) ;;
   *) echo "Unknown deployment target: $side" >&2; exit 2 ;;
 esac
 
@@ -22,8 +23,14 @@ if [[ $side == frontend ]]; then
   docker compose build nginx
   docker compose up -d --wait --no-deps --no-build --force-recreate nginx
 else
-  docker compose build server ml-service
-  docker compose up -d --wait --no-build server
+  docker compose build server
+  # Stop any old dev collector without deleting its model volume.
+  docker compose --profile ai stop ml-service
+  if ! docker compose up -d --wait --no-build server; then
+    docker compose ps -a server
+    docker compose logs --tail 60 server
+    exit 1
+  fi
   # Refresh the static upstream address if Docker assigned the API a new IP.
   if [[ -n $(docker compose ps -q nginx) ]]; then
     docker compose exec -T nginx nginx -s reload

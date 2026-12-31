@@ -1,0 +1,5 @@
+# Breakout and paper workflows
+
+In the scanner Order Flow tab, Check executed volume requests a fresh Binance Spot observation independently from the existing scanner estimate. Six consecutive complete bars are required by default. It reports the interval end and an equal-weight experimental score. The components are signed delta, normalized delta, CVD slope when available, stack direction, candidate absorption direction, relative participation, POC movement and trade intensity. The result is scaled to −100 through 100. It is not a calibrated probability. No ranking, alert threshold or automated strategy default changed.
+
+Historical Backtest offers a separate comparison against a directional delta percent threshold with optional stacked imbalance. See [replay](HISTORICAL_REPLAY_AND_BACKTESTING.md). The paper ticket offers read-only one-minute execution inspection. The existing validation, kill switch and order placement paths are unchanged. Entry and exit snapshot association and automatic research strategies are not implemented.

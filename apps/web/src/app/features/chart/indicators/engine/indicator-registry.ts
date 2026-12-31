@@ -658,6 +658,47 @@ IndicatorRegistry.register({
 });
 
 // -------------------------------------------------------------
+// Footprint fields only. A missing execution feed must leave gaps in the plot.
+for (const [type,name,field,histogram] of [
+  ['volume_delta','Volume Delta','delta',true],
+  ['cvd','Cumulative Volume Delta','cumulativeDelta',false],
+  ['delta_percent','Delta Percentage','deltaPercent',true],
+  ['footprint_poc','Point of Control','pointOfControl',false],
+  ['executed_buy','Buy Volume','buyVolume',true],
+  ['executed_sell','Sell Volume','sellVolume',true]
+] as const) {
+  IndicatorRegistry.register({
+    metadata:{
+      type,name:name+' (Footprint)',shortName:type==='cvd'?'CVD':name,category:'volume',
+      isOverlay:type==='footprint_poc',inputs:[],defaultInputs:{},
+      styles:[{id:'plot',label:name,defaultColor:'#3899ce',defaultWidth:2,plotType:histogram?'histogram':'line'}]
+    },
+    execute(candles) {
+      let runningCvd = 0;
+      return {plots:{plot:candles.map(c=>{
+        const flowVal = c.flow?.[field];
+        if (flowVal != null) {
+          if (type === 'cvd') runningCvd = Number(flowVal);
+          return Number(flowVal);
+        }
+        const tbv = (c as any).takerBuyVolume;
+        if (tbv != null && Number.isFinite(Number(tbv))) {
+          const delta = 2 * Number(tbv) - Number(c.volume || 0);
+          if (type === 'volume_delta') return delta;
+          if (type === 'cvd') {
+            runningCvd += delta;
+            return runningCvd;
+          }
+          if (type === 'delta_percent') return c.volume ? (delta / c.volume) * 100 : 0;
+          if (type === 'executed_buy') return Number(tbv);
+          if (type === 'executed_sell') return Math.max(0, Number(c.volume || 0) - Number(tbv));
+        }
+        return null;
+      })}};
+    }
+  });
+}
+
 // 18. VOLUME INDICATORS: VOLUME, OBV, MFI, VOLUME OSCILLATOR, A/D LINE
 // -------------------------------------------------------------
 IndicatorRegistry.register({

@@ -50,7 +50,7 @@ describe('InstrumentSearchService', () => {
 
     const req = httpMock.expectOne(
       r =>
-        r.url === 'http://localhost:4000/api/v1/market/instruments' &&
+        r.url === '/api/v1/market/instruments' &&
         r.params.get('q') === 'RELIANCE' &&
         r.params.get('exchange') === 'NSE' &&
         r.params.get('assetType') === 'stock' &&

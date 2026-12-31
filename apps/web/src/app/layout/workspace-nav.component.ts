@@ -1,3 +1,4 @@
+import { aiEnabled } from '../core/ai-availability';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -79,5 +80,9 @@ export const WORKSPACE_NAV_ITEMS: WorkspaceNavItem[] = [
   `]
 })
 export class WorkspaceNavComponent {
-  readonly items = WORKSPACE_NAV_ITEMS;
+  readonly aiEnabled = aiEnabled;
+  get items() {
+    return this.aiEnabled() ? WORKSPACE_NAV_ITEMS :
+      WORKSPACE_NAV_ITEMS.filter(item => item.route !== '/ml' && item.route !== '/ai');
+  }
 }

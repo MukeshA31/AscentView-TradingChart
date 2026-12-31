@@ -1,4 +1,6 @@
 import { ICandle } from '../market/market.service';
+import type { Footprint } from '../orderflow/footprint';
+import { diagonals } from '../orderflow/footprint-analytics';
 import { InstrumentOrderFlowSnapshot } from '../orderflow/orderflow.types';
 import { evaluateBreakoutStrategy } from './breakout-strategies';
 import { BREAKOUT_STRATEGIES } from './breakout-scanner.service';
@@ -121,11 +123,30 @@ function calcRvolAt(candles: ICandle[], idx: number): number | null {
   return avg > 0 ? Number((currentVol / avg).toFixed(2)) : null;
 }
 
+export function compareTradeFlow(setup:BreakoutSetup, bars:Footprint[], threshold:number, requireStack:boolean) {
+  if(bars.length<22 || bars.some((b,i)=>b.symbol!==setup.symbol || b.timeframe!==setup.timeframe ||
+    b.provider!=='binance'|| b.coverage!=='CLOSED' || b.lastReceipt>b.closeTime ||
+    b.classifiedRatio!==1 || (i>0 && b.openTime!==bars[i-1].closeTime+1))) return null;
+  const sample={...setup,candles:bars.map(b=>({t:b.openTime,o:+b.open,h:+b.high,l:+b.low,c:+b.close,v:+b.totalVolume}))};
+  const compare=(filter:boolean)=>{
+    const result=runChronologicalBacktest(sample,setup.strategyId,0.05,0.03,(i,direction)=>{
+      const b=bars[i],sign=direction==='BULLISH'?1:-1;
+      return !filter || (sign*(b.deltaPercent??0)>=threshold &&
+        (!requireStack || diagonals(b).some(m=>m.stacked && m.side===(sign===1?'BUY':'SELL'))));
+    });
+    return {...result,profitFactor:result.trades.some(t=>t.rMultiple<0)?result.profitFactor:null,
+      methodology:'Closed bar decision, next open entry, stop first, 0.05% costs and 0.03% entry slippage. In sample.'};
+  };
+  return {from:bars[0].openTime,to:bars.at(-1)!.closeTime,threshold,requireStack,
+    baseline:compare(false),filtered:compare(true)};
+}
+
 export function runChronologicalBacktest(
   setup: BreakoutSetup,
   strategyId: BreakoutStrategyId = setup.strategyId,
   costPct = setup.exitPlan.estimatedCostPct || 0.05,
-  slippagePct = 0.03
+  slippagePct = 0.03,
+  nextOpenFilter?: (index:number,direction:'BULLISH'|'BEARISH')=>boolean
 ): BacktestResult {
   const candles: ICandle[] = (setup.candles ?? []).map(toICandle);
   const meta = BREAKOUT_STRATEGIES.find(s => s.id === strategyId);
@@ -146,14 +167,15 @@ export function runChronologicalBacktest(
       const rvol = calcRvolAt(candles, i);
       const evalRes = evaluateBreakoutStrategy(strategyId, closed, inst, rvol);
 
-      if (!evalRes.matched) {
+      if (!evalRes.matched || (nextOpenFilter && !nextOpenFilter(i,evalRes.direction))) {
         i += 1;
         continue;
       }
 
       const dir = evalRes.direction;
       const slipFactor = slippagePct / 100;
-      const rawEntry = bar.close * (dir === 'BULLISH' ? 1 + slipFactor : 1 - slipFactor);
+      const entryBar=nextOpenFilter?candles[i+1]:bar;
+      const rawEntry = (nextOpenFilter?entryBar.open:bar.close) * (dir === 'BULLISH' ? 1 + slipFactor : 1 - slipFactor);
       const risk = Math.max(Math.abs(rawEntry - evalRes.stopLoss), rawEntry * 0.0015);
       const stopLoss = dir === 'BULLISH' ? Math.min(evalRes.stopLoss, rawEntry - risk) : Math.max(evalRes.stopLoss, rawEntry + risk);
       const target = dir === 'BULLISH' ? Math.max(evalRes.target1, rawEntry + risk * 1.2) : Math.min(evalRes.target1, rawEntry - risk * 1.2);
@@ -205,7 +227,7 @@ export function runChronologicalBacktest(
       if (dd > maxDrawdownPct) maxDrawdownPct = dd;
 
       trades.push({
-        entryTime: bar.timestamp,
+        entryTime: entryBar.timestamp,
         exitTime: candles[exitIdx].timestamp,
         direction: dir,
         entryPrice: Number(rawEntry.toFixed(4)),

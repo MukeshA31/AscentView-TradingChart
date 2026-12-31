@@ -1,5 +1,6 @@
 import { ICandle, ChartSettings, ViewportTransform } from '../models/chart-models';
 import { CoordinateTransformer } from './coordinate-transformer';
+import { drawFlow, levelAt } from './footprint';
 import { computeNicePriceTicks, computeNiceTimeTicks, PriceTick, TimeTick } from './scale-ticks';
 import { computeCandleGeometry, snapStrokeToDevicePixel, snapToDevicePixel } from './pixel-snap';
 
@@ -94,6 +95,10 @@ export class ChartRenderer {
   /**
    * Renders the primary price series (Candles, Bars, Line, or Area) and Volume histogram
    */
+  flowHint(x:number,y:number,candles:ICandle[]) {
+    return levelAt(candles[this.transformer.screenXToIndex(x,candles.length)],this.transformer.screenYToPrice(y));
+  }
+
   public renderSeries(candles: ICandle[]): void {
     const ctx = this.seriesCtx;
     const { width, height } = this.transform;
@@ -108,6 +113,10 @@ export class ChartRenderer {
     const endIndex = Math.min(totalBars - 1, this.transformer.screenXToIndex(width, totalBars) + 1);
 
     // 1. Render Volume Histogram
+    if (chartType.startsWith('footprint-')) {
+      drawFlow(ctx,this.transformer,this.settings,candles,startIndex,endIndex,width,height);
+      return;
+    }
     if (showVolume) {
       let maxVol = 0;
       for (let i = startIndex; i <= endIndex; i++) {

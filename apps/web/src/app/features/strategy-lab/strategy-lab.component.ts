@@ -1,3 +1,4 @@
+import { aiEnabled } from '../../core/ai-availability';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,6 +30,7 @@ type LabTab = 'library' | 'builder' | 'backtest' | 'optimize' | 'compare' | 'tim
   styleUrl: './strategy-lab.component.css'
 })
 export class StrategyLabPageComponent implements OnInit {
+  readonly aiEnabled = aiEnabled;
   private readonly api = inject(StrategyApiService);
 
   readonly activeTab = signal<LabTab>('library');
@@ -401,6 +403,7 @@ export class StrategyLabPageComponent implements OnInit {
   }
 
   executeTimeMachine(): void {
+    if (!this.aiEnabled()) return;
     this.tmLoading.set(true);
     this.tmError.set(null);
     const rep = this.btReport();

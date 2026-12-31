@@ -36,7 +36,7 @@ type SortOpt = 'MAX_GAINS' | 'SETUP_SCORE' | 'FLOW_SCORE' | 'TOP_GAINERS' | 'TOP
         <!-- Compact Top Toolbar -->
         <header class="mft-toolbar">
           <div class="tb-left">
-            <span class="tb-brand">OrderFlow</span>
+            <span class="tb-brand">OrderFlow · Candle estimates</span>
             <div class="tb-tabs" role="tablist" aria-label="Asset Class">
               <button type="button" class="tb-tab" [class.active]="assetClass() === 'indian'" (click)="setAssetClass('indian')">Indian Stocks</button>
               <button type="button" class="tb-tab" [class.active]="assetClass() === 'crypto'" (click)="setAssetClass('crypto')">Crypto</button>

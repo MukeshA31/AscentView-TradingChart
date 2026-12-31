@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { config } from '../../config';
 import {
   BREAKOUT_STRATEGIES,
   getCachedBreakoutScan,
@@ -11,6 +12,11 @@ import { BreakoutStrategyId } from './breakout.types';
 import { INSTRUMENT_CATALOG } from '../market/instrument.catalog';
 import { isDatabasePersistenceEnabled, withDbTransaction } from '../persistence/pg-repository.service';
 import { compareAllStrategiesOnSetup, runChronologicalBacktest } from './breakout-backtest.service';
+import { compareTradeFlow } from './breakout-backtest.service';
+import { requireAuth,requireEntitlement } from '../../middleware/auth.middleware';
+import { asOfTape } from '../orderflow/trade-store';
+import { aggregate } from '../orderflow/footprint';
+import { getInstrumentSpecification } from '../market/instrument-registry.service';
 
 export const breakoutRouter = Router();
 
@@ -76,11 +82,13 @@ function parseScanQuery(req: Request) {
 breakoutRouter.get('/health', async (_req: Request, res: Response) => {
   const mlUrl = process.env.ML_SERVICE_URL || 'http://ml-service:8000';
   let mlReachable = false;
-  try {
-    const r = await fetch(`${mlUrl}/health`, { signal: AbortSignal.timeout(1200) });
-    mlReachable = r.ok;
-  } catch {
-    mlReachable = false;
+  if (config.aiEnabled) {
+    try {
+      const r = await fetch(`${mlUrl}/health`, { signal: AbortSignal.timeout(1200) });
+      mlReachable = r.ok;
+    } catch {
+      mlReachable = false;
+    }
   }
 
   res.json({
@@ -210,6 +218,25 @@ breakoutRouter.post('/setups/:id/simulate', async (req: Request, res: Response) 
       error: 'Python Time Machine service is currently unavailable.'
     });
   }
+});
+
+breakoutRouter.post('/setups/:id/flow-backtest', requireAuth,requireEntitlement('hasBacktestingLab'),async(req,res)=>{
+  if(process.env.ORDER_FLOW_DISTRIBUTION_ENABLED!=='true') return res.sendStatus(403);
+  const setup=getStoredBreakoutSetup(String(req.params.id));
+  if(!setup||!getInstrumentSpecification(setup.symbol)?.orderFlow.footprint)
+    return res.status(422).json({error:'No verified execution feed for this setup'});
+  const threshold=Number(req.body?.threshold);
+  if(!Number.isFinite(threshold)||threshold<0||threshold>100||typeof req.body?.stack!=='boolean')return res.sendStatus(400);
+  try{
+    const now=Date.now();
+    const tape=await asOfTape(setup.symbol,now);
+    const bars=aggregate(tape,{timeframe:setup.timeframe,ticks:10,reset:'continuous'},now);
+    const sample=bars.filter(b=>b.isClosed).slice(-150);
+    while(sample.length && (sample[0].coverage!=='CLOSED'||sample[0].lastReceipt>sample[0].closeTime))sample.shift();
+    const result=compareTradeFlow(setup,sample,threshold,req.body.stack);
+    if(!result)return res.status(422).json({error:'Need 22 consecutive complete bars received by their close'});
+    return res.json(result);
+  }catch{return res.sendStatus(503);}
 });
 
 breakoutRouter.post('/setups/:id/backtest', (req: Request, res: Response) => {

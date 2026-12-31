@@ -12,7 +12,8 @@ export interface IInstrument {
 }
 
 export type Timeframe = '1m' | '3m' | '5m' | '10m' | '15m' | '30m' | '1h' | '2h' | '3h' | '4h' | 'D' | 'W';
-export type ChartType = 'candles' | 'ohlc' | 'bars' | 'line' | 'area' | 'baseline' | 'heikin_ashi';
+export type ChartType = 'candles' | 'ohlc' | 'bars' | 'line' | 'area' | 'baseline' | 'heikin_ashi'
+  | 'footprint-bid' | 'footprint-delta' | 'footprint-volume';
 export type ActiveDockTab = 'watchlist' | 'alerts' | 'overview' | 'calendar' | 'ai-assistant' | 'trading-brain' | 'news' | 'object-tree' | null;
 
 @Injectable({

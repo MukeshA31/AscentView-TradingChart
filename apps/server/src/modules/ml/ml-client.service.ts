@@ -85,6 +85,12 @@ export class MlServiceHttpClient {
     return this.requestJson('/health', { method: 'GET' });
   }
 
+  alignSpotFeatures(rows:unknown[],predictionMs:number) {
+    return this.requestJson('/ascent-ai/flow-features?prediction_ms='+predictionMs,{
+      method:'POST',body:JSON.stringify(rows)
+    });
+  }
+
   async trainRemote(payload: {
     instrument: string;
     timeframe: string;

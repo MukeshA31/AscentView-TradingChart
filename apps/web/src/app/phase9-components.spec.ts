@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { AuthStateService } from './core/auth/auth-state.service';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { WorkspaceNavComponent, WORKSPACE_NAV_ITEMS } from './layout/workspace-nav.component';
@@ -177,6 +178,7 @@ describe('Phase 9.6: Angular Component & Navigation Tests', () => {
   test('PaperTradingPageComponent displays risk error feedback on rejected order', () => {
     const httpMock = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(PaperTradingPageComponent);
+    TestBed.inject(AuthStateService).setAuthenticatedSession('paper-fixture',null,null);
     const comp = fixture.componentInstance;
     fixture.detectChanges();
 

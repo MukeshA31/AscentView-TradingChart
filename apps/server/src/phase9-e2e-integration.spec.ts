@@ -36,9 +36,14 @@ describe('Phase 9.6: End-to-End Scenarios A–F Integration Suite', () => {
     expect(evalRes.status).toBe(200);
     expect(evalRes.body.signal.strategyId).toBe('trend-continuation');
 
+    // A fresh checkout has no guaranteed local gold history.
+    const candles = Array.from({length:120},(_,i)=>({
+      timestamp:Date.UTC(2026,0,5)+i*900000, open:3000+i, high:3002+i,
+      low:2999+i, close:3001+i, volume:100
+    }));
     const btRes = await request(app)
       .post('/api/v1/strategies/backtest')
-      .send({ strategyId: 'trend-continuation', instrument: 'FX:XAUUSD', timeframe: '15m', startingCapital: 50000 });
+      .send({ strategyId: 'trend-continuation', instrument: 'FX:XAUUSD', timeframe: '15m', startingCapital: 50000, candles });
     expect(btRes.status).toBe(200);
     expect(btRes.body.report.startingCapital).toBe(50000);
   });

@@ -88,6 +88,12 @@ describe('ChartContainerComponent — Phase 19 Hand Tool, Panning & Axis Navigat
       closePath: jest.fn(),
       setLineDash: jest.fn(),
       fillText: jest.fn(),
+      measureText: (text:string)=>({width:text.length*7}),
+      rect: jest.fn(),
+      roundRect: jest.fn(),
+      translate: jest.fn(),
+      rotate: jest.fn(),
+      clip: jest.fn(),
       save: jest.fn(),
       restore: jest.fn(),
       createLinearGradient: jest.fn(() => ({ addColorStop: jest.fn() }))

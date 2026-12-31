@@ -1,0 +1,5 @@
+# WebSocket lifecycle
+
+The existing WS hub accepts SUBSCRIBE_ORDERFLOW with symbol and a current access token in the message body. Supply the token from in-memory session state over a protected connection. Never put it in a log or URL. The server checks token, session ownership, account status and chart entitlement on every publication. It limits each socket to a single current symbol and suppresses publication above 64 KiB outstanding. Send UNSUBSCRIBE_ORDERFLOW or close to clear the timer.
+
+The implemented orderflow:quality:update event reports provider, symbol, status, latest aggregate sequence, publication timestamp and first detected gap each second. AUTH_ERROR ends an invalid session subscription. There are no client trade, price-level, delta or book push channels yet. The browser refreshes footprint snapshots at two-second intervals, tape and depth at one second, profile at three seconds. These are UI cadences, not upstream sampling. Raw trades remain server-side until read through authorized endpoints.

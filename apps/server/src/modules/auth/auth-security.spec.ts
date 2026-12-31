@@ -77,6 +77,9 @@ describe('AscentView Auth, Device Session Security, WebSockets & Subscription En
 
     for (const ep of [
       '/api/v1/auth/me',
+      '/api/v1/order-flow/footprint?symbol=BINANCE:BTCUSDT',
+      '/api/v1/order-flow/capabilities?symbol=BINANCE:BTCUSDT',
+      '/api/v1/order-flow/replay',
       '/api/v1/indicators/custom',
       '/api/v1/watchlists',
       '/api/v1/alerts',
@@ -311,6 +314,21 @@ describe('AscentView Auth, Device Session Security, WebSockets & Subscription En
 
   it('enforces Basic, Pro, and Elite entitlements, rejects forged payments/webhooks, and reverts expired subscriptions to Basic', async () => {
     const { accessToken, user } = await signupAndVerify('billing@test.com');
+    const flow=(path:string)=>request(app).get('/api/v1/order-flow/'+path).set('Authorization','Bearer '+accessToken);
+    await flow('replay').expect(403);
+    const unsupported=await flow('capabilities?symbol=FX:XAUUSD').expect(200);
+    expect(unsupported.body).toMatchObject({footprint:false,quality:'UNAVAILABLE'});
+    await flow('footprint?symbol=FX:XAUUSD').expect(422);
+    const prior=process.env.ORDER_FLOW_DISTRIBUTION_ENABLED;
+    try {
+      process.env.ORDER_FLOW_DISTRIBUTION_ENABLED='false';
+      await flow('footprint?symbol=BINANCE:BTCUSDT').expect(403);
+      process.env.ORDER_FLOW_DISTRIBUTION_ENABLED='true';
+      await flow('footprint?symbol=BINANCE:BTCUSDT&ticks=0').expect(400);
+    } finally {
+      if(prior===undefined) delete process.env.ORDER_FLOW_DISTRIBUTION_ENABLED;
+      else process.env.ORDER_FLOW_DISTRIBUTION_ENABLED=prior;
+    }
 
     // Basic limits: 3 indicators max, no Strategy Lab / AI / CSV export
     for (let i = 0; i < 3; i++) {

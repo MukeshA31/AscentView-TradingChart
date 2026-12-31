@@ -1,3 +1,4 @@
+import { aiEnabled } from '../../core/ai-availability';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -63,7 +64,7 @@ import {
           <span class="material-symbols-outlined mod-icon">science</span>
           <div>
             <strong>Strategy Lab</strong>
-            <small>AI Strategy Builder &amp; Backtester</small>
+            <small>Strategy Builder &amp; Backtester</small>
           </div>
         </a>
         <a routerLink="/overview/paper" class="mod-card">
@@ -73,13 +74,15 @@ import {
             <small>Simulated Orders &amp; Risk Limits</small>
           </div>
         </a>
-        <a routerLink="/overview/ml" class="mod-card">
-          <span class="material-symbols-outlined mod-icon">neurology</span>
-          <div>
-            <strong>ML Research Lab</strong>
-            <small>Walk-Forward Models &amp; Drift</small>
-          </div>
-        </a>
+        @if (aiEnabled()) {
+          <a routerLink="/overview/ml" class="mod-card">
+            <span class="material-symbols-outlined mod-icon">neurology</span>
+            <div>
+              <strong>ML Research Lab</strong>
+              <small>Walk-Forward Models &amp; Drift</small>
+            </div>
+          </a>
+        }
         <a routerLink="/overview/execution" class="mod-card">
           <span class="material-symbols-outlined mod-icon">bolt</span>
           <div>
@@ -319,6 +322,7 @@ import {
   `]
 })
 export class MarketOverviewComponent implements OnInit {
+  readonly aiEnabled = aiEnabled;
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly workstation = inject(WorkstationStateService);

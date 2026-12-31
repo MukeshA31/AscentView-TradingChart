@@ -1,0 +1,7 @@
+# Trade normalization and recovery
+
+[Binance Spot REST](https://github.com/binance/binance-spot-api-docs/blob/master/rest-api.md#compressedaggregate-trades-list) aggregate rows and the [aggregate trade stream](https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md#aggregate-trade-streams) use the same aggregate identifier. Buyer maker true means sell aggression. False means buy aggression. The first and last underlying execution IDs provide the fill count. Event time uses T in milliseconds. Receipt time records observation by this backend. Numeric strings retain eight decimal places of available precision. Invalid quantities, unsafe IDs and timestamps over five seconds ahead are rejected.
+
+Open the stream before fetching history. Buffer while fetching up to six 1,000-row pages, stopping after about three minutes if covered. Merge by ID on a symbol-specific tape. Raw trade feeds and historicalTrades are deliberately excluded to prevent counting the same fills twice. No candle fallback is used. Numeric sequence discontinuities trigger fromId recovery, at most one page per five seconds per symbol. The ws client answers pings. A heartbeat timeout closes the socket, followed by exponential retry. HTTP 418 and 429 govern the REST cooldown.
+
+An old interval may fall outside the bounded tape before full repair. Very busy symbols can have less than one complete minute. Recent REST records can have receipt times later than their historical closes. That history is unsuitable for point-in-time trading decisions.

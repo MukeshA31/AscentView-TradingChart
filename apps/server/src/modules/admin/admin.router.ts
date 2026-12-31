@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { flowDiagnostics } from '../orderflow/trade-store';
 import { Router, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth.middleware';
 import { authStore, persistAuthStore, StoredUser } from '../auth/auth.store';
@@ -127,6 +128,7 @@ router.get(
 
     return res.json({
       range: { from, to },
+      orderFlow:flowDiagnostics(),
       stats: {
         totalUsers: users.length,
         activeUsers,

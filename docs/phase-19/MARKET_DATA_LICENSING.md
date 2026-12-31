@@ -1,0 +1,5 @@
+# Data distribution gate
+
+Public exchange API connectivity is evidence of technical availability only. No commercial redistribution authorization, region-wide eligibility or indefinite retention right has been established. ORDER_FLOW_DISTRIBUTION_ENABLED defaults to false in Compose and in the server. Leave it off for public deployments pending an applicable license review covering display, caching, ML use, attribution and region. No raw provider credentials were needed in the live tests.
+
+[Binance market-data-only documentation](https://github.com/binance/binance-spot-api-docs/blob/master/faqs/market_data_only.md) describes public access. [Spot REST](https://github.com/binance/binance-spot-api-docs/blob/master/rest-api.md) documents the aggregate endpoint weight of 4 and maximum page size of 1,000 when checked. The integration uses aggregate history, not raw trades or historicalTrades. The latter's anonymous availability was not relied upon. Respect exchange rate responses and deployment location restrictions. Review [Binance terms](https://www.binance.com/en/terms) and any separate agreement before use. No legal conclusion is implied.

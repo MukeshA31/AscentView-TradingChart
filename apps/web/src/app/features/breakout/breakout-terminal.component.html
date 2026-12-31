@@ -18,9 +18,11 @@
           <span class="health-badge" [class.online]="health()?.scannerReady">
             <span class="dot"></span> Scanner {{ health()?.scannerReady ? 'Online' : 'Checking' }}
           </span>
-          <span class="health-badge ml" [class.online]="health()?.mlServiceReachable">
-            <span class="dot"></span> ML Time Machine {{ health()?.mlServiceReachable ? 'Online' : 'Offline' }}
-          </span>
+          @if (aiEnabled()) {
+            <span class="health-badge ml" [class.online]="health()?.mlServiceReachable">
+              <span class="dot"></span> ML Time Machine {{ health()?.mlServiceReachable ? 'Online' : 'Offline' }}
+            </span>
+          }
         </div>
       </div>
     </header>
@@ -498,6 +500,12 @@
 
             <!-- TAB 5: ORDER FLOW -->
             @if (activeTab() === 'orderflow') {
+              <div class="sub-card">
+                <button type="button" (click)="checkFlow(sel)">Check executed volume</button>
+                <p role="status">{{ confirmation()?.id===sel.id ? confirmation()?.message : 'No execution check yet' }}</p>
+                <small>Research only · equal weights · does not change the setup score or predict win probability</small>
+              </div>
+              <h3>Scanner estimates</h3>
               <div class="metrics-grid">
                 <div class="metric-item"><span>Aggressive Buy %</span><strong>{{ sel.buyPct !== null ? sel.buyPct + '%' : 'Unavailable' }}</strong></div>
                 <div class="metric-item"><span>Cumulative Delta (CVD)</span><strong>{{ sel.cvd !== null ? sel.cvd.toFixed(0) : 'Unavailable' }}</strong></div>
@@ -517,14 +525,16 @@
             <!-- TAB 6: TIME MACHINE -->
             @if (activeTab() === 'timemachine') {
               <div class="tm-subtabs">
-                <button type="button" [class.active]="tmSubTab() === 'montecarlo'" (click)="tmSubTab.set('montecarlo')">Monte Carlo (Python)</button>
+                @if (aiEnabled()) {
+                  <button type="button" [class.active]="tmSubTab() === 'montecarlo'" (click)="tmSubTab.set('montecarlo')">Monte Carlo (Python)</button>
+                }
                 <button type="button" [class.active]="tmSubTab() === 'backtest'" (click)="openBacktestTab(sel)">Historical Backtest</button>
                 <button type="button" [class.active]="tmSubTab() === 'replay'" (click)="tmSubTab.set('replay')">Historical Replay</button>
                 <button type="button" [class.active]="tmSubTab() === 'compare'" (click)="openCompareTab(sel)">Compare 12 Strategies</button>
               </div>
 
               <!-- Sub-tab: Monte Carlo -->
-              @if (tmSubTab() === 'montecarlo') {
+              @if (aiEnabled() && tmSubTab() === 'montecarlo') {
                 <div class="tm-toolbar">
                   <label>Simulations <input type="number" class="av-input sm" [ngModel]="simCount()" (ngModelChange)="simCount.set($event)" /></label>
                   <label>Seed <input type="number" class="av-input sm" [ngModel]="simSeed()" (ngModelChange)="simSeed.set($event)" /></label>
@@ -560,6 +570,14 @@
 
               <!-- Sub-tab: Historical Backtest -->
               @if (tmSubTab() === 'backtest') {
+                <div class="sub-card">
+                  <h3>Execution filter · in sample</h3>
+                  <label>Directional Δ % ≥ <input type="number" min="0" max="100" [(ngModel)]="flowPercent"></label>
+                  <label><input type="checkbox" [(ngModel)]="requireStack"> Require stacked imbalance</label>
+                  <button type="button" class="btn-outline" (click)="compareFlow(sel)">Compare retained trades</button>
+                  <p class="meta-caption">Next open · 0.05% cost · 0.03% slippage · 10 ticks per level</p>
+                  @if(flowComparison()?.id===sel.id){ <p role="status">{{flowComparison()?.message}}</p> }
+                </div>
                 <div class="tm-toolbar">
                   <button type="button" class="btn-gold" [disabled]="btLoading()" (click)="runBacktest(sel)">
                     {{ btLoading() ? 'Running Backtest...' : 'Re-run Chronological Backtest' }}

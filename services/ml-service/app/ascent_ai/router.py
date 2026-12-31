@@ -1,6 +1,8 @@
 """FastAPI endpoints for AscentAI proprietary ML training, prediction, Parquet datasets, and drift monitoring."""
 import os
 from typing import Any, Dict, List, Optional
+from typing import Literal
+import math
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
@@ -71,6 +73,39 @@ def compute_features(payload: Dict[str, Any]):
     df = extract_point_in_time_features(candles)
     cols = ["timestamp"] + [c for c in CORE_FEATURE_COLS if c in df.columns]
     return {"ok": True, "schema_version": SCHEMA_VERSION, "rows": df[cols].tail(30).to_dict(orient="records")}
+
+
+class SpotFeatures(BaseModel):
+    version: Literal["spot-flow-v1"]
+    symbol: str = Field(pattern=r"^BINANCE:(BTC|ETH|BNB|SOL)USDT$")
+    provider: Literal["binance"]
+    venue: Literal["BINANCE"]
+    quality: Literal["EXCHANGE_TRADE_DATA"]
+    timeframe: Literal["1m", "5m", "15m", "1h", "4h", "D"]
+    asOf: int = Field(gt=0)
+    computedAt: int = Field(gt=0)
+    cvdPartial: bool
+    features: Dict[str, Any]
+
+
+@router.post("/flow-features")
+def align_spot_features(rows: List[SpotFeatures], prediction_ms: int):
+    """Build a research-only feature vector from provider-tagged closed bars."""
+    if not rows or len(rows) > 6 or len({r.symbol for r in rows}) != 1:
+        raise HTTPException(status_code=422, detail="Expected one instrument and 1–6 intervals")
+    result = {}
+    for r in rows:
+        if r.asOf >= r.computedAt or r.computedAt > prediction_ms or r.timeframe in result:
+            raise HTTPException(status_code=422, detail="Future or duplicate observation")
+        features = {k: v for k, v in r.features.items() if v is None or
+                    (type(v) in (float, int) and math.isfinite(v))}
+        if features.get("classified_volume_ratio") != 1 or features.get("trade_count", 0) <= 0:
+            raise HTTPException(status_code=422, detail="Insufficient classified volume")
+        if r.cvdPartial:
+            features["cumulative_delta"] = None
+        result[r.timeframe] = {"as_of": r.asOf, "features": features,
+                               "missing": sorted(k for k, v in features.items() if v is None)}
+    return {"schema": "spot-flow-v1", "symbol": rows[0].symbol, "intervals": result}
 
 
 @router.post("/train")

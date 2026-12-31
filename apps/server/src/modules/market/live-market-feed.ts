@@ -232,7 +232,8 @@ export async function fetchBinanceLiveCandles(
       high: round2(parseFloat(k[2])),
       low: round2(parseFloat(k[3])),
       close: round2(parseFloat(k[4])),
-      volume: Math.round(parseFloat(k[5]))
+      volume: parseFloat(k[5]),
+      takerBuyVolume: parseFloat(k[9])
     }))
     .filter(c => (!beforeTimestamp || c.timestamp < beforeTimestamp));
 

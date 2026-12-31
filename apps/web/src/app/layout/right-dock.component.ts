@@ -1,3 +1,4 @@
+import { aiEnabled } from '../core/ai-availability';
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -90,16 +91,18 @@ import { WatchlistSortField } from '../features/watchlist/models/watchlist.model
           </svg>
         </button>
 
-        <!-- AI Assistant -->
-        <button 
-          class="nav-btn" 
-          [class.active]="state.activeDockTab() === 'ai-assistant'"
-          (click)="state.toggleDockTab('ai-assistant')"
-          title="AscentView AI Assistant">
-          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
-          </svg>
-        </button>
+        @if (aiEnabled()) {
+          <!-- AI Assistant -->
+          <button 
+            class="nav-btn" 
+            [class.active]="state.activeDockTab() === 'ai-assistant'"
+            (click)="state.toggleDockTab('ai-assistant')"
+            title="AscentView AI Assistant">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
+            </svg>
+          </button>
+        }
 
         <!-- Trading Brain Patterns, 1D/2D S/R & Trailing SL -->
         <button
@@ -383,7 +386,7 @@ import { WatchlistSortField } from '../features/watchlist/models/watchlist.model
               <app-market-overview-dock></app-market-overview-dock>
             } @else if (activeTab === 'calendar') {
               <app-economic-calendar-dock></app-economic-calendar-dock>
-            } @else if (activeTab === 'ai-assistant') {
+            } @else if (aiEnabled() && activeTab === 'ai-assistant') {
               <app-ai-assistant-dock></app-ai-assistant-dock>
             } @else if (activeTab === 'trading-brain') {
               <app-trading-brain-dock></app-trading-brain-dock>
@@ -961,6 +964,7 @@ import { WatchlistSortField } from '../features/watchlist/models/watchlist.model
   `]
 })
 export class RightDockComponent {
+  readonly aiEnabled = aiEnabled;
   readonly state = inject(WorkstationStateService);
   readonly drawingState = inject(DrawingStateService);
   readonly watchlist = inject(WatchlistStateService);

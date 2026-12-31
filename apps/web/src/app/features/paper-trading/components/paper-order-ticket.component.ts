@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { PaperTradingStateService, PaperOrderType, SizingMode } from '../services/paper-trading-state.service';
 
 @Component({
@@ -29,8 +30,12 @@ import { PaperTradingStateService, PaperOrderType, SizingMode } from '../service
       <div class="ot-inst-box">
         <div class="ot-inst-row">
           <strong class="ot-symbol">{{ quote().symbol }}</strong>
+          <button type="button" (click)="inspectFlow()">Inspect flow</button>
           <span class="ot-freshness" [class.live]="quote().freshness === 'LIVE'">{{ quote().freshness }}</span>
         </div>
+        @if(inspectedFlow()?.symbol===quote().symbol){
+          <p role="status">{{inspectedFlow()?.message}}</p>
+        }
         <div class="ot-inst-meta">
           <span>{{ spec()?.displayName || quote().symbol }}</span>
           <span>{{ spec()?.assetClass || 'MARKET' }} · {{ quote().provider }}</span>
@@ -337,6 +342,23 @@ import { PaperTradingStateService, PaperOrderType, SizingMode } from '../service
   `]
 })
 export class PaperOrderTicketComponent implements OnInit {
+  private flowHttp=inject(HttpClient);
+  inspectedFlow=signal<{symbol:string;message:string}|null>(null);
+  inspectFlow(){
+    const symbol=this.quote().symbol;
+    const show=(message:string)=>this.inspectedFlow.set({symbol,message});
+    show('Checking executed trades…');
+    this.flowHttp.get<{status:string;bars:{coverage:string;closeTime:number;delta:string;totalVolume:string}[]}>(
+      '/api/v1/order-flow/delta',{params:{symbol,timeframe:'1m',count:3}}
+    ).subscribe({
+      next:r=>{
+        const last=r.bars.filter(b=>b.coverage==='CLOSED').at(-1);
+        show(last && r.status==='LIVE' ? 'Binance Spot · 1m ending '+new Date(last.closeTime).toISOString()+
+          ' · Δ '+last.delta+' · volume '+last.totalVolume : 'No complete live execution interval');
+      },
+      error:()=>show('Executed volume unavailable')
+    });
+  }
   readonly paper = inject(PaperTradingStateService);
   readonly quote = this.paper.currentSymbolQuote;
   readonly spec = this.paper.activeInstrumentSpec;

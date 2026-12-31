@@ -55,9 +55,6 @@ type TbSection = 'patterns' | 'plan' | 'brain' | 'options';
           <button type="button" class="tb-tab" [class.active]="section() === 'brain'" (click)="section.set('brain')">
             Vault
           </button>
-          <button type="button" class="tb-tab" [class.active]="section() === 'options'" (click)="section.set('options')">
-            Options Lab
-          </button>
         </div>
 
         <!-- ── TAB 1: CHART PATTERNS ("Add to chart") + 1D/2D MAIN/SUB S/R ── -->

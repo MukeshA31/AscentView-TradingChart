@@ -86,7 +86,7 @@ class SmtpEmailProvider implements IEmailProvider {
 
 class EmailServiceImpl {
   private provider: IEmailProvider =
-    config.auth.smtpUser && config.auth.smtpPass
+    config.nodeEnv !== 'test' && config.auth.smtpUser && config.auth.smtpPass
       ? new SmtpEmailProvider()
       : new DevConsoleEmailProvider();
   private sentAudit: SentEmailAudit[] = [];

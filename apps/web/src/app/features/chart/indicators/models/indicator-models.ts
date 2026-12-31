@@ -9,6 +9,7 @@ export type IndicatorType =
   // Volatility
   | 'bollinger' | 'atr' | 'keltner' | 'donchian'
   // Volume
+  | 'volume_delta' | 'cvd' | 'delta_percent' | 'footprint_poc' | 'executed_buy' | 'executed_sell'
   | 'volume' | 'vwap' | 'obv' | 'mfi' | 'volume_osc' | 'ad_line'
   // Other / Advanced Market Tools
   | 'anchored_vwap' | 'pivot_points'

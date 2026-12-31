@@ -1,4 +1,10 @@
 import { INSTRUMENT_CATALOG } from '../../market/instrument.catalog';
+import { getInstrumentSpecification } from '../../market/instrument-registry.service';
+import { sharedStore } from '../../orderflow/trade-store';
+import { research } from '../../orderflow/flow-research';
+import { filters } from '../../orderflow/footprint-analytics';
+import { authStore } from '../../auth/auth.store';
+import { checkFeatureAccess } from '../../auth/entitlement.service';
 import { getCandlesWithLiveFallback } from '../../market/market.service';
 import { computeIndicatorSnapshot } from '../../analysis/quant-indicators.service';
 import { detectMarketStructure } from '../../analysis/market-structure.service';
@@ -320,10 +326,25 @@ export const MARKET_AND_ANALYSIS_TOOLS: AgentToolDefinition[] = [
         symbol: { type: 'string' }
       }
     },
-    async execute(args) {
+    async execute(args,ctx) {
       const ac = assetClassOf(args);
       const rawTf = String(args.timeframe ?? '5m');
       const tf = (['1m', '5m', '15m', '30m', '1h', '4h'].includes(rawTf) ? rawTf : '5m') as OrderFlowTimeframe;
+      const spec=typeof args.symbol==='string'?getInstrumentSpecification(args.symbol):null;
+      if(spec?.orderFlow.footprint && process.env.ORDER_FLOW_DISTRIBUTION_ENABLED==='true'){
+        const user=authStore.users.find(u=>u.id===ctx.userId);
+        if(!user || user.accountStatus!=='active' || !checkFeatureAccess(user,'hasAIAnalysis').allowed)
+          return {quality:'UNAVAILABLE',reason:'AI analysis entitlement required'};
+        const store=sharedStore(spec.symbol);
+        const status=store.feed.status();
+        const snapshot=status==='LIVE' && store.feed.gap()===undefined?
+          research(store.bars({timeframe:tf,ticks:10,reset:'continuous'}),filters,'BULLISH'):null;
+        if(!snapshot) return {quality:'UNAVAILABLE',status,reason:'Insufficient continuous closed trades'};
+        return {symbol:spec.symbol,timeframe:tf,status,asOf:snapshot.asOf,
+          features:snapshot.features,missing:snapshot.missing,signals:snapshot.signals,
+          quality:snapshot.quality,cvdPartial:snapshot.cvdPartial,
+          dataDisclosure:'Binance Spot only. Base volume. CVD starts at available history. Signals are heuristic. Leave missing fields unknown.'};
+      }
       const snap = await buildOrderFlowSnapshot({
         assetClass: ac,
         timeframe: tf,

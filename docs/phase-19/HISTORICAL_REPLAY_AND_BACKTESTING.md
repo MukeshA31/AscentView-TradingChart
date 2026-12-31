@@ -1,0 +1,7 @@
+# Replay and backtesting
+
+In Footprint settings select a local replay cutoff and seconds per step. The controls offer pause, play, one-second backward and forward steps and exit. Each request reconstructs from bounded retained events with both exchange and receipt times at or before the cutoff. Future backfills are excluded. The first returned bucket is conservative partial history. Empty history is reported. The ordinary Bar Replay control pauses execution display to prevent candle mixing. This is separate from the scanner's price-bar replay.
+
+The new breakout test uses up to 150 retained closed bars of the same Binance symbol and timeframe, grouping at ten ticks. It requires 22 consecutive fully classified bars and rejects trades received after bar close. Initial partial and backfilled bars are trimmed. An optional delta threshold follows the setup direction. A stacked filter requires aligned diagonal evidence. Baseline and filtered runs use the same execution-derived OHLC, strategy evaluator, next-open fill, stop-first handling, 0.05% cost and 0.03% entry slippage. No losses yields undefined profit factor. The original scanner backtest defaults are unchanged.
+
+Coverage gate tests used synthetic data. There is no verified full historical comparison, date range selector, out-of-sample estimate or evidence of strategy improvement. Replay cannot recover deleted trades. The collector is demand-driven and captures no pre-installation depth history.

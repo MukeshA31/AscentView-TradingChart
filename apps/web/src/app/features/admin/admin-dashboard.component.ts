@@ -87,6 +87,17 @@ type AdminSection =
               <div class="kpi-card"><span>AI Strategies (Active / Backtests)</span><strong>{{ ov.stats.totalStrategies }} ({{ ov.stats.activeStrategies }} / {{ ov.stats.backtestCount }})</strong></div>
             </div>
 
+            @if(ov.orderFlow;as flow){
+              <section class="panel-card">
+                <h3>Order flow · Binance Spot</h3>
+                <p>Distribution {{flow.enabled?'enabled':'disabled'}} · {{flow.retentionDays}} day retention</p>
+                @for(stream of flow.streams;track stream.symbol){
+                  <p>{{stream.symbol}} · {{stream.status}} · {{stream.events}} events ·
+                    {{stream.duplicates}} duplicates · {{stream.reconnects}} reconnects ·
+                    first gap {{stream.gap ?? 'none'}} · {{stream.persistence}} · {{stream.last|date:'medium'}}</p>
+                } @empty { <p>No active execution streams</p> }
+              </section>
+            }
             <div class="viz-grid">
               <div class="panel-card">
                 <h3>Subscription Distribution</h3>

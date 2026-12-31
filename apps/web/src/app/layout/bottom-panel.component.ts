@@ -1,3 +1,4 @@
+import { aiEnabled } from '../core/ai-availability';
 import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MarketScreenerComponent } from '../features/screener/components/market-screener.component';
@@ -19,8 +20,10 @@ export type BottomTab = 'screener' | 'strategy' | 'notes' | 'terminal' | 'ml' | 
       <!-- Tabs Bar -->
       <div class="tabs-bar">
         <div class="tabs-group">
-          <button class="tab-btn" [class.active]="activeTab() === 'ml'"
-            (click)="openLab()"><span class="tab-dot"></span>ML Lab</button>
+          @if (aiEnabled()) {
+            <button class="tab-btn" [class.active]="activeTab() === 'ml'"
+              (click)="openLab()"><span class="tab-dot"></span>ML Lab</button>
+          }
           <button 
             class="tab-btn" 
             [class.active]="activeTab() === 'screener'"
@@ -75,7 +78,7 @@ export type BottomTab = 'screener' | 'strategy' | 'notes' | 'terminal' | 'ml' | 
             </div>
           </div>
           <div class="content-body">
-            @if (tab === 'ml' && auth.isAuthenticated()) {
+            @if (aiEnabled() && tab === 'ml' && auth.isAuthenticated()) {
               <div style="flex: 1; overflow: auto">
                 @defer (on immediate) { <app-ml-lab-page [compact]="true" /> }
               </div>
@@ -236,6 +239,7 @@ export type BottomTab = 'screener' | 'strategy' | 'notes' | 'terminal' | 'ml' | 
   `]
 })
 export class BottomPanelComponent implements OnInit, OnDestroy {
+  readonly aiEnabled = aiEnabled;
   readonly activeTab = signal<BottomTab>(null);
   readonly panelHeight = signal<number>(300);
   readonly isFullscreen = signal<boolean>(false);

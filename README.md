@@ -6,6 +6,8 @@
 
 ## Key Capabilities
 
+See the [feature matrix](docs/FEATURE_MATRIX.md), [roadmap](docs/ROADMAP.md) and [Phase 19 evidence](docs/phase-19/PHASE_19_COMPLETION_REPORT.md). Executed order flow is a gated research feature. Public distribution is off by default.
+
 - **Interactive Multi-Chart Workstation (`apps/web`):**
   - HiDPI-snapped HTML5 Canvas candlestick/bar/line/area charts with multi-timeframe support (`1m`, `5m`, `15m`, `1h`, `4h`, `1D`, `1W`, `1M`), custom themes, drawing tools, Pine Script–style custom indicator editor, and replay mode.
 - **Multi-Provider Market Data Engine (`apps/server/src/modules/market`):**

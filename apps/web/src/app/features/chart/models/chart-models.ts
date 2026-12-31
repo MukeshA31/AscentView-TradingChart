@@ -1,4 +1,5 @@
 export interface ICandle {
+  flow?: import('../engine/footprint').FlowBar;
   timestamp: number; // Unix epoch ms
   open: number;
   high: number;
@@ -7,7 +8,7 @@ export interface ICandle {
   volume: number;
 }
 
-export type ChartType = 'candles' | 'ohlc' | 'bars' | 'line' | 'area' | 'baseline' | 'heikin_ashi';
+export type ChartType = import('../../../core/state/workstation.state').ChartType;
 export type ScaleMode = 'normal' | 'logarithmic' | 'percentage' | 'indexed';
 
 export type CandlePresetId = 'classic' | 'bright' | 'colorblind' | 'custom';
@@ -33,6 +34,7 @@ export interface ChartThemeConfig {
 }
 
 export interface ChartSettings {
+  flowStyle?: import('../engine/footprint').FlowStyle;
   chartType: ChartType;
   scaleMode: ScaleMode;
   showVolume: boolean;

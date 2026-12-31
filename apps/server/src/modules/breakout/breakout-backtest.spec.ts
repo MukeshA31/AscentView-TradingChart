@@ -1,5 +1,28 @@
 import { compareAllStrategiesOnSetup, runChronologicalBacktest } from './breakout-backtest.service';
 import { BreakoutSetup } from './breakout.types';
+import { compareTradeFlow } from './breakout-backtest.service';
+import { aggregate } from '../orderflow/footprint';
+import { Tape,normalize } from '../orderflow/trade-feed';
+
+test('execution comparison refuses missing and late data, uses aligned bars only',()=>{
+  const setup=makeMockSetup();
+  setup.symbol='BINANCE:BTCUSDT';
+  const tape=new Tape(setup.symbol);
+  const base=Date.UTC(2026,0,1);
+  for(let i=0;i<100;i++){
+    const T=base+i*60000;
+    tape.merge([normalize(setup.symbol,{a:i,f:i,l:i,p:String(100+i),q:'2',T,m:false},T)]);
+  }
+  expect(compareTradeFlow(setup,[],10,false)).toBeNull();
+  for(let i=100;i<160;i++){
+    const T=base+i*60000;
+    tape.merge([normalize(setup.symbol,{a:i,f:i,l:i,p:String(100+i),q:'2',T,m:false},T)]);
+  }
+  const bars=aggregate(tape,{timeframe:'5m',ticks:10,reset:'continuous'}).slice(1,-1);
+  expect(compareTradeFlow(setup,bars,10,true)?.filtered.totalTrades).toBe(0);
+  bars[5].lastReceipt=bars[5].closeTime+1;
+  expect(compareTradeFlow(setup,bars,10,false)).toBeNull();
+});
 
 function makeMockSetup(): BreakoutSetup {
   const candles = Array.from({ length: 60 }, (_, idx) => {

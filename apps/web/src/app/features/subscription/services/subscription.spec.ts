@@ -75,7 +75,7 @@ describe('SubscriptionStateService', () => {
     }
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [SubscriptionStateService]
@@ -86,11 +86,11 @@ describe('SubscriptionStateService', () => {
     httpMock = TestBed.inject(HttpTestingController);
 
     // Initial requests from constructor: /plans and silent /refresh
-    const reqPlans = httpMock.expectOne('http://localhost:4000/api/v1/auth/plans');
+    const reqPlans = httpMock.expectOne('/api/v1/auth/plans');
     expect(reqPlans.request.method).toBe('GET');
     reqPlans.flush(mockPlans);
 
-    const reqRefresh = httpMock.expectOne('http://localhost:4000/api/v1/auth/refresh');
+    const reqRefresh = httpMock.expectOne('/api/v1/auth/refresh');
     expect(reqRefresh.request.method).toBe('POST');
     reqRefresh.flush({
       accessToken: 'jwt_test_token',
@@ -99,6 +99,8 @@ describe('SubscriptionStateService', () => {
       user: mockUser,
       entitlements: mockLimitsPro
     });
+    await new Promise(resolve=>setTimeout(resolve,0));
+    httpMock.match('/api/v1/auth/me').forEach(req=>req.flush({user:mockUser,entitlements:mockLimitsPro}));
   });
 
   afterEach(() => {
@@ -135,7 +137,7 @@ describe('SubscriptionStateService', () => {
 
     const cancelPromise = service.upgradePlan('free', 'monthly');
 
-    const reqCancel = httpMock.expectOne('http://localhost:4000/api/v1/auth/billing/cancel');
+    const reqCancel = httpMock.expectOne('/api/v1/auth/billing/cancel');
     expect(reqCancel.request.method).toBe('POST');
     reqCancel.flush({
       message: 'Subscription cancellation processed',
@@ -153,12 +155,12 @@ describe('SubscriptionStateService', () => {
     // Now upgrade to Pro via initiate -> verify
     const upPromise = service.upgradePlan('pro', 'monthly');
     await Promise.resolve();
-    const reqInit = httpMock.expectOne('http://localhost:4000/api/v1/auth/billing/initiate');
+    const reqInit = httpMock.expectOne('/api/v1/auth/billing/initiate');
     expect(reqInit.request.method).toBe('POST');
     reqInit.flush({ transactionId: 'txn_123', checkoutSignature: 'sig_abc' });
 
     await Promise.resolve();
-    const reqVerify = httpMock.expectOne('http://localhost:4000/api/v1/auth/billing/verify');
+    const reqVerify = httpMock.expectOne('/api/v1/auth/billing/verify');
     expect(reqVerify.request.method).toBe('POST');
     reqVerify.flush({ user: mockUser, entitlements: mockLimitsPro });
 
@@ -193,7 +195,7 @@ describe('SubscriptionStateService', () => {
 
     const prefPromise = service.updatePreferences(updatedPrefs);
 
-    const reqPref = httpMock.expectOne('http://localhost:4000/api/v1/auth/preferences');
+    const reqPref = httpMock.expectOne('/api/v1/auth/preferences');
     expect(reqPref.request.method).toBe('PUT');
     expect(reqPref.request.body).toEqual(updatedPrefs);
     reqPref.flush({ success: true });

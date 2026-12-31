@@ -1,7 +1,33 @@
 import { INSTRUMENT_CATALOG } from './instrument.catalog';
 import { canonicalizeInstrumentSymbol, getInstrumentMapping } from './instrument-mapping.service';
 
+export type FlowQuality = 'EXCHANGE_TRADE_DATA' | 'VENUE_TRADE_DATA' | 'INFERRED_TRADE_SIDE'
+  | 'CANDLE_VOLUME_ESTIMATE' | 'QUOTE_TICK_PROXY' | 'CROSS_MARKET_REFERENCE' | 'UNAVAILABLE';
+
+const spotTicks = new Map([
+  ['BINANCE:BTCUSDT', '0.01'], ['BINANCE:ETHUSDT', '0.01'],
+  ['BINANCE:SOLUSDT', '0.01'], ['BINANCE:BNBUSDT', '0.1']
+]);
+
+function capabilities(symbol: string, venue: string, provider: string, delayMs: number) {
+  const tick = provider === 'binance' ? spotTicks.get(symbol) : undefined;
+  const supported = !!tick;
+  const candles = ['binance', 'yahoo','biquote'].includes(provider);
+  return {
+    provider, venue, tick, delayMs, historicalCandles: candles,
+    realtimeQuotes: ['binance','biquote','swissquote'].includes(provider),
+    tradeStream: supported, historicalTrades: supported, aggressorSide: supported,
+    exchangeVolume: provider === 'binance', tickVolume: provider==='biquote',
+    orderBook: supported, historicalOrderBook: false, footprint: supported,
+    genuineDelta: supported, estimatedDelta: candles && provider!=='biquote', volumeProfile: supported,
+    quality: (supported ? 'EXCHANGE_TRADE_DATA' : 'UNAVAILABLE') as FlowQuality,
+    coverage: supported ? 'Bounded Binance Spot aggregate trades' : 'No verified execution feed',
+    distribution: 'Permission required before redistribution'
+  };
+}
+
 export interface InstrumentSpecification {
+  orderFlow: ReturnType<typeof capabilities>;
   instrumentId: string;
   symbol: string;
   assetClass: string;
@@ -44,6 +70,7 @@ export function getInstrumentSpecification(rawSymbol: string): InstrumentSpecifi
 
   return {
     instrumentId: inst.id,
+    orderFlow: capabilities(inst.symbol, inst.exchange, mapping.quoteProvider, mapping.dataDelayMs),
     symbol: inst.symbol,
     assetClass: inst.assetType,
     exchange: inst.exchange,

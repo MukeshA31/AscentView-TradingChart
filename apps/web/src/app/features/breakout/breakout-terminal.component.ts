@@ -1,3 +1,4 @@
+import { aiEnabled } from '../../core/ai-availability';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -44,11 +45,26 @@ type QuickMetricFilter = 'all' | 'active' | 'ready' | 'bullish' | 'bearish' | 't
   styleUrl: './breakout-terminal.component.css'
 })
 export class BreakoutTerminalComponent implements OnInit, OnDestroy {
+  readonly aiEnabled = aiEnabled;
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly workstation = inject(WorkstationStateService);
   private readonly workspace = inject(MultiChartWorkspaceService);
   private readonly alertState = inject(AlertStateService);
+  readonly confirmation = signal<{id:string;message:string}|null>(null);
+  checkFlow(setup:BreakoutSetupView) {
+    const {id,symbol,timeframe,direction}=setup;
+    const show=(message:string)=>this.confirmation.set({id,message});
+    show('Checking Binance Spot coverage…');
+    this.http.get<{research:null|{score:number;asOf:number;features:{candle_delta:number;trade_count:number}}}>(
+      '/api/v1/order-flow/research',{params:{symbol,timeframe,direction}}
+    ).subscribe({
+      next:({research:r})=>show(r?
+        `Binance Spot · ${new Date(r.asOf).toISOString()} · Δ ${r.features.candle_delta} · ${r.features.trade_count} fills · Experimental score ${r.score} (−100 to 100)`:
+        'Unavailable · waiting for six complete consecutive bars and a fresh feed'),
+      error:e=>show(e.status===401?'Sign in to check executed volume':e.error?.error||'Executed volume unavailable')
+    });
+  }
 
   // Theme & Mode
   readonly lightMode = computed(() => !this.workstation.isDarkTheme());
@@ -86,7 +102,7 @@ export class BreakoutTerminalComponent implements OnInit, OnDestroy {
   readonly scanResult = signal<ScanResponseView | null>(null);
   readonly selectedSetupId = signal<string | null>(null);
   readonly activeTab = signal<AnalysisTab>('overview');
-  readonly tmSubTab = signal<TimeMachineSubTab>('montecarlo');
+  readonly tmSubTab = signal<TimeMachineSubTab>(this.aiEnabled() ? 'montecarlo' : 'backtest');
   readonly actionToast = signal<string | null>(null);
 
   // Risk Calculator Inputs
@@ -103,6 +119,25 @@ export class BreakoutTerminalComponent implements OnInit, OnDestroy {
   readonly btLoading = signal(false);
   readonly btError = signal<string | null>(null);
   readonly btResult = signal<BacktestResultView | null>(null);
+  flowPercent=20;
+  requireStack=false;
+  readonly flowComparison=signal<{id:string;message:string}|null>(null);
+  compareFlow(sel:BreakoutSetupView){
+    const {id}=sel;
+    const show=(message:string)=>this.flowComparison.set({id,message});
+    show('Checking retained executions…');
+    this.http.post<{from:number;to:number;baseline:BacktestResultView;filtered:BacktestResultView}>(
+      '/api/v1/breakouts/setups/'+encodeURIComponent(id)+'/flow-backtest',
+      {threshold:this.flowPercent,stack:this.requireStack}
+    ).subscribe({
+      next:r=>{
+        const summary=(b:BacktestResultView)=>b.totalTrades+' trades · '+b.totalReturnPct+'% net · '+b.maxDrawdownPct+'% drawdown';
+        show(new Date(r.from).toISOString()+' – '+new Date(r.to).toISOString()+
+          ' · Baseline '+summary(r.baseline)+' · Filtered '+summary(r.filtered));
+      },
+      error:e=>show(e.error?.error || 'Backtest unavailable · check account and provider access')
+    });
+  }
 
   readonly cmpLoading = signal(false);
   readonly cmpError = signal<string | null>(null);
@@ -420,6 +455,7 @@ export class BreakoutTerminalComponent implements OnInit, OnDestroy {
 
   launchTimeMachine(setup: BreakoutSetupView): void {
     this.activeTab.set('timemachine');
+    if (!this.aiEnabled()) return this.openBacktestTab(setup);
     this.tmSubTab.set('montecarlo');
     this.runMonteCarlo(setup);
   }
@@ -440,6 +476,7 @@ export class BreakoutTerminalComponent implements OnInit, OnDestroy {
 
   // Time Machine Engines
   runMonteCarlo(setup: BreakoutSetupView): void {
+    if (!this.aiEnabled()) return;
     this.simLoading.set(true);
     this.simError.set(null);
     this.http.post<SimulationResultView>(`/api/v1/breakouts/setups/${encodeURIComponent(setup.id)}/simulate`, {

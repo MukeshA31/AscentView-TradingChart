@@ -46,6 +46,8 @@ services:
       NODE_ENV: production
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}
       API_PREFIX: /api/v1
+      ORDER_FLOW_DISTRIBUTION_ENABLED: ${ORDER_FLOW_DISTRIBUTION_ENABLED:-false}
+      ORDER_FLOW_RETENTION_DAYS: ${ORDER_FLOW_RETENTION_DAYS:-1}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${DB_USER:-ascentview_user}
@@ -60,7 +62,8 @@ services:
       REDIS_PORT: 6379
       REDIS_ENABLED: 'true'
       PERSISTENCE_MODE: postgres
-      ML_SERVICE_URL: http://ml-service:8000
+      AI_ENABLED: ${AI_ENABLED:-false}
+      ML_SERVICE_URL: ${ML_SERVICE_URL:-}
       LOCAL_ADMIN_LOGIN_CODE: ${LOCAL_ADMIN_LOGIN_CODE:-}
       LOCAL_OTP_MAILBOX: ${LOCAL_OTP_MAILBOX:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -76,8 +79,8 @@ services:
       AI_MAX_CONCURRENT_REQUESTS: 1
       AI_REQUEST_TIMEOUT_MS: 120000
       AI_MAX_TOOL_CALLS: 6
-      AI_AGENT_ENABLED: 'true'
-      AI_SELF_LEARNING_ENABLED: 'true'
+      AI_AGENT_ENABLED: ${AI_ENABLED:-false}
+      AI_SELF_LEARNING_ENABLED: ${AI_ENABLED:-false}
       AI_AUTO_RETRAIN_ENABLED: 'false'
       AI_AUTO_MODEL_PROMOTION_ENABLED: 'false'
       AI_PAPER_EXECUTION_ENABLED: 'false'
@@ -95,8 +98,6 @@ services:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      ml-service:
         condition: service_healthy
     volumes:
       - ./data:/app/data
@@ -167,31 +168,6 @@ services:
           cpus: '2.0'
           memory: 2048M
 
-  # Isolated Python FastAPI ML Service (internal network only)
-  ml-service:
-    build:
-      context: ./services/ml-service
-      dockerfile: Dockerfile
-    container_name: ascentview-ml-service
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
-    expose:
-      - "8000"
-    environment:
-      MODEL_STORAGE_DIR: /data/ml-artifacts
-      ASCENTAI_MODEL_DIR: /data/ml-artifacts/ascentai_models
-      ASCENTAI_DATASET_DIR: /data/ml-artifacts/datasets
-    volumes:
-      - mlartifacts:/data/ml-artifacts
-    networks:
-      - ascentview-net
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
-      interval: 20s
-      timeout: 5s
-      retries: 3
-
 networks:
   storage:
     internal: true
@@ -201,7 +177,6 @@ networks:
 volumes:
   pgdata:
   redisdata:
-  mlartifacts:
 
 secrets:
   db_password:

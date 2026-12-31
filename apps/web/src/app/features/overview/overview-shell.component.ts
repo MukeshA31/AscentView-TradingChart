@@ -1,3 +1,4 @@
+import { aiEnabled } from '../../core/ai-availability';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -63,22 +64,24 @@ import { WorkstationStateService } from '../../core/state/workstation.state';
               class="ov-nav-btn">
               <span class="material-symbols-outlined">account_balance_wallet</span>
             </a>
-            <a
-              routerLink="/ai-agent"
-              routerLinkActive="active"
-              title="AscentAI Agent"
-              aria-label="AscentAI Agent"
-              class="ov-nav-btn ov-ml">
-              <span class="material-symbols-outlined">smart_toy</span>
-            </a>
-            <a
-              routerLink="/overview/ml"
-              routerLinkActive="active"
-              title="ML Research Lab"
-              aria-label="ML Research Lab"
-              class="ov-nav-btn ov-ml">
-              <span class="material-symbols-outlined">neurology</span>
-            </a>
+            @if (aiEnabled()) {
+              <a
+                routerLink="/ai-agent"
+                routerLinkActive="active"
+                title="AscentAI Agent"
+                aria-label="AscentAI Agent"
+                class="ov-nav-btn ov-ml">
+                <span class="material-symbols-outlined">smart_toy</span>
+              </a>
+              <a
+                routerLink="/overview/ml"
+                routerLinkActive="active"
+                title="ML Research Lab"
+                aria-label="ML Research Lab"
+                class="ov-nav-btn ov-ml">
+                <span class="material-symbols-outlined">neurology</span>
+              </a>
+            }
             <a
               routerLink="/overview/execution"
               routerLinkActive="active"
@@ -264,6 +267,7 @@ import { WorkstationStateService } from '../../core/state/workstation.state';
   `]
 })
 export class OverviewShellComponent {
+  readonly aiEnabled = aiEnabled;
   readonly state = inject(WorkstationStateService);
   private readonly hostRef = inject(ElementRef<HTMLElement>);
 

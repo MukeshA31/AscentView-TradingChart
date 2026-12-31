@@ -42,7 +42,7 @@ describe('AdvancedMarketToolsService & Advanced Tools', () => {
       expect(res.marketBreadth.advances).toBe(1420);
     });
 
-    const req = httpMock.expectOne('http://localhost:4000/api/v1/market/overview');
+    const req = httpMock.expectOne('/api/v1/market/overview');
     expect(req.request.method).toBe('GET');
     req.flush({
       indices: [{ symbol: 'NSE:NIFTY50', name: 'Nifty 50', price: 24350, change: 140, changePercent: 0.58 }],
@@ -59,7 +59,7 @@ describe('AdvancedMarketToolsService & Advanced Tools', () => {
       expect(events[0].country).toBe('IN');
     });
 
-    const req = httpMock.expectOne('http://localhost:4000/api/v1/market/economic-calendar?country=IN');
+    const req = httpMock.expectOne('/api/v1/market/economic-calendar?country=IN');
     expect(req.request.method).toBe('GET');
     req.flush([
       { id: 'eco-1', country: 'IN', event: 'RBI Interest Rate Decision', date: '2026-12-05', time: '10:00 IST', importance: 'high', previous: '6.5%' }
