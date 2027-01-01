@@ -87,7 +87,7 @@ import { Subscription } from 'rxjs';
       (click)="onPaneClicked()"
       (contextmenu)="onContextMenu($event)">
       <!-- Interactive OHLC & Indicator Legend Bar -->
-      @if (paneType().startsWith('footprint-')) {
+      @if (false && paneType().startsWith('footprint-')) {
         <app-footprint-controls [symbol]="symbolOverride() || state.activeSymbol()"
           [timeframe]="timeframeOverride() || state.activeTimeframe()" [hint]="flowHint()"
           [scope]="workspace.activeLayout().id + '.' + paneId()" [replay]="replayState.isReplayActive()"
@@ -1044,7 +1044,7 @@ export class ChartContainerComponent implements OnInit, AfterViewInit, OnDestroy
     effect(() => {
       const sym = this.symbolOverride() || this.state.activeSymbol();
       const tf = this.timeframeOverride() || this.state.activeTimeframe();
-      const chartType = this.paneType();
+      const chartType = this.paneType().startsWith('footprint-') ? 'candles' : this.paneType();
       this.settings.chartType = chartType;
       if (chartType.startsWith('footprint-')) {
         if (!this.previousView) {

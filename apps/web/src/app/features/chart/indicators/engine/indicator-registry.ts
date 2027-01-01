@@ -796,3 +796,271 @@ IndicatorRegistry.register({
     return { plots: { plot: IndicatorMath.calculateAccumulationDistribution(candles) } };
   }
 });
+
+// 19. VOLUME PROFILE (Pine Script v6 by kv4coins)
+IndicatorRegistry.register({
+  metadata: {
+    type: 'volume_profile_kv4',
+    name: 'Volume Profile (VP)',
+    shortName: 'VP',
+    category: 'volume',
+    isOverlay: true,
+    inputs: [
+      { id: 'lookbackDepth', label: 'Lookback Depth', type: 'number', default: 200, min: 10, max: 3000 },
+      { id: 'numBars', label: 'Number of Volume Bars', type: 'number', default: 200, min: 10, max: 490 },
+      { id: 'barLenMult', label: 'Bar Length Multiplier (%)', type: 'number', default: 20, min: 1, max: 50 },
+      { id: 'rightOffset', label: 'Right Offset (bars)', type: 'number', default: 70, min: 0, max: 400 },
+      { id: 'volumeType', label: 'Volume Type', type: 'select', default: 'Both', options: [{ label: 'Both', value: 'Both' }, { label: 'Bullish', value: 'Bullish' }, { label: 'Bearish', value: 'Bearish' }] },
+      { id: 'vaPercent', label: 'Value Area (%)', type: 'number', default: 68, min: 5, max: 95 },
+      { id: 'displayPoc', label: 'Display PoC', type: 'bool', default: true },
+      { id: 'displayVa', label: 'Display Value Area', type: 'bool', default: true },
+      { id: 'displayVaLines', label: 'Display VA Lines', type: 'bool', default: true }
+    ],
+    defaultInputs: {
+      lookbackDepth: 200,
+      numBars: 200,
+      barLenMult: 20,
+      rightOffset: 70,
+      volumeType: 'Both',
+      vaPercent: 68,
+      displayPoc: true,
+      displayVa: true,
+      displayVaLines: true
+    },
+    styles: [
+      { id: 'poc', label: 'PoC', defaultColor: '#ef4444', defaultWidth: 1, plotType: 'line' },
+      { id: 'va', label: 'Value Area', defaultColor: '#3b82f6', defaultWidth: 1, plotType: 'line' }
+    ]
+  },
+  execute(candles, inputs) {
+    const n = candles.length;
+    if (n < 2) return { plots: {}, lines: [] };
+    const lookback = Math.min(n, Math.max(10, Number(inputs['lookbackDepth'] ?? 200)));
+    const numBars = Math.min(490, Math.max(10, Number(inputs['numBars'] ?? 200)));
+    const barLenMult = Math.min(50, Math.max(1, Number(inputs['barLenMult'] ?? 20)));
+    const rightOffset = Math.min(400, Math.max(0, Number(inputs['rightOffset'] ?? 70)));
+    const volumeType = String(inputs['volumeType'] ?? 'Both');
+    const vaPercent = Math.min(95, Math.max(5, Number(inputs['vaPercent'] ?? 68)));
+    const displayPoc = inputs['displayPoc'] !== false;
+    const displayVa = inputs['displayVa'] !== false;
+    const displayVaLines = inputs['displayVaLines'] !== false;
+
+    const startIdx = n - lookback;
+    let highest = -Infinity;
+    let lowest = Infinity;
+    for (let i = startIdx; i < n; i++) {
+      if (candles[i].high > highest) highest = candles[i].high;
+      if (candles[i].low < lowest) lowest = candles[i].low;
+    }
+    if (!Number.isFinite(highest) || highest <= lowest) return { plots: {}, lines: [] };
+
+    const priceInterval = (highest - lowest) / (numBars - 1);
+    const volumes = new Array<number>(numBars).fill(0);
+    for (let i = startIdx; i < n; i++) {
+      const c = candles[i];
+      const isBull = c.close >= c.open;
+      if (volumeType === 'Bullish' && !isBull) continue;
+      if (volumeType === 'Bearish' && isBull) continue;
+      for (let j = 0; j < numBars; j++) {
+        const lvl = lowest + priceInterval * j;
+        if (lvl >= c.low && lvl < c.high) volumes[j] += c.volume || 0;
+      }
+    }
+
+    let maxVol = 0;
+    let maxIdx = 0;
+    let sumVol = 0;
+    for (let j = 0; j < numBars; j++) {
+      sumVol += volumes[j];
+      if (volumes[j] > maxVol) { maxVol = volumes[j]; maxIdx = j; }
+    }
+    if (maxVol <= 0) return { plots: {}, lines: [] };
+
+    let vaDn = maxIdx;
+    let vaUp = maxIdx;
+    if (displayVa) {
+      const targetVa = sumVol * (vaPercent / 100);
+      let vaSum = maxVol;
+      while (vaSum < targetVa) {
+        const vUp = vaUp < numBars - 1 ? volumes[vaUp + 1] : 0;
+        const vDn = vaDn > 0 ? volumes[vaDn - 1] : 0;
+        if (vUp === 0 && vDn === 0) break;
+        if (vUp >= vDn) { vaSum += vUp; vaUp++; }
+        else { vaSum += vDn; vaDn--; }
+      }
+    }
+
+    const scaleVol = (v: number) => Math.max(1, Math.round((v / maxVol) * lookback * (barLenMult / 100)));
+    const x2 = (n - 1) + rightOffset;
+    const lines: any[] = [];
+    for (let j = 0; j < numBars; j++) {
+      const w = scaleVol(volumes[j]);
+      const y = lowest + priceInterval * j;
+      const color = j === maxIdx ? '#ef4444' : (displayVa && j >= vaDn && j <= vaUp ? '#3b82f6' : 'rgba(148,163,184,0.55)');
+      lines.push({ x1: x2 - w, y1: y, x2, y2: y, color, width: 1 });
+    }
+    if (displayPoc) {
+      const pocY = lowest + priceInterval * maxIdx;
+      lines.push({ x1: startIdx, y1: pocY, x2: x2 - scaleVol(maxVol) - 10, y2: pocY, color: '#ef4444', width: 1 });
+    }
+    if (displayVa && displayVaLines) {
+      const vahY = lowest + priceInterval * vaUp;
+      const valY = lowest + priceInterval * vaDn;
+      lines.push({ x1: startIdx, y1: vahY, x2: x2 - scaleVol(volumes[vaUp]) - 10, y2: vahY, color: '#3b82f6', width: 1 });
+      lines.push({ x1: startIdx, y1: valY, x2: x2 - scaleVol(volumes[vaDn]) - 10, y2: valY, color: '#3b82f6', width: 1 });
+    }
+    return { plots: {}, lines };
+  }
+});
+
+// 20. ASCENTVIEW SMART ORDER FLOW PROFILE v1.1 (AV-SOFP11)
+IndicatorRegistry.register({
+  metadata: {
+    type: 'av_sofp_v11',
+    name: 'AscentView Smart Order Flow Profile v1.1',
+    shortName: 'AV-SOFP11',
+    category: 'volume',
+    isOverlay: true,
+    inputs: [
+      { id: 'depth', label: 'Lookback Bars', type: 'number', default: 200, min: 20, max: 1000 },
+      { id: 'rows', label: 'Price Rows', type: 'number', default: 100, min: 20, max: 140 },
+      { id: 'vaPct', label: 'Value Area %', type: 'number', default: 68, min: 5, max: 95 },
+      { id: 'profileWidth', label: 'Profile Width', type: 'number', default: 30, min: 5, max: 70 },
+      { id: 'deltaWidth', label: 'Delta Width', type: 'number', default: 18, min: 3, max: 40 },
+      { id: 'offset', label: 'Right Offset', type: 'number', default: 70, min: 10, max: 200 },
+      { id: 'pressureMethod', label: 'Volume Estimation', type: 'select', default: 'Close Location', options: [{ label: 'Close Location', value: 'Close Location' }, { label: 'Candle Direction', value: 'Candle Direction' }] },
+      { id: 'showProfile', label: 'Show Buy/Sell Profile', type: 'bool', default: true },
+      { id: 'showDelta', label: 'Show Delta Histogram', type: 'bool', default: true },
+      { id: 'showPOC', label: 'Show POC', type: 'bool', default: true },
+      { id: 'showVA', label: 'Show VAH / VAL', type: 'bool', default: true },
+      { id: 'showDPOC', label: 'Show Delta POC', type: 'bool', default: true }
+    ],
+    defaultInputs: {
+      depth: 200, rows: 100, vaPct: 68, profileWidth: 30, deltaWidth: 18, offset: 70,
+      pressureMethod: 'Close Location', showProfile: true, showDelta: true, showPOC: true, showVA: true, showDPOC: true
+    },
+    styles: [
+      { id: 'poc', label: 'POC', defaultColor: '#FF9800', defaultWidth: 2, plotType: 'line' },
+      { id: 'va', label: 'Value Area', defaultColor: '#787BFF', defaultWidth: 1, plotType: 'line' }
+    ]
+  },
+  execute(candles, inputs) {
+    const n = candles.length;
+    if (n < 2) return { plots: {}, lines: [] };
+    const depth = Math.min(n, Math.max(20, Number(inputs['depth'] ?? 200)));
+    const rows = Math.min(140, Math.max(20, Number(inputs['rows'] ?? 100)));
+    const vaPct = Math.min(95, Math.max(5, Number(inputs['vaPct'] ?? 68)));
+    const profileWidth = Math.min(70, Math.max(5, Number(inputs['profileWidth'] ?? 30)));
+    const deltaWidth = Math.min(40, Math.max(3, Number(inputs['deltaWidth'] ?? 18)));
+    const offset = Math.min(200, Math.max(10, Number(inputs['offset'] ?? 70)));
+    const pressureMethod = String(inputs['pressureMethod'] ?? 'Close Location');
+    const showProfile = inputs['showProfile'] !== false;
+    const showDelta = inputs['showDelta'] !== false;
+    const showPOC = inputs['showPOC'] !== false;
+    const showVA = inputs['showVA'] !== false;
+    const showDPOC = inputs['showDPOC'] !== false;
+
+    const startIdx = n - depth;
+    let rangeHi = -Infinity, rangeLo = Infinity;
+    for (let i = startIdx; i < n; i++) {
+      if (candles[i].high > rangeHi) rangeHi = candles[i].high;
+      if (candles[i].low < rangeLo) rangeLo = candles[i].low;
+    }
+    if (!Number.isFinite(rangeHi) || rangeHi <= rangeLo) return { plots: {}, lines: [] };
+
+    const step = (rangeHi - rangeLo) / rows;
+    const buys = new Array<number>(rows).fill(0);
+    const sells = new Array<number>(rows).fill(0);
+    const totals = new Array<number>(rows).fill(0);
+    const deltas = new Array<number>(rows).fill(0);
+
+    for (let i = startIdx; i < n; i++) {
+      const c = candles[i];
+      const vol = Math.max(0, c.volume || 0);
+      if (vol <= 0) continue;
+      let frac = 0.5;
+      if (c.high > c.low) {
+        frac = pressureMethod === 'Candle Direction'
+          ? (c.close > c.open ? 1 : c.close < c.open ? 0 : 0.5)
+          : Math.max(0, Math.min(1, (c.close - c.low) / (c.high - c.low)));
+      }
+      const cBuy = vol * frac;
+      const cSell = vol - cBuy;
+      const first = Math.max(0, Math.min(rows - 1, Math.floor((c.low - rangeLo) / step)));
+      const last = Math.max(0, Math.min(rows - 1, Math.floor((c.high - rangeLo) / step)));
+      const spanBins = Math.max(1, last - first + 1);
+      for (let j = first; j <= last; j++) {
+        buys[j] += cBuy / spanBins;
+        sells[j] += cSell / spanBins;
+      }
+    }
+
+    let peak = 0, pIdx = 0, totalVol = 0, maxAbsDelta = 0, dIdx = 0;
+    for (let j = 0; j < rows; j++) {
+      totals[j] = buys[j] + sells[j];
+      deltas[j] = buys[j] - sells[j];
+      totalVol += totals[j];
+      if (totals[j] > peak) { peak = totals[j]; pIdx = j; }
+      if (Math.abs(deltas[j]) > maxAbsDelta) { maxAbsDelta = Math.abs(deltas[j]); dIdx = j; }
+    }
+    if (peak <= 0 || totalVol <= 0) return { plots: {}, lines: [] };
+
+    let vaLo = pIdx, vaHi = pIdx, acc = totals[pIdx];
+    const target = totalVol * (vaPct / 100);
+    while (acc < target && (vaLo > 0 || vaHi < rows - 1)) {
+      const up = vaHi < rows - 1 ? totals[vaHi + 1] : -1;
+      const dn = vaLo > 0 ? totals[vaLo - 1] : -1;
+      if (up >= dn) { vaHi++; acc += totals[vaHi]; }
+      else { vaLo--; acc += totals[vaLo]; }
+    }
+
+    const left = startIdx;
+    const anchor = (n - 1) + Math.max(offset, profileWidth + 3);
+    const levelEnd = anchor - profileWidth - 2;
+    const deltaAnchor = showProfile ? anchor + profileWidth + deltaWidth + 5 : anchor;
+    const lines: any[] = [];
+
+    for (let j = 0; j < rows; j++) {
+      const y = rangeLo + (j + 0.5) * step;
+      const inVa = j >= vaLo && j <= vaHi;
+      const buyCol = inVa ? 'rgba(8,153,129,0.9)' : 'rgba(8,153,129,0.35)';
+      const sellCol = inVa ? 'rgba(242,54,69,0.9)' : 'rgba(242,54,69,0.35)';
+      if (showProfile) {
+        const bw = Math.round((buys[j] / peak) * profileWidth);
+        const sw = Math.round((sells[j] / peak) * profileWidth);
+        if (bw > 0) lines.push({ x1: anchor, y1: y, x2: anchor + bw, y2: y, color: buyCol, width: 2 });
+        if (sw > 0) lines.push({ x1: anchor - sw, y1: y, x2: anchor, y2: y, color: sellCol, width: 2 });
+      }
+      if (showDelta && maxAbsDelta > 0) {
+        const dw = Math.round((Math.abs(deltas[j]) / maxAbsDelta) * deltaWidth);
+        if (dw > 0) {
+          lines.push({
+            x1: deltas[j] > 0 ? deltaAnchor : deltaAnchor - dw,
+            y1: y,
+            x2: deltas[j] > 0 ? deltaAnchor + dw : deltaAnchor,
+            y2: y,
+            color: deltas[j] > 0 ? buyCol : sellCol,
+            width: 2
+          });
+        }
+      }
+    }
+
+    if (showPOC) {
+      const pocY = rangeLo + (pIdx + 0.5) * step;
+      lines.push({ x1: left, y1: pocY, x2: levelEnd, y2: pocY, color: '#FF9800', width: 2 });
+    }
+    if (showVA) {
+      const vahY = rangeLo + (vaHi + 1) * step;
+      const valY = rangeLo + vaLo * step;
+      lines.push({ x1: left, y1: vahY, x2: levelEnd, y2: vahY, color: '#787BFF', width: 1 });
+      lines.push({ x1: left, y1: valY, x2: levelEnd, y2: valY, color: '#787BFF', width: 1 });
+    }
+    if (showDPOC && maxAbsDelta > 0) {
+      const dpocY = rangeLo + (dIdx + 0.5) * step;
+      lines.push({ x1: left, y1: dpocY, x2: levelEnd, y2: dpocY, color: '#00BCD4', width: 1 });
+    }
+
+    return { plots: {}, lines };
+  }
+});

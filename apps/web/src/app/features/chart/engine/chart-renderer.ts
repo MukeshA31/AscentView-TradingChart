@@ -382,7 +382,26 @@ export class ChartRenderer {
     const endIndex = Math.min(totalBars - 1, this.transformer.screenXToIndex(width, totalBars) + 1);
 
     indicators.forEach(ind => {
-      if (!ind.visible || !ind.cachedResult || !ind.cachedResult.plots) return;
+      if (!ind.visible || !ind.cachedResult) return;
+
+      if (Array.isArray(ind.cachedResult.lines) && ind.cachedResult.lines.length > 0) {
+        ctx.save();
+        for (const ln of ind.cachedResult.lines) {
+          const x1 = this.transformer.indexToScreenX(ln.x1, totalBars);
+          const x2 = this.transformer.indexToScreenX(ln.x2, totalBars);
+          const y1 = this.transformer.priceToScreenY(ln.y1);
+          const y2 = this.transformer.priceToScreenY(ln.y2);
+          ctx.strokeStyle = ln.color || '#3b82f6';
+          ctx.lineWidth = ln.width || 1;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (!ind.cachedResult.plots) return;
 
       // Render shaded bands first (e.g. Bollinger Bands)
       if (ind.cachedResult.bands) {
